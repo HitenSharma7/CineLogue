@@ -1,0 +1,164 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MediaType {
+  MOVIE
+  SERIES
+}
+
+enum MediaProvider {
+  REELDB
+  IMDB
+  TMDB
+  ANILIST
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id          String  @id @default(uuid()) @db.Uuid
+  clerkId     String  @unique
+  username    String  @unique
+  displayName String
+  avatarUrl   String?
+  bio         String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  watchlist    Watchlist[]
+  ratings      Rating[]
+  reviews      Review[]
+  watchHistory WatchHistory[]
+
+  friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
+  friendshipsAsUserB Friendship[] @relation("FriendshipUserB")
+  friendshipRequests Friendship[] @relation("FriendshipRequester")
+}
+
+model MediaItem {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String
+  mediaType MediaType
+  isAnime   Boolean   @default(false)
+
+  overview    String?
+  posterUrl   String?
+  backdropUrl String?
+  releaseDate DateTime? @db.Date
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  externalIds  ExternalMediaId[]
+  watchlist    Watchlist[]
+  ratings      Rating[]
+  reviews      Review[]
+  watchHistory WatchHistory[]
+
+  @@index([title])
+  @@index([mediaType, isAnime])
+}
+
+model ExternalMediaId {
+  id          String        @id @default(uuid()) @db.Uuid
+  mediaItemId String        @db.Uuid
+  provider    MediaProvider
+  externalId  String
+
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, externalId])
+  @@index([mediaItemId])
+}
+
+model Watchlist {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @db.Uuid
+  mediaItemId String @db.Uuid
+
+  addedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaItemId])
+  @@index([userId, addedAt])
+}
+
+model Rating {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @db.Uuid
+  mediaItemId String  @db.Uuid
+  value       Decimal @db.Decimal(2, 1)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaItemId])
+  @@index([mediaItemId])
+}
+
+model Review {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @db.Uuid
+  mediaItemId String @db.Uuid
+  content     String @db.VarChar(5000)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaItemId])
+  @@index([mediaItemId, createdAt])
+}
+
+model WatchHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  mediaItemId String   @db.Uuid
+  watchedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, watchedAt])
+  @@index([mediaItemId])
+}
+
+model Friendship {
+  id            String           @id @default(uuid()) @db.Uuid
+  userAId       String           @db.Uuid
+  userBId       String           @db.Uuid
+  requestedById String           @db.Uuid
+  status        FriendshipStatus @default(PENDING)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  userA       User @relation("FriendshipUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB       User @relation("FriendshipUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  requestedBy User @relation("FriendshipRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId, status])
+  @@index([requestedById])
+}

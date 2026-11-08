@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import { z } from "zod";
 
@@ -31,6 +32,12 @@ const envSchema = z.object({
     .min(1000)
     .max(30000)
     .default(8000),
+
+  DATABASE_URL: z
+    .string()
+    .url()
+    .startsWith("postgresql://", "DATABASE_URL must be a PostgreSQL URL")
+    .optional(),
 
   NODE_ENV: z
     .enum(["development", "test", "production"])
