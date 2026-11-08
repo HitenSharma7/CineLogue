@@ -1,47 +1,72 @@
 
 import { env } from "./config/env";
+import { prisma } from "./config/prisma";
 import app from "./app";
 import type { Server } from "node:http";
 
 const HOST = "0.0.0.0";
 
-const server: Server = app.listen(env.PORT, HOST, () => {
-  console.log("========================================");
-  console.log("        CineLogue API Server");
-  console.log("========================================");
-  console.log(`Environment : ${env.NODE_ENV}`);
-  console.log(`Host       : ${HOST}`);
-  console.log(`Port       : ${env.PORT}`);
-  console.log(`Health     : http://localhost:${env.PORT}/health`);
-  console.log(`Readiness  : http://localhost:${env.PORT}/ready`);
-  console.log(`API        : http://localhost:${env.PORT}/api/v1`);
-  console.log("========================================");
-});
+let server: Server | undefined;
+let isShuttingDown = false;
 
-server.on("error", (error: NodeJS.ErrnoException) => {
-  console.error("[SERVER ERROR]", {
-    message: error.message,
-    code: error.code,
-  });
+async function startServer(): Promise<void> {
+  try {
+    await prisma.$connect();
+    console.log("[DATABASE] Connected to PostgreSQL successfully.");
 
-  if (error.code === "EADDRINUSE") {
-    console.error(`Port ${env.PORT} is already in use.`);
+    server = app.listen(env.PORT, HOST, () => {
+      console.log("========================================");
+      console.log("        CineLogue API Server");
+      console.log("========================================");
+      console.log(`Environment : ${env.NODE_ENV}`);
+      console.log(`Host        : ${HOST}`);
+      console.log(`Port        : ${env.PORT}`);
+      console.log(`Health      : http://localhost:${env.PORT}/health`);
+      console.log(`Readiness   : http://localhost:${env.PORT}/ready`);
+      console.log(`API         : http://localhost:${env.PORT}/api/v1`);
+      console.log("========================================");
+    });
+
+    server.on("error", (error: NodeJS.ErrnoException) => {
+      console.error("[SERVER ERROR]", {
+        message: error.message,
+        code: error.code,
+      });
+
+      if (error.code === "EADDRINUSE") {
+        console.error(`Port ${env.PORT} is already in use.`);
+      }
+
+      if (error.code === "EACCES") {
+        console.error(`Permission denied for port ${env.PORT}.`);
+      }
+
+      void shutdown("server error", 1);
+    });
+  } catch (error) {
+    console.error(
+      "[STARTUP ERROR] Failed to connect to PostgreSQL or start server:",
+      error,
+    );
+
+    try {
+      await prisma.$disconnect();
+    } catch (disconnectError) {
+      console.error("[DATABASE ERROR] Prisma disconnect failed:", disconnectError);
+    }
+
+    process.exitCode = 1;
   }
-
-  if (error.code === "EACCES") {
-    console.error(`Permission denied for port ${env.PORT}.`);
-  }
-
-  process.exit(1);
-});
+}
 
 /* =========================================================
    Graceful shutdown
 ========================================================= */
 
-let isShuttingDown = false;
-
-const shutdown = (signal: string) => {
+async function shutdown(
+  signal: string,
+  exitCode = 0,
+): Promise<void> {
   if (isShuttingDown) {
     return;
   }
@@ -49,12 +74,6 @@ const shutdown = (signal: string) => {
   isShuttingDown = true;
 
   console.log(`\n[SHUTDOWN] Received ${signal}`);
-  console.log("[SHUTDOWN] Closing HTTP server...");
-
-  /*
-    Force shutdown if graceful shutdown takes too long.
-    This prevents the process from hanging indefinitely.
-  */
 
   const forceShutdownTimer = setTimeout(() => {
     console.error("[SHUTDOWN] Graceful shutdown timed out.");
@@ -63,38 +82,47 @@ const shutdown = (signal: string) => {
 
   forceShutdownTimer.unref();
 
-  server.close((error) => {
-    clearTimeout(forceShutdownTimer);
+  try {
+    if (server) {
+      console.log("[SHUTDOWN] Closing HTTP server...");
 
-    if (error) {
-      console.error("[SHUTDOWN ERROR]", error);
-      process.exit(1);
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+
+        server!.closeIdleConnections?.();
+      });
+
+      console.log("[SHUTDOWN] HTTP server closed successfully.");
     }
 
-    console.log("[SHUTDOWN] HTTP server closed successfully.");
-    console.log("[SHUTDOWN] Process exiting.");
+    await prisma.$disconnect();
+    console.log("[SHUTDOWN] PostgreSQL connection closed successfully.");
 
-    process.exit(0);
-  });
-
-  /*
-    Stop accepting new connections and allow existing requests
-    to finish before the server exits.
-  */
-
-  server.closeIdleConnections?.();
-};
+    clearTimeout(forceShutdownTimer);
+    process.exitCode = exitCode;
+  } catch (error) {
+    clearTimeout(forceShutdownTimer);
+    console.error("[SHUTDOWN ERROR]", error);
+    process.exitCode = 1;
+  }
+}
 
 /* =========================================================
    Process signals
 ========================================================= */
 
-process.on("SIGTERM", () => {
-  shutdown("SIGTERM");
+process.once("SIGTERM", () => {
+  void shutdown("SIGTERM");
 });
 
-process.on("SIGINT", () => {
-  shutdown("SIGINT");
+process.once("SIGINT", () => {
+  void shutdown("SIGINT");
 });
 
 /* =========================================================
@@ -103,19 +131,14 @@ process.on("SIGINT", () => {
 
 process.on("unhandledRejection", (reason) => {
   console.error("[UNHANDLED REJECTION]", reason);
-
-  shutdown("unhandledRejection");
+  void shutdown("unhandledRejection", 1);
 });
 
 process.on("uncaughtException", (error) => {
   console.error("[UNCAUGHT EXCEPTION]", error);
-
-  /*
-    An uncaught exception means the process may be in an
-    inconsistent state. Log it and shut down safely.
-  */
-
-  shutdown("uncaughtException");
+  void shutdown("uncaughtException", 1);
 });
 
 export { server };
+
+void startServer();
