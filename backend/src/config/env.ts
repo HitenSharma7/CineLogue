@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import { z } from "zod";
 
@@ -12,6 +11,21 @@ const envSchema = z.object({
     .default("https://api.reeldb.io"),
 
   REELDB_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(30000)
+    .default(8000),
+
+  TRAKT_CLIENT_ID: z.string().trim().optional(),
+
+  TRAKT_BASE_URL: z
+    .string()
+    .url()
+    .startsWith("https://")
+    .default("https://api.trakt.tv"),
+
+  TRAKT_TIMEOUT_MS: z.coerce
     .number()
     .int()
     .min(1000)
