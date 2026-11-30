@@ -1,106 +1,260 @@
-
-import { reeldbGet } from "../../integrations/reeldb/reeldb.client";
 import { AppError } from "../../utils/AppError";
+
+import { traktSearchService } from "../../integrations/trakt/trakt.search";
+import { traktDetailsService } from "../../integrations/trakt/trakt.details";
+
 import {
   mapCreditsResponse,
   mapDetailsResponse,
   mapSearchResponse,
 } from "./movies.mapper";
+
 import type { SearchResult, TitleDetails } from "./movies.types";
+
 import type {
   SearchQuery,
   TitleDetailsQuery,
   TitleIdParams,
 } from "./movies.validation";
 
-export async function searchTitles(
-  query: SearchQuery,
-): Promise<SearchResult> {
-  const result = await reeldbGet("/v1/search", {
-    q: query.q,
-    page: query.page,
-    type: query.type,
-  });
+type MediaType = "movie" | "show";
 
-  if (!result.found) {
-    console.error("[reeldb] unexpected HTTP 404 on /v1/search");
+function isImdbId(id: string): boolean {
+  return /^tt\d{7,10}$/.test(id);
+}
 
-    throw new AppError(
-      502,
-      "PROVIDER_ERROR",
-      "The movie data service is temporarily unavailable.",
+function isTmdbId(id: string): boolean {
+  return /^\d+$/.test(id);
+}
+
+function normalizeMediaType(type?: string): MediaType | undefined {
+  if (type === "movie") return "movie";
+  if (type === "series" || type === "show") return "show";
+  return undefined;
+}
+
+function providerFailure(): AppError {
+  return new AppError(
+    502,
+    "PROVIDER_ERROR",
+    "The movie data service is temporarily unavailable.",
+  );
+}
+
+function titleNotFound(): AppError {
+  return new AppError(
+    404,
+    "TITLE_NOT_FOUND",
+    "No title was found for that ID.",
+  );
+}
+
+function invalidIdError(): AppError {
+  return new AppError(
+    400,
+    "VALIDATION_ERROR",
+    "Request validation failed.",
+    [
+      {
+        location: "params",
+        path: "id",
+        message: "A valid IMDb or TMDb ID is required.",
+      },
+    ],
+  );
+}
+
+function invalidTypeError(): AppError {
+  return new AppError(
+    400,
+    "VALIDATION_ERROR",
+    "Request validation failed.",
+    [
+      {
+        location: "query",
+        path: "type",
+        message: "type (movie or series) is required when using a TMDb ID.",
+      },
+    ],
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getTraktId(item: unknown): string | null {
+  if (!isRecord(item) || !isRecord(item.ids)) {
+    return null;
+  }
+
+  const traktId = item.ids.trakt;
+
+  if (
+    typeof traktId !== "number" ||
+    !Number.isSafeInteger(traktId) ||
+    traktId <= 0
+  ) {
+    return null;
+  }
+
+  return String(traktId);
+}
+
+function matchesRequestedId(item: unknown, requestedId: string): boolean {
+  if (!isRecord(item) || !isRecord(item.ids)) {
+    return false;
+  }
+
+  const ids = item.ids;
+
+  if (isImdbId(requestedId)) {
+    return typeof ids.imdb === "string" && ids.imdb === requestedId;
+  }
+
+  if (isTmdbId(requestedId)) {
+    return (
+      typeof ids.tmdb === "number" &&
+      Number.isSafeInteger(ids.tmdb) &&
+      ids.tmdb === Number(requestedId)
     );
   }
 
-  return mapSearchResponse(result.data);
+  return false;
+}
+
+function toMapperSearchResponse(
+  result: Awaited<ReturnType<typeof traktSearchService.search>>,
+) {
+  return {
+    results: result.items.map((entry) => ({
+      type: entry.type,
+      score: entry.score,
+      [entry.type]: entry.item,
+    })),
+    page: result.pagination.page,
+    pages: result.pagination.pageCount,
+    total: result.pagination.itemCount,
+  };
+}
+
+export async function searchTitles(
+  query: SearchQuery,
+): Promise<SearchResult> {
+  try {
+    const result = await traktSearchService.search({
+      query: query.q,
+      type: normalizeMediaType(query.type),
+      page: query.page,
+    });
+
+    return mapSearchResponse(toMapperSearchResponse(result));
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    console.error("[trakt] search request failed");
+
+    throw providerFailure();
+  }
 }
 
 export async function getTitleDetails(
   params: TitleIdParams,
   query: TitleDetailsQuery,
 ): Promise<TitleDetails> {
-  const isImdbId = params.id.startsWith("tt");
+  const id = params.id.trim();
 
-  if (!isImdbId && !query.type) {
-    throw new AppError(
-      400,
-      "VALIDATION_ERROR",
-      "Request validation failed.",
-      [
-        {
-          location: "query",
-          path: "type",
-          message:
-            "type (movie or series) is required when using a TMDb id",
-        },
-      ],
-    );
+  const imdb = isImdbId(id);
+  const tmdb = isTmdbId(id);
+
+  if (!imdb && !tmdb) {
+    throw invalidIdError();
   }
 
-  const titleParams = {
-    ...(isImdbId
-      ? { imdb: params.id }
-      : { tmdb: params.id }),
-    type: query.type,
-    append: "ratings,cast,providers",
-  };
-
-  const result = await reeldbGet("/v1/title", titleParams);
-
-  if (!result.found) {
-    throw new AppError(
-      404,
-      "TITLE_NOT_FOUND",
-      "No title was found for that ID.",
-    );
+  if (tmdb && !query.type) {
+    throw invalidTypeError();
   }
 
-  const details = mapDetailsResponse(
-    result.data,
-    isImdbId
-      ? { imdb: params.id }
-      : { tmdb: Number(params.id) },
-  );
+  const requestedType = normalizeMediaType(query.type);
 
   try {
-    const creditsResult = await reeldbGet(
-      `/v1/title/${encodeURIComponent(params.id)}/cast`,
-      {},
-    );
+    /*
+     * Resolve external IMDb/TMDB ID to Trakt's native ID.
+     */
+    const searchResult = await traktSearchService.search({
+      query: id,
+      type: requestedType,
+      page: 1,
+      limit: 10,
+    });
 
-    if (!creditsResult.found) {
-      return details;
+    const resolved = searchResult.items.find((entry) => {
+      if (entry.type !== "movie" && entry.type !== "show") {
+        return false;
+      }
+
+      if (requestedType && entry.type !== requestedType) {
+        return false;
+      }
+
+      return matchesRequestedId(entry.item, id);
+    });
+
+    if (!resolved) {
+      throw titleNotFound();
     }
 
-    return {
-      ...details,
-      credits: mapCreditsResponse(creditsResult.data),
-    };
-  } catch {
-    console.error(
-      "[reeldb] credits unavailable; returning title details without credits",
-    );
+    const traktId = getTraktId(resolved.item);
 
-    return details;
+    if (!traktId) {
+      throw titleNotFound();
+    }
+
+    const resolvedType = resolved.type;
+
+    /*
+     * Fetch title details using the Trakt-native ID.
+     */
+    const detailsResult =
+      resolvedType === "movie"
+        ? await traktDetailsService.movie(traktId)
+        : await traktDetailsService.show(traktId);
+
+    const details = mapDetailsResponse(detailsResult, {
+      ...(imdb ? { imdb: id } : {}),
+      ...(tmdb ? { tmdb: Number(id) } : {}),
+    });
+
+    /*
+     * Credits are supplemental. A credits failure should not fail
+     * an otherwise successful title-details request.
+     */
+    try {
+      const creditsResult =
+        resolvedType === "movie"
+          ? await traktDetailsService.movieCredits(traktId)
+          : await traktDetailsService.showCredits(traktId);
+
+      return {
+        ...details,
+        credits: mapCreditsResponse(creditsResult),
+      };
+    } catch {
+      console.error(
+        "[trakt] credits unavailable; returning title details without credits",
+      );
+
+      return details;
+    }
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    console.error("[trakt] title details request failed");
+
+    throw providerFailure();
   }
 }

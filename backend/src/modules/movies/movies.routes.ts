@@ -1,11 +1,13 @@
-
 import { Router } from "express";
+
 import { validate } from "../../middleware/validate";
+
 import {
   searchQuerySchema,
   titleIdParamsSchema,
   titleDetailsQuerySchema,
 } from "./movies.validation";
+
 import {
   searchMovies,
   getMovieDetails,
@@ -15,7 +17,9 @@ const router = Router();
 
 router.get(
   "/search",
-  validate({ query: searchQuerySchema }),
+  validate({
+    query: searchQuerySchema,
+  }),
   searchMovies,
 );
 
