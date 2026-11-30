@@ -2,7 +2,7 @@ import "dotenv/config";
 import { z } from "zod";
 
 const envSchema = z.object({
-  REELDB_API_KEY: z.string().trim().min(1, "REELDB_API_KEY is required"),
+  REELDB_API_KEY: z.string().trim().min(1).optional(),
 
   REELDB_BASE_URL: z
     .string()
@@ -17,7 +17,7 @@ const envSchema = z.object({
     .max(30000)
     .default(8000),
 
-  TRAKT_CLIENT_ID: z.string().trim().optional(),
+  TRAKT_CLIENT_ID: z.string().trim().min(1).optional(),
 
   TRAKT_BASE_URL: z
     .string()
