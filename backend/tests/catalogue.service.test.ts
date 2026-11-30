@@ -1,18 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/modules/movies/catalogues/catalogue.provider", () => ({
-  fetchCatalogueTitle: vi.fn(),
-  searchCatalogueCandidates: vi.fn(),
-}));
-
-import {
-  fetchCatalogueTitle,
-  searchCatalogueCandidates,
-} from "../src/modules/movies/catalogues/catalogue.provider";
-
-import { syncCatalogue } from "../src/modules/movies/catalogues/catalogue.service";
+import { syncCatalogue as runCatalogueSync } from "../src/modules/movies/catalogues/catalogue.service";
 
 import type {
+  CatalogueProvider,
   CatalogueRepository,
   CatalogueTitle,
   CatalogueCheckpoint,
@@ -24,8 +15,20 @@ import type {
   TitleSummary,
 } from "../src/modules/movies/movies.types";
 
-const fetchTitleMock = vi.mocked(fetchCatalogueTitle);
-const searchMock = vi.mocked(searchCatalogueCandidates);
+const fetchTitleMock = vi.fn<CatalogueProvider["fetchTitle"]>();
+const searchMock = vi.fn<CatalogueProvider["searchCandidates"]>();
+
+const testProvider: CatalogueProvider = {
+  fetchTitle: fetchTitleMock,
+  searchCandidates: searchMock,
+};
+
+function syncCatalogue(
+  repository: CatalogueRepository,
+  options: CatalogueSyncOptions,
+) {
+  return runCatalogueSync(repository, options, testProvider);
+}
 
 const summary: TitleSummary = {
   ids: {
@@ -96,6 +99,19 @@ describe("syncCatalogue", () => {
     repository = createRepository();
 
     fetchTitleMock.mockResolvedValue(catalogueTitle);
+  });
+
+  it("fails before reading checkpoints when no provider is configured", async () => {
+    await expect(
+      runCatalogueSync(repository, defaultOptions),
+    ).rejects.toMatchObject({
+      statusCode: 503,
+      code: "CATALOGUE_PROVIDER_PENDING",
+      message: "Catalogue provider integration is pending.",
+    });
+
+    expect(repository.getCheckpoint).not.toHaveBeenCalled();
+    expect(repository.saveCheckpoint).not.toHaveBeenCalled();
   });
 
   // -----------------------------------------------
@@ -380,7 +396,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
 
     expect(repository.saveCheckpoint).toHaveBeenNthCalledWith(
       1,
-      "reeldb:movie:the",
+      "catalogue:movie:the",
       {
         query: "the",
         type: "movie",
@@ -391,7 +407,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
 
     expect(repository.saveCheckpoint).toHaveBeenNthCalledWith(
       2,
-      "reeldb:movie:the",
+      "catalogue:movie:the",
       {
         query: "the",
         type: "movie",
@@ -419,7 +435,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     const result = await syncCatalogue(repository, defaultOptions);
 
     expect(repository.saveCheckpoint).toHaveBeenCalledWith(
-      "reeldb:movie:the",
+      "catalogue:movie:the",
       {
         query: "the",
         type: "movie",
@@ -432,7 +448,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     expect(result.nextPage).toBeNull();
   });
 
-  it("marks ingestion complete when ReelDB returns an empty page", async () => {
+  it("marks ingestion complete when the provider returns an empty page", async () => {
     searchMock.mockResolvedValue(
       createSearchResult([], 1, null),
     );
@@ -491,7 +507,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     });
 
     expect(repository.getCheckpoint).toHaveBeenCalledWith(
-      "reeldb:series:the",
+      "catalogue:series:the",
     );
   });
 
@@ -539,12 +555,12 @@ it("detects duplicates using overlapping provider IDs", async () => {
     );
 
     fetchTitleMock.mockRejectedValue(
-      new Error("ReelDB unavailable"),
+      new Error("Catalogue provider unavailable"),
     );
 
     await expect(
       syncCatalogue(repository, defaultOptions),
-    ).rejects.toThrow("ReelDB unavailable");
+    ).rejects.toThrow("Catalogue provider unavailable");
 
     expect(repository.saveCheckpoint).not.toHaveBeenCalled();
   });
@@ -606,7 +622,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     });
 
     expect(repository.getCheckpoint).toHaveBeenCalledWith(
-      "reeldb:movie:the",
+      "catalogue:movie:the",
     );
 
     expect(searchMock).toHaveBeenCalledWith({

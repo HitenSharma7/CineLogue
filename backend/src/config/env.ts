@@ -3,21 +3,6 @@ import "dotenv/config";
 import { z } from "zod";
 
 const envSchema = z.object({
-  REELDB_API_KEY: z.string().trim().min(1, "REELDB_API_KEY is required"),
-
-  REELDB_BASE_URL: z
-    .string()
-    .url()
-    .startsWith("https://")
-    .default("https://api.reeldb.io"),
-
-  REELDB_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(1000)
-    .max(30000)
-    .default(8000),
-
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),

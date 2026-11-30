@@ -1,4 +1,8 @@
-import type { TitleIds } from "../movies.types";
+import type {
+  SearchResult,
+  TitleIds,
+  TitleSummary,
+} from "../movies.types";
 
 export type CatalogueMediaType = "movie" | "series";
 
@@ -38,12 +42,24 @@ export interface CatalogueRepository {
   ): Promise<void>;
 }
 
+export interface CatalogueProvider {
+  searchCandidates(input: {
+    q: string;
+    page: number;
+    type: CatalogueMediaType;
+  }): Promise<SearchResult>;
+  fetchTitle(
+    summary: TitleSummary,
+    fallbackType: CatalogueMediaType,
+  ): Promise<CatalogueTitle | null>;
+}
+
 export interface CatalogueSyncOptions {
   query: string;
   type: CatalogueMediaType;
   maxPagesPerRun: number;
 
-  /** Minimum interval between outgoing ReelDB request starts. */
+  /** Minimum interval between outgoing provider request starts. */
   requestDelayMs: number;
 
   /** Maximum simultaneous title-detail requests. Defaults to 3. */

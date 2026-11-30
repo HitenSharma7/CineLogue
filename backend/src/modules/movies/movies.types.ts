@@ -11,7 +11,7 @@ export interface TitleSummary {
   year: number | null;
   type: string | null;
   poster: string | null;
-  // Provider score meaning is unconfirmed; don't display as a rating.
+  // Source score meaning is unconfirmed; don't display as a rating.
   score: number | null;
 }
 

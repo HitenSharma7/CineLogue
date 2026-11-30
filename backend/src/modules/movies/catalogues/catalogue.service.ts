@@ -1,9 +1,6 @@
-import {
-  fetchCatalogueTitle,
-  searchCatalogueCandidates,
-} from "./catalogue.provider";
-
+import { AppError } from "../../../utils/AppError";
 import type {
+  CatalogueProvider,
   CatalogueMediaType,
   CatalogueRepository,
   CatalogueSyncOptions,
@@ -34,7 +31,7 @@ function checkpointKey(
   query: string,
   type: CatalogueMediaType,
 ): string {
-  return `reeldb:${type}:${query.trim().toLowerCase()}`;
+  return `catalogue:${type}:${query.trim().toLowerCase()}`;
 }
 
 function getProviderIdentityKeys(summary: TitleSummary): string[] {
@@ -240,8 +237,17 @@ function validateOptions(options: CatalogueSyncOptions): void {
 export async function syncCatalogue(
   repository: CatalogueRepository,
   options: CatalogueSyncOptions,
+  provider?: CatalogueProvider,
 ): Promise<CatalogueSyncResult> {
   validateOptions(options);
+
+  if (!provider) {
+    throw new AppError(
+      503,
+      "CATALOGUE_PROVIDER_PENDING",
+      "Catalogue provider integration is pending.",
+    );
+  }
 
   const query = options.query.trim();
   const key = checkpointKey(query, options.type);
@@ -290,7 +296,7 @@ export async function syncCatalogue(
     const search = await withRetry(
       () =>
         paceRequest(() =>
-          searchCatalogueCandidates({
+          provider.searchCandidates({
             q: query,
             page,
             type: options.type,
@@ -349,7 +355,7 @@ export async function syncCatalogue(
             const title = await withRetry(
               () =>
                 paceRequest(() =>
-                  fetchCatalogueTitle(summary, options.type),
+                  provider.fetchTitle(summary, options.type),
                 ),
               maxRetries,
               retryBaseDelayMs,
