@@ -1,13 +1,39 @@
 import { traktGet } from "./trakt.client";
+import { AppError } from "../../utils/AppError";
+
+/* ---------- Types ---------- */
 
 export type TraktMediaType = "movie" | "show";
 
-export interface TraktListItem<T = unknown> {
-  watchers?: number;
-  list?: T;
-  movie?: T;
-  show?: T;
+export interface TraktIds {
+  trakt?: number;
+  slug?: string;
+  imdb?: string;
+  tmdb?: number;
 }
+
+export interface TraktMedia {
+  title: string;
+  year?: number | null;
+  ids: TraktIds;
+  [key: string]: unknown;
+}
+
+/**
+ * Trending and anticipated responses wrap the media object
+ * and include a ranking signal.
+ */
+export interface TraktRankedListItem<TMedia extends TraktMedia> {
+  watchers?: number;
+  list_count?: number;
+  movie?: TMedia;
+  show?: TMedia;
+}
+
+/**
+ * Popular endpoints return media objects directly.
+ */
+export type TraktPopularItem = TraktMedia;
 
 export interface TraktPage<T> {
   items: T[];
@@ -19,80 +45,268 @@ export interface TraktPage<T> {
   };
 }
 
+export interface TraktPaginationOptions {
+  page?: number;
+  limit?: number;
+}
+
+/* ---------- Constants ---------- */
+
+const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
+const MAX_PAGE = 10_000;
 
-function normalizePage(value: number | undefined): number {
-  return Number.isInteger(value) && value! >= 1 ? value! : 1;
+/* ---------- Validation ---------- */
+
+function normalizePage(value?: number): number {
+  if (value === undefined) return DEFAULT_PAGE;
+
+  if (
+    !Number.isSafeInteger(value) ||
+    value < 1 ||
+    value > MAX_PAGE
+  ) {
+    throw new AppError(
+      400,
+      "INVALID_PAGE",
+      `Page must be between 1 and ${MAX_PAGE}.`,
+    );
+  }
+
+  return value;
 }
 
-function normalizeLimit(value: number | undefined): number {
-  if (!Number.isInteger(value) || value! < 1) return DEFAULT_LIMIT;
-  return Math.min(value!, MAX_LIMIT);
+function normalizeLimit(value?: number): number {
+  if (value === undefined) return DEFAULT_LIMIT;
+
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new AppError(
+      400,
+      "INVALID_LIMIT",
+      "Limit must be a positive integer.",
+    );
+  }
+
+  return Math.min(value, MAX_LIMIT);
 }
 
-function readHeaderInt(headers: Headers, name: string): number | null {
+/* ---------- Response readers ---------- */
+
+function readHeaderInt(
+  headers: Headers,
+  name: string,
+): number | null {
   const value = headers.get(name);
-  if (!value || !/^\d+$/.test(value)) return null;
+
+  if (!value || !/^\d+$/.test(value)) {
+    return null;
+  }
+
   const parsed = Number(value);
-  return Number.isSafeInteger(parsed) ? parsed : null;
+
+  return Number.isSafeInteger(parsed)
+    ? parsed
+    : null;
 }
+
+function isRecord(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function isValidMediaObject(
+  value: unknown,
+): value is TraktMedia {
+  if (!isRecord(value)) return false;
+
+  if (
+    typeof value.title !== "string" ||
+    !value.title.trim()
+  ) {
+    return false;
+  }
+
+  if (!isRecord(value.ids)) {
+    return false;
+  }
+
+  const ids = value.ids;
+
+  return (
+    (typeof ids.trakt === "number" &&
+      Number.isSafeInteger(ids.trakt) &&
+      ids.trakt > 0) ||
+    (typeof ids.imdb === "string" &&
+      /^tt\d+$/.test(ids.imdb)) ||
+    (typeof ids.tmdb === "number" &&
+      Number.isSafeInteger(ids.tmdb) &&
+      ids.tmdb > 0)
+  );
+}
+
+function isValidListItem(
+  value: unknown,
+): value is TraktRankedListItem<TraktMedia> | TraktMedia {
+  if (!isRecord(value)) return false;
+
+  // Trending / anticipated wrapper
+  if ("movie" in value || "show" in value) {
+    const media = value.movie ?? value.show;
+
+    return isValidMediaObject(media);
+  }
+
+  // Popular endpoint direct media object
+  return isValidMediaObject(value);
+}
+
+function readPagination(
+  headers: Headers,
+  requestedPage: number,
+  requestedLimit: number,
+) {
+  const page =
+    readHeaderInt(headers, "X-Pagination-Page") ??
+    requestedPage;
+
+  const limit =
+    readHeaderInt(headers, "X-Pagination-Limit") ??
+    requestedLimit;
+
+  const pageCount = readHeaderInt(
+    headers,
+    "X-Pagination-Page-Count",
+  );
+
+  const itemCount = readHeaderInt(
+    headers,
+    "X-Pagination-Item-Count",
+  );
+
+  return {
+    page,
+    limit,
+    pageCount,
+    itemCount,
+  };
+}
+
+/* ---------- Shared list fetcher ---------- */
 
 async function getList<T>(
   endpoint: string,
-  options: { page?: number; limit?: number } = {},
+  options: TraktPaginationOptions = {},
 ): Promise<TraktPage<T>> {
   const page = normalizePage(options.page);
   const limit = normalizeLimit(options.limit);
 
-  const result = await traktGet<T[]>(endpoint, { page, limit });
+  const result = await traktGet<unknown>(
+    endpoint,
+    { page, limit },
+  );
 
   if (!result.found) {
     return {
       items: [],
-      pagination: { page, limit, pageCount: null, itemCount: null },
+      pagination: {
+        page,
+        limit,
+        pageCount: null,
+        itemCount: null,
+      },
     };
   }
 
   const { data, headers } = result.response;
 
   if (!Array.isArray(data)) {
-    throw new Error(`Trakt returned a non-array response for ${endpoint}`);
+    console.error(
+      `[trakt] invalid discovery response shape on ${endpoint}`,
+    );
+
+    throw new AppError(
+      502,
+      "PROVIDER_BAD_RESPONSE",
+      "The movie data service returned an unexpected response.",
+    );
+  }
+
+  const items: T[] = [];
+
+  for (const item of data) {
+    if (!isValidListItem(item)) {
+      console.error(
+        `[trakt] malformed discovery item on ${endpoint}`,
+      );
+
+      throw new AppError(
+        502,
+        "PROVIDER_BAD_RESPONSE",
+        "The movie data service returned an unexpected response.",
+      );
+    }
+
+    items.push(item as T);
   }
 
   return {
-    items: data,
-    pagination: {
-      page: readHeaderInt(headers, "X-Pagination-Page") ?? page,
-      limit: readHeaderInt(headers, "X-Pagination-Limit") ?? limit,
-      pageCount: readHeaderInt(headers, "X-Pagination-Page-Count"),
-      itemCount: readHeaderInt(headers, "X-Pagination-Item-Count"),
-    },
+    items,
+    pagination: readPagination(
+      headers,
+      page,
+      limit,
+    ),
   };
 }
 
+/* ---------- Discovery endpoints ---------- */
+
 export const traktDiscoveryService = {
-  trendingMovies(options?: { page?: number; limit?: number }) {
-    return getList<TraktListItem>("/movies/trending", options);
+  trendingMovies(options?: TraktPaginationOptions) {
+    return getList<TraktRankedListItem<TraktMedia>>(
+      "/movies/trending",
+      options,
+    );
   },
 
-  trendingShows(options?: { page?: number; limit?: number }) {
-    return getList<TraktListItem>("/shows/trending", options);
+  trendingShows(options?: TraktPaginationOptions) {
+    return getList<TraktRankedListItem<TraktMedia>>(
+      "/shows/trending",
+      options,
+    );
   },
 
-  popularMovies(options?: { page?: number; limit?: number }) {
-    return getList<unknown>("/movies/popular", options);
+  popularMovies(options?: TraktPaginationOptions) {
+    return getList<TraktPopularItem>(
+      "/movies/popular",
+      options,
+    );
   },
 
-  popularShows(options?: { page?: number; limit?: number }) {
-    return getList<unknown>("/shows/popular", options);
+  popularShows(options?: TraktPaginationOptions) {
+    return getList<TraktPopularItem>(
+      "/shows/popular",
+      options,
+    );
   },
 
-  anticipatedMovies(options?: { page?: number; limit?: number }) {
-    return getList<TraktListItem>("/movies/anticipated", options);
+  anticipatedMovies(options?: TraktPaginationOptions) {
+    return getList<TraktRankedListItem<TraktMedia>>(
+      "/movies/anticipated",
+      options,
+    );
   },
 
-  anticipatedShows(options?: { page?: number; limit?: number }) {
-    return getList<TraktListItem>("/shows/anticipated", options);
+  anticipatedShows(options?: TraktPaginationOptions) {
+    return getList<TraktRankedListItem<TraktMedia>>(
+      "/shows/anticipated",
+      options,
+    );
   },
 } as const;

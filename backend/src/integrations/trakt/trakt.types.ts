@@ -1,4 +1,5 @@
 export type TraktQueryValue = string | number | boolean | undefined;
+
 export type TraktQuery = Record<string, TraktQueryValue>;
 
 export interface TraktApiResponse<T> {
