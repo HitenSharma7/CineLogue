@@ -86,6 +86,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Trakt provider responses are wrapped in:
+ * {
+ *   found: true,
+ *   response: {
+ *     data: {...},
+ *     headers: {...}
+ *   }
+ * }
+ *
+ * The mapper needs the actual data object, not the wrapper.
+ */
+function unwrapTraktData(result: unknown): unknown {
+  if (
+    isRecord(result) &&
+    result.found === true &&
+    isRecord(result.response)
+  ) {
+    return result.response.data;
+  }
+
+  // Allow direct provider data as well, if a service returns an unwrapped result.
+  return result;
+}
+
 function getTraktId(item: unknown): string | null {
   if (!isRecord(item) || !isRecord(item.ids)) {
     return null;
@@ -186,16 +211,16 @@ export async function getTitleDetails(
 
   try {
     /*
-     * Resolve external IMDb/TMDB ID to Trakt's native ID.
+     * Resolve IMDb/TMDb IDs through Trakt's dedicated ID lookup endpoint,
+     * rather than sending an ID through ordinary text search.
      */
-    const searchResult = await traktSearchService.search({
-      query: id,
+    const lookupResult = await traktSearchService.lookupId({
+      id,
+      idType: imdb ? "imdb" : "tmdb",
       type: requestedType,
-      page: 1,
-      limit: 10,
     });
 
-    const resolvedEntry = searchResult.items.find((entry) => {
+    const resolvedEntry = lookupResult.items.find((entry) => {
       if (entry.type !== "movie" && entry.type !== "show") {
         return false;
       }
@@ -211,20 +236,8 @@ export async function getTitleDetails(
       throw titleNotFound();
     }
 
-    /*
-     * Explicitly determine the supported media type.
-     * This avoids TypeScript treating the type as possibly "person".
-     */
-    const resolvedType: MediaType | null =
-      resolvedEntry.type === "movie"
-        ? "movie"
-        : resolvedEntry.type === "show"
-          ? "show"
-          : null;
-
-    if (!resolvedType) {
-      throw titleNotFound();
-    }
+    const resolvedType: MediaType =
+      resolvedEntry.type === "movie" ? "movie" : "show";
 
     const traktId = getTraktId(resolvedEntry.item);
 
@@ -232,42 +245,43 @@ export async function getTitleDetails(
       throw titleNotFound();
     }
 
-    /*
-     * Fetch title details using the Trakt-native ID.
-     */
     const detailsResult =
       resolvedType === "movie"
         ? await traktDetailsService.movie(traktId)
         : await traktDetailsService.show(traktId);
+
+    // IMPORTANT: unwrap the Trakt provider response before passing it to the mapper.
+    const detailsRaw = unwrapTraktData(detailsResult);
+
+console.log("[TRAKT DETAILS DEBUG]", {
+  isRecord: isRecord(detailsRaw),
+  keys: isRecord(detailsRaw) ? Object.keys(detailsRaw) : [],
+  images: isRecord(detailsRaw) ? detailsRaw.images : undefined,
+});
 
     const requestedIds = {
       ...(imdb ? { imdb: id } : {}),
       ...(tmdb ? { tmdb: Number(id) } : {}),
     };
 
-    /*
-     * Map basic details.
-     * Media type is explicitly supplied.
-     */
     const details = mapDetailsResponse(
-      detailsResult,
+      detailsRaw,
       requestedIds,
       resolvedType,
     );
 
-    /*
-     * Credits are supplemental. A credits failure should not fail
-     * an otherwise successful title-details request.
-     */
     try {
       const creditsResult =
         resolvedType === "movie"
           ? await traktDetailsService.movieCredits(traktId)
           : await traktDetailsService.showCredits(traktId);
 
+      // Credits may also be wrapped by the provider integration.
+      const creditsRaw = unwrapTraktData(creditsResult);
+
       return mapTitleDetailsWithCredits(
-        detailsResult,
-        creditsResult,
+        detailsRaw,
+        creditsRaw,
         requestedIds,
         resolvedType,
       );
@@ -296,29 +310,66 @@ export async function getDiscovery(
   query: DiscoveryQuery,
 ): Promise<SearchResult> {
   const mediaType: MediaType = query.type === "movie" ? "movie" : "show";
+
   try {
     let result;
+
     if (category === "trending") {
-      result = mediaType === "movie"
-        ? await traktDiscoveryService.trendingMovies({ page: query.page, limit: query.limit })
-        : await traktDiscoveryService.trendingShows({ page: query.page, limit: query.limit });
+      result =
+        mediaType === "movie"
+          ? await traktDiscoveryService.trendingMovies({
+              page: query.page,
+              limit: query.limit,
+            })
+          : await traktDiscoveryService.trendingShows({
+              page: query.page,
+              limit: query.limit,
+            });
     } else if (category === "popular") {
-      result = mediaType === "movie"
-        ? await traktDiscoveryService.popularMovies({ page: query.page, limit: query.limit })
-        : await traktDiscoveryService.popularShows({ page: query.page, limit: query.limit });
+      result =
+        mediaType === "movie"
+          ? await traktDiscoveryService.popularMovies({
+              page: query.page,
+              limit: query.limit,
+            })
+          : await traktDiscoveryService.popularShows({
+              page: query.page,
+              limit: query.limit,
+            });
     } else {
-      result = mediaType === "movie"
-        ? await traktDiscoveryService.anticipatedMovies({ page: query.page, limit: query.limit })
-        : await traktDiscoveryService.anticipatedShows({ page: query.page, limit: query.limit });
+      result =
+        mediaType === "movie"
+          ? await traktDiscoveryService.anticipatedMovies({
+              page: query.page,
+              limit: query.limit,
+            })
+          : await traktDiscoveryService.anticipatedShows({
+              page: query.page,
+              limit: query.limit,
+            });
     }
 
-    const mediaItems = result.items.map((entry: unknown) => {
-      if (!isRecord(entry)) return null;
-      if (mediaType === "movie" && isRecord(entry.movie)) return entry.movie;
-      if (mediaType === "show" && isRecord(entry.show)) return entry.show;
-      if (typeof entry.title === "string" && isRecord(entry.ids)) return entry;
-      return null;
-    }).filter((item): item is Record<string, unknown> => item !== null);
+    const mediaItems = result.items
+      .map((entry: unknown) => {
+        if (!isRecord(entry)) return null;
+
+        if (mediaType === "movie" && isRecord(entry.movie)) {
+          return entry.movie;
+        }
+
+        if (mediaType === "show" && isRecord(entry.show)) {
+          return entry.show;
+        }
+
+        if (typeof entry.title === "string" && isRecord(entry.ids)) {
+          return entry;
+        }
+
+        return null;
+      })
+      .filter(
+        (item): item is Record<string, unknown> => item !== null,
+      );
 
     return mapDiscoveryResponse(mediaItems, mediaType, {
       page: result.pagination.page,
@@ -326,8 +377,12 @@ export async function getDiscovery(
       total: result.pagination.itemCount,
     });
   } catch (error) {
-    if (error instanceof AppError) throw error;
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     console.error("[trakt] discovery request failed");
+
     throw providerFailure();
   }
 }

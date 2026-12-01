@@ -120,7 +120,17 @@ function toHttpsUrl(value: unknown): string | null {
   if (!text) return null;
 
   try {
-    const url = new URL(text);
+    // Trakt returns image paths as host/path without a protocol.
+    // Normalize those to HTTPS before validating.
+    const normalizedText = text.startsWith("https://")
+      ? text
+      : text.startsWith("http://")
+        ? text
+        : text.startsWith("//")
+          ? `https:${text}`
+          : `https://${text}`;
+
+    const url = new URL(normalizedText);
 
     if (
       url.protocol !== "https:" ||
@@ -573,6 +583,10 @@ function mapCrewDepartment(
   if (!isRecord(value)) return [];
 
   const result: CrewMember[] = [];
+  const strictRoleFilter = desiredRoles.length > 0;
+  const normalizedDesiredRoles = new Set(
+    desiredRoles.map((role) => role.trim().toLowerCase()),
+  );
 
   for (const [department, members] of Object.entries(value)) {
     if (!Array.isArray(members)) continue;
@@ -582,17 +596,17 @@ function mapCrewDepartment(
 
       const person = entry.person;
       const jobs = toTextArray(entry.jobs);
+      const matchedJob = jobs.find((job) =>
+        normalizedDesiredRoles.has(job.trim().toLowerCase()),
+      );
 
-      const matchedJob =
-        jobs.find((job) =>
-          desiredRoles.some(
-            (desired) => job.toLowerCase() === desired.toLowerCase(),
-          ),
-        ) ??
-        jobs[0] ??
-        department;
+      // For director/writer lists, never fall back to an unrelated job.
+      // For the all-crew pass (desiredRoles=[]), retain the first job or
+      // department label so crew_count can still include all crew entries.
+      if (strictRoleFilter && !matchedJob) continue;
 
-      const member = toCrewMember(person, matchedJob);
+      const role = matchedJob ?? jobs[0] ?? department;
+      const member = toCrewMember(person, role);
 
       if (member) result.push(member);
     }
