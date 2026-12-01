@@ -7,39 +7,53 @@ import { THEME_ORDER, THEMES } from '@/constants/themes';
 import { MIN_TOUCH_TARGET, RADII, SPACING } from '@/constants/layout';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 import { useTheme } from '@/styles/ThemeProvider';
-import type { ThemePreference } from '@/constants/themes';
 
 export function SettingsScreen() {
   const { theme, preference, setPreference } = useTheme();
   const reduce = useReducedMotionPref();
-  const options: { key: ThemePreference; label: string }[] = [
-    { key: 'system', label: 'Match system (light / dark)' },
-    ...THEME_ORDER.map((id) => ({ key: id as ThemePreference, label: THEMES[id].label })),
-  ];
+
   return (
     <Screen>
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.xl }}>
         <View style={{ gap: SPACING.sm }}>
           <AppText variant="heading" accessibilityRole="header">Appearance</AppText>
+          <AppText muted>Choose your CineLogue look.</AppText>
           <View accessibilityRole="radiogroup" style={{ borderRadius: RADII.lg, borderWidth: 1, borderColor: theme.colors.border, overflow: 'hidden' }}>
-            {options.map((o, idx) => {
-              const on = preference === o.key;
+            {THEME_ORDER.map((id, idx) => {
+              const selected = preference === id;
+              const optionTheme = THEMES[id];
               return (
                 <Pressable
-                  key={o.key}
+                  key={id}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setPreference(o.key)}
-                  style={{ minHeight: MIN_TOUCH_TARGET + 6, paddingHorizontal: SPACING.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.colors.surface, borderTopWidth: idx === 0 ? 0 : 1, borderTopColor: theme.colors.border }}
+                  accessibilityState={{ selected }}
+                  onPress={() => setPreference(id)}
+                  style={{
+                    minHeight: MIN_TOUCH_TARGET + 8,
+                    paddingHorizontal: SPACING.lg,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: theme.colors.surface,
+                    borderTopWidth: idx === 0 ? 0 : 1,
+                    borderTopColor: theme.colors.border,
+                  }}
                 >
-                  <AppText>{o.label}</AppText>
-                  <AppText color={theme.colors.text}>{on ? '✓' : ''}</AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                    <View style={{ flexDirection: 'row', overflow: 'hidden', borderRadius: 6, borderWidth: 1, borderColor: optionTheme.colors.border }}>
+                      <View style={{ width: 14, height: 24, backgroundColor: optionTheme.colors.background }} />
+                      <View style={{ width: 14, height: 24, backgroundColor: optionTheme.colors.accent }} />
+                      <View style={{ width: 14, height: 24, backgroundColor: optionTheme.colors.surface }} />
+                    </View>
+                    <AppText>{optionTheme.label}</AppText>
+                  </View>
+                  <AppText color={selected ? theme.colors.accent : theme.colors.textMuted}>{selected ? '✓' : ''}</AppText>
                 </Pressable>
               );
             })}
           </View>
-          <AppText variant="caption" muted>Your choice is kept while the app is open. Saving it across restarts needs AsyncStorage (see src/helpers/storage.ts).</AppText>
+          <AppText variant="caption" muted>Your selection is saved automatically.</AppText>
         </View>
         <View style={{ gap: SPACING.xs }}>
           <AppText variant="heading" accessibilityRole="header">Accessibility</AppText>
