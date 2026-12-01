@@ -253,11 +253,11 @@ export async function getTitleDetails(
     // IMPORTANT: unwrap the Trakt provider response before passing it to the mapper.
     const detailsRaw = unwrapTraktData(detailsResult);
 
-console.log("[TRAKT DETAILS DEBUG]", {
-  isRecord: isRecord(detailsRaw),
-  keys: isRecord(detailsRaw) ? Object.keys(detailsRaw) : [],
-  images: isRecord(detailsRaw) ? detailsRaw.images : undefined,
-});
+    console.log("[TRAKT DETAILS DEBUG]", {
+      isRecord: isRecord(detailsRaw),
+      keys: isRecord(detailsRaw) ? Object.keys(detailsRaw) : [],
+      images: isRecord(detailsRaw) ? detailsRaw.images : undefined,
+    });
 
     const requestedIds = {
       ...(imdb ? { imdb: id } : {}),
@@ -382,6 +382,42 @@ export async function getDiscovery(
     }
 
     console.error("[trakt] discovery request failed");
+
+    throw providerFailure();
+  }
+}
+
+/**
+ * Hindi Hits discovery.
+ *
+ * Fetches popular movies from Trakt filtered by Hindi language.
+ * Endpoint: /movies/popular?languages=hi
+ */
+export async function getHindiHits(
+  query: DiscoveryQuery,
+): Promise<SearchResult> {
+  try {
+    const result = await traktDiscoveryService.popularMovies({
+      page: query.page,
+      limit: query.limit,
+      languages: "hi",
+    });
+
+    // Trakt items are already typed as TraktMedia.
+    // No unnecessary filter or type predicate is needed.
+    const mediaItems = result.items;
+
+    return mapDiscoveryResponse(mediaItems, "movie", {
+      page: result.pagination.page,
+      pages: result.pagination.pageCount,
+      total: result.pagination.itemCount,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    console.error("[trakt] Hindi Hits discovery request failed");
 
     throw providerFailure();
   }

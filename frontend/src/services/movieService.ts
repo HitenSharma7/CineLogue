@@ -342,7 +342,8 @@ export async function searchTitles(
 export type DiscoveryCategory =
   | 'trending'
   | 'popular'
-  | 'anticipated';
+  | 'anticipated'
+  | 'hindi';
 
 export async function getDiscovery(
   category: DiscoveryCategory,

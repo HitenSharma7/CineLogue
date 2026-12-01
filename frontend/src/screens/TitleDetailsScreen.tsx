@@ -1,10 +1,10 @@
-
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
   Animated,
   Dimensions,
+  Easing,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,34 +25,27 @@ import { asTitleType } from '@/services/movieService';
 import { useTheme } from '@/styles/ThemeProvider';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 const HERO_HEIGHT = SCREEN_HEIGHT * 0.55;
+const GOLD = '#F5C55A';
 
 const TYPE_LABEL: Record<string, string> = {
   movie: 'MOVIE',
   series: 'SERIES',
 };
 
+/* ------------------------------ helpers ------------------------------ */
+
 function formatRuntime(minutes: number | null): string | null {
   if (minutes == null || minutes <= 0) return null;
-
   const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-
-  return hours > 0
-    ? `${hours}h ${remainingMinutes}m`
-    : `${remainingMinutes}m`;
+  const rest = minutes % 60;
+  return hours > 0 ? `${hours}h ${rest}m` : `${rest}m`;
 }
 
 function formatReleaseDate(date: string | null): string | null {
   if (!date) return null;
-
   const parsed = new Date(`${date.slice(0, 10)}T00:00:00`);
-
-  if (Number.isNaN(parsed.getTime())) {
-    return date;
-  }
-
+  if (Number.isNaN(parsed.getTime())) return date;
   return parsed.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -61,59 +54,100 @@ function formatReleaseDate(date: string | null): string | null {
   });
 }
 
+/** Adds alpha to a #RRGGBB colour; falls back to the original colour otherwise. */
+function withAlpha(color: string, alpha: number): string {
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) {
+    const a = Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
+      .toString(16)
+      .padStart(2, '0');
+    return `${color}${a}`;
+  }
+  return color;
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+/* --------------------------- entrance fade-in --------------------------- */
+
+function FadeIn({
+  delay = 0,
+  children,
+  style,
+}: {
+  delay?: number;
+  children: React.ReactNode;
+  style?: any;
+}) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 650,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [delay, progress]);
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [28, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/* ------------------------------- screen ------------------------------- */
+
 export function TitleDetailsScreen() {
-  const params = useLocalSearchParams<{
-    id?: string;
-    type?: string;
-  }>();
+  const params = useLocalSearchParams<{ id?: string; type?: string }>();
 
-  const id = Array.isArray(params.id)
-    ? params.id[0]
-    : params.id;
-
-  const rawType = Array.isArray(params.type)
-    ? params.type[0]
-    : params.type;
-
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const rawType = Array.isArray(params.type) ? params.type[0] : params.type;
   const type = asTitleType(rawType);
 
-  const {
-    data,
-    loading,
-    error,
-    retry,
-  } = useTitleDetails(id, type);
+  const { data, loading, error, retry } = useTitleDetails(id, type);
 
   const r = useResponsive();
   const { theme } = useTheme();
+  const accent = theme.colors.accent;
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
-  const posterW = r.isTablet
-    ? 280
-    : Math.min(Math.round(r.inner * 0.45), 180);
-
+  const posterW = r.isTablet ? 280 : Math.min(Math.round(r.inner * 0.45), 180);
   const posterH = r.posterHeight(posterW);
 
-  const runtimeLabel = data
-    ? formatRuntime(data.runtime)
-    : null;
-
-  const releaseDateLabel = data
-    ? formatReleaseDate(data.releaseDate)
-    : null;
+  const runtimeLabel = data ? formatRuntime(data.runtime) : null;
+  const releaseDateLabel = data ? formatReleaseDate(data.releaseDate) : null;
 
   const titleType = data?.type ?? type ?? 'movie';
-
   const isSeries = titleType === 'series';
 
   const heroTranslateY = scrollY.interpolate({
     inputRange: [-HERO_HEIGHT, 0, HERO_HEIGHT],
-    outputRange: [
-      -HERO_HEIGHT * 0.5,
-      0,
-      HERO_HEIGHT * 0.3,
-    ],
+    outputRange: [-HERO_HEIGHT * 0.5, 0, HERO_HEIGHT * 0.3],
     extrapolate: 'clamp',
   });
 
@@ -123,6 +157,25 @@ export function TitleDetailsScreen() {
     extrapolateRight: 'clamp',
   });
 
+  // Hero badges fade away as the user scrolls down.
+  const heroBadgeOpacity = scrollY.interpolate({
+    inputRange: [0, HERO_HEIGHT * 0.35],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
+
+  const castList = data?.credits?.actors.length
+    ? data.credits.actors
+    : (data?.cast ?? []).map((name) => ({
+        name,
+        role: null,
+        profile: null,
+        tmdb_id: null,
+      }));
+
+  const directors = data?.credits?.directors ?? [];
+  const writers = data?.credits?.writers ?? [];
+
   return (
     <Screen>
       <ScreenHeader title="CineLogue" />
@@ -130,11 +183,9 @@ export function TitleDetailsScreen() {
       {loading ? (
         <View style={styles.loading}>
           <Skeleton width="100%" height={HERO_HEIGHT} />
-
           <View style={styles.loadingOverlap}>
             <Skeleton width={posterW} height={posterH} />
-
-            <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ flex: 1, gap: 10, paddingTop: 50 }}>
               <Skeleton width="90%" height={32} />
               <Skeleton width="60%" height={20} />
               <Skeleton width="80%" height={20} />
@@ -151,22 +202,14 @@ export function TitleDetailsScreen() {
       ) : (
         <Animated.ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingBottom: SPACING.xxl,
-          }}
+          contentContainerStyle={{ paddingBottom: SPACING.xxl }}
           onScroll={Animated.event(
-            [
-              {
-                nativeEvent: {
-                  contentOffset: { y: scrollY },
-                },
-              },
-            ],
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
             { useNativeDriver: true },
           )}
           scrollEventThrottle={16}
         >
-          {/* Cinematic backdrop */}
+          {/* ============================ HERO ============================ */}
           <View style={[styles.hero, { height: HERO_HEIGHT }]}>
             <Animated.View
               style={[
@@ -181,59 +224,83 @@ export function TitleDetailsScreen() {
             >
               {data.backdrop || data.poster ? (
                 <Image
-                  source={{
-                    uri: data.backdrop ?? data.poster ?? undefined,
-                  }}
+                  source={{ uri: data.backdrop ?? data.poster ?? undefined }}
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   contentPosition="top center"
-                  blurRadius={data.backdrop ? 0 : 8}
-                  transition={500}
+                  blurRadius={data.backdrop ? 0 : 16}
+                  transition={600}
                 />
               ) : (
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    {
-                      backgroundColor:
-                        theme.colors.surfaceElevated,
-                    },
+                <LinearGradient
+                  colors={[
+                    withAlpha(accent, 0.35),
+                    theme.colors.surfaceElevated,
                   ]}
+                  style={StyleSheet.absoluteFill}
                 />
               )}
             </Animated.View>
 
+            {/* Soft top vignette so badges stay readable */}
+            <LinearGradient
+              colors={['rgba(0,0,0,0.55)', 'transparent']}
+              locations={[0, 0.35]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+
+            {/* Bottom fade into the page */}
             <LinearGradient
               colors={[
                 'transparent',
-                'rgba(0,0,0,0.3)',
+                'rgba(0,0,0,0.25)',
+                withAlpha(theme.colors.background, 0.85),
                 theme.colors.background,
               ]}
-              locations={[0, 0.6, 1]}
+              locations={[0, 0.45, 0.8, 1]}
               style={StyleSheet.absoluteFill}
+              pointerEvents="none"
             />
 
-            <View style={styles.heroContent}>
+            {/* Floating badges */}
+            <Animated.View
+              style={[styles.heroBadges, { opacity: heroBadgeOpacity }]}
+              pointerEvents="none"
+            >
               <View
                 style={[
-                  styles.eyebrow,
-                  {
-                    borderColor: theme.colors.accent,
-                  },
+                  styles.glassPill,
+                  { borderColor: withAlpha(accent, 0.9) },
                 ]}
               >
+                <View style={[styles.dot, { backgroundColor: accent }]} />
                 <AppText
-                  color={theme.colors.accent}
                   variant="caption"
-                  style={styles.eyebrowText}
+                  color={accent}
+                  style={styles.badgeText}
                 >
                   {TYPE_LABEL[titleType] ?? 'TITLE'}
                 </AppText>
               </View>
-            </View>
+
+              {data.rating != null && (
+                <View
+                  style={[
+                    styles.glassPill,
+                    { borderColor: withAlpha(GOLD, 0.7) },
+                  ]}
+                >
+                  <AppText style={styles.badgeStar}>★</AppText>
+                  <AppText variant="caption" style={styles.ratingBadgeText}>
+                    {data.rating.toFixed(1)}
+                  </AppText>
+                </View>
+              )}
+            </Animated.View>
           </View>
 
-          {/* Main title information */}
+          {/* ============================ BODY ============================ */}
           <View
             style={[
               styles.content,
@@ -243,349 +310,362 @@ export function TitleDetailsScreen() {
               },
             ]}
           >
-            <View
-              style={[
-                styles.movieLayout,
-                r.isTablet && styles.tabletLayout,
-              ]}
-            >
-              {/* Poster */}
+            {/* Poster + headline info */}
+            <FadeIn delay={80}>
               <View
-                style={[
-                  styles.posterWrap,
-                  { shadowColor: theme.colors.accent },
-                ]}
+                style={[styles.movieLayout, r.isTablet && styles.tabletLayout]}
               >
-                <MoviePoster
-                  uri={data.poster}
-                  title={data.title}
-                  width={posterW}
-                  showCaption={false}
-                />
-              </View>
-
-              {/* Metadata and synopsis */}
-              <View style={styles.details}>
-                <AppText
-                  variant="display"
-                  accessibilityRole="header"
-                  style={styles.title}
+                <View
+                  style={[
+                    styles.posterWrap,
+                    { shadowColor: accent, borderColor: withAlpha(accent, 0.35) },
+                  ]}
                 >
-                  {data.title}
-                </AppText>
-
-                <View style={styles.metadata}>
-                  {data.year != null && (
-                    <AppText
-                      muted
-                      style={styles.metadataText}
-                    >
-                      {data.year}
-                    </AppText>
-                  )}
-
-                  {data.year != null && data.type && (
-                    <AppText muted>·</AppText>
-                  )}
-
-                  {data.type && (
-                    <AppText
-                      muted
-                      style={styles.metadataText}
-                    >
-                      {TYPE_LABEL[data.type] ?? data.type}
-                    </AppText>
-                  )}
+                  <MoviePoster
+                    uri={data.poster}
+                    title={data.title}
+                    width={posterW}
+                    showCaption={false}
+                  />
                 </View>
 
-                {/* Genres */}
-                {data.genres.length > 0 && (
-                  <View style={styles.genreRow}>
-                    {data.genres.map((genre) => (
+                <View style={styles.details}>
+                  <AppText
+                    variant="display"
+                    accessibilityRole="header"
+                    style={styles.title}
+                  >
+                    {data.title}
+                  </AppText>
+
+                  {/* Info pills */}
+                  <View style={styles.pillRow}>
+                    {data.year != null && (
                       <View
-                        key={genre}
                         style={[
-                          styles.genreChip,
-                          {
-                            backgroundColor:
-                              theme.colors.surfaceElevated,
-                          },
+                          styles.infoPill,
+                          { backgroundColor: theme.colors.surfaceElevated },
+                        ]}
+                      >
+                        <AppText variant="caption" style={styles.infoPillText}>
+                          {data.year}
+                        </AppText>
+                      </View>
+                    )}
+
+                    {runtimeLabel && (
+                      <View
+                        style={[
+                          styles.infoPill,
+                          { backgroundColor: theme.colors.surfaceElevated },
+                        ]}
+                      >
+                        <AppText variant="caption" style={styles.infoPillText}>
+                          {runtimeLabel}
+                        </AppText>
+                      </View>
+                    )}
+
+                    {data.type && (
+                      <View
+                        style={[
+                          styles.infoPill,
+                          { backgroundColor: withAlpha(accent, 0.16) },
                         ]}
                       >
                         <AppText
                           variant="caption"
-                          style={{ opacity: 0.85 }}
+                          color={accent}
+                          style={styles.infoPillText}
                         >
-                          {genre}
+                          {TYPE_LABEL[data.type] ?? data.type}
                         </AppText>
                       </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* Runtime / release date */}
-                {(runtimeLabel || releaseDateLabel) && (
-                  <View style={styles.metadata}>
-                    {runtimeLabel && (
-                      <AppText muted>
-                        {runtimeLabel}
-                      </AppText>
-                    )}
-
-                    {runtimeLabel && releaseDateLabel && (
-                      <AppText muted>·</AppText>
-                    )}
-
-                    {releaseDateLabel && (
-                      <AppText muted>
-                        {releaseDateLabel}
-                      </AppText>
                     )}
                   </View>
-                )}
 
-                {/* Rating */}
-                {data.rating != null && (
-                  <View style={styles.ratingRow}>
-                    <AppText style={styles.star}>★</AppText>
-
-                    <AppText
-                      variant="heading"
-                      style={{ fontSize: 24 }}
-                    >
-                      {data.rating.toFixed(1)}
+                  {releaseDateLabel && (
+                    <AppText muted variant="caption" style={styles.releaseText}>
+                      Released {releaseDateLabel}
                     </AppText>
+                  )}
 
-                    <AppText
-                      muted
-                      variant="caption"
-                      style={{ marginTop: 4 }}
-                    >
-                      / 10
-                    </AppText>
-                  </View>
-                )}
-
-                {/* Synopsis */}
-                <View style={styles.section}>
-                  <View
-                    style={[
-                      styles.accentLine,
-                      {
-                        backgroundColor:
-                          theme.colors.accent,
-                      },
-                    ]}
-                  />
-
-                  <AppText
-                    muted={!data.plot}
-                    style={styles.synopsis}
-                  >
-                    {data.plot ??
-                      'The story is waiting to be discovered.'}
-                  </AppText>
+                  {/* Rating */}
+                  {data.rating != null && (
+                    <View style={styles.ratingRow}>
+                      <AppText style={styles.star}>★</AppText>
+                      <AppText variant="heading" style={styles.ratingValue}>
+                        {data.rating.toFixed(1)}
+                      </AppText>
+                      <AppText muted variant="caption" style={styles.ratingMax}>
+                        / 10
+                      </AppText>
+                    </View>
+                  )}
                 </View>
               </View>
-            </View>
+            </FadeIn>
 
-            {/* Cast */}
-            {(data.credits?.actors.length ?? 0) > 0 ||
-            data.cast.length > 0 ? (
-              <View
-                style={[
-                  styles.section,
-                  styles.marginTopLg,
-                ]}
-              >
-                <View style={styles.sectionHeading}>
-                  <View>
-                    <AppText
-                      variant="caption"
+            {/* Genres */}
+            {data.genres.length > 0 && (
+              <FadeIn delay={180}>
+                <View style={styles.genreRow}>
+                  {data.genres.map((genre) => (
+                    <View
+                      key={genre}
                       style={[
-                        styles.sectionEyebrow,
+                        styles.genreChip,
                         {
-                          color: theme.colors.accent,
+                          backgroundColor: withAlpha(accent, 0.1),
+                          borderColor: withAlpha(accent, 0.4),
                         },
                       ]}
                     >
+                      <AppText variant="caption" style={styles.genreText}>
+                        {genre}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+              </FadeIn>
+            )}
+
+            {/* Synopsis */}
+            <FadeIn delay={260}>
+              <View
+                style={[
+                  styles.synopsisCard,
+                  {
+                    backgroundColor: theme.colors.surfaceElevated,
+                    borderColor: theme.colors.border,
+                  },
+                ]}
+              >
+                <LinearGradient
+                  colors={[accent, withAlpha(accent, 0)]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0, y: 1 }}
+                  style={styles.synopsisBar}
+                />
+
+                <View style={{ flex: 1, gap: SPACING.sm }}>
+                  <AppText
+                    variant="caption"
+                    style={[styles.sectionEyebrow, { color: accent }]}
+                  >
+                    THE STORY
+                  </AppText>
+
+                  <AppText muted={!data.plot} style={styles.synopsis}>
+                    {data.plot ?? 'The story is waiting to be discovered.'}
+                  </AppText>
+                </View>
+              </View>
+            </FadeIn>
+
+            {/* Cast */}
+            {castList.length > 0 && (
+              <FadeIn delay={340}>
+                <View style={styles.section}>
+                  <View style={styles.sectionHeading}>
+                    <AppText
+                      variant="caption"
+                      style={[styles.sectionEyebrow, { color: accent }]}
+                    >
                       THE PEOPLE BEHIND THE STORY
                     </AppText>
-
-                    <AppText
-                      variant="heading"
-                      style={styles.sectionTitle}
-                    >
+                    <AppText variant="heading" style={styles.sectionTitle}>
                       Cast & Characters
                     </AppText>
                   </View>
-                </View>
 
-                <Animated.ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.castCarousel}
-                  snapToInterval={130}
-                  decelerationRate="fast"
-                >
-                  {(data.credits?.actors.length
-                    ? data.credits.actors
-                    : data.cast.map((name) => ({
-                        name,
-                        role: null,
-                        profile: null,
-                        tmdb_id: null,
-                      }))
-                  ).map((person, index) => (
+                  {/* Bleed to screen edges so cards slide under the gutter */}
+                  <Animated.ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={{ marginHorizontal: -r.gutter }}
+                    contentContainerStyle={[
+                      styles.castCarousel,
+                      { paddingHorizontal: r.gutter },
+                    ]}
+                    snapToInterval={136}
+                    decelerationRate="fast"
+                  >
+                    {castList.map((person, index) => (
+                      <View
+                        key={`${person.tmdb_id ?? person.name}-${index}`}
+                        style={styles.personCard}
+                      >
+                        <View
+                          style={[
+                            styles.personPortrait,
+                            {
+                              backgroundColor: theme.colors.surfaceElevated,
+                              borderColor: theme.colors.border,
+                            },
+                          ]}
+                        >
+                          {person.profile ? (
+                            <Image
+                              source={{ uri: person.profile }}
+                              style={StyleSheet.absoluteFill}
+                              contentFit="cover"
+                              transition={300}
+                            />
+                          ) : (
+                            <LinearGradient
+                              colors={[
+                                withAlpha(accent, 0.28),
+                                theme.colors.surfaceElevated,
+                              ]}
+                              style={[
+                                StyleSheet.absoluteFill,
+                                styles.initialsWrap,
+                              ]}
+                            >
+                              <AppText style={styles.initialsText}>
+                                {initials(person.name)}
+                              </AppText>
+                            </LinearGradient>
+                          )}
+
+                          <LinearGradient
+                            colors={['transparent', 'rgba(0,0,0,0.85)']}
+                            style={styles.portraitShade}
+                          />
+                        </View>
+
+                        <View style={styles.personInfo}>
+                          <AppText style={styles.personName} numberOfLines={1}>
+                            {person.name}
+                          </AppText>
+                          {person.role && (
+                            <AppText
+                              muted
+                              variant="caption"
+                              style={styles.personRole}
+                              numberOfLines={1}
+                            >
+                              {person.role}
+                            </AppText>
+                          )}
+                        </View>
+                      </View>
+                    ))}
+                  </Animated.ScrollView>
+                </View>
+              </FadeIn>
+            )}
+
+            {/* Directors & writers */}
+            {(directors.length > 0 || writers.length > 0) && (
+              <FadeIn delay={420}>
+                <View style={styles.section}>
+                  <View style={styles.sectionHeading}>
+                    <AppText
+                      variant="caption"
+                      style={[styles.sectionEyebrow, { color: accent }]}
+                    >
+                      THE CREATIVE MINDS
+                    </AppText>
+                    <AppText variant="heading" style={styles.sectionTitle}>
+                      Behind the {isSeries ? 'Series' : 'Film'}
+                    </AppText>
+                  </View>
+
+                  {directors.length > 0 && (
                     <View
-                      key={`${person.tmdb_id ?? person.name}-${index}`}
-                      style={styles.personCard}
+                      style={[
+                        styles.creditGroup,
+                        {
+                          backgroundColor: theme.colors.surfaceElevated,
+                          borderColor: theme.colors.border,
+                        },
+                      ]}
                     >
                       <View
                         style={[
-                          styles.personPortrait,
-                          {
-                            backgroundColor:
-                              theme.colors.surfaceElevated,
-                          },
+                          styles.creditIcon,
+                          { backgroundColor: withAlpha(accent, 0.16) },
                         ]}
                       >
-                        {person.profile && (
-                          <Image
-                            source={{
-                              uri: person.profile,
-                            }}
-                            style={StyleSheet.absoluteFill}
-                            contentFit="cover"
-                            transition={250}
-                          />
-                        )}
-
-                        <LinearGradient
-                          colors={[
-                            'transparent',
-                            'rgba(0,0,0,0.8)',
-                          ]}
-                          style={styles.portraitShade}
-                        />
+                        <AppText style={{ fontSize: 18 }}>🎬</AppText>
                       </View>
-
-                      <View style={styles.personInfo}>
-                        <AppText
-                          style={styles.personName}
-                          numberOfLines={1}
-                        >
-                          {person.name}
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <AppText muted variant="caption" style={styles.creditLabel}>
+                          DIRECTED BY
                         </AppText>
-
-                        {person.role && (
-                          <AppText
-                            muted
-                            variant="caption"
-                            style={styles.personRole}
-                            numberOfLines={1}
-                          >
-                            {person.role}
-                          </AppText>
-                        )}
+                        <AppText style={styles.creditNames}>
+                          {directors.map((p) => p.name).join(', ')}
+                        </AppText>
                       </View>
                     </View>
-                  ))}
-                </Animated.ScrollView>
+                  )}
+
+                  {writers.length > 0 && (
+                    <View
+                      style={[
+                        styles.creditGroup,
+                        {
+                          backgroundColor: theme.colors.surfaceElevated,
+                          borderColor: theme.colors.border,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.creditIcon,
+                          { backgroundColor: withAlpha(accent, 0.16) },
+                        ]}
+                      >
+                        <AppText style={{ fontSize: 18 }}>✍️</AppText>
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <AppText muted variant="caption" style={styles.creditLabel}>
+                          WRITTEN BY
+                        </AppText>
+                        <AppText style={styles.creditNames}>
+                          {writers.map((p) => p.name).join(', ')}
+                        </AppText>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </FadeIn>
+            )}
+
+            {/* Actions (placeholders until watchlist / rating integration) */}
+            <FadeIn delay={500}>
+              <View style={styles.actions}>
+                <AppButton
+                  label="＋ Add to Watchlist"
+                  variant="primary"
+                  style={{ height: 56, borderRadius: RADII.lg }}
+                  disabled
+                />
+                <AppButton
+                  label="★  Rate this title"
+                  variant="ghost"
+                  style={{ height: 52, borderRadius: RADII.lg }}
+                  disabled
+                />
               </View>
-            ) : null}
-
-            {/* Directors and writers */}
-            {(data.credits?.directors.length ?? 0) > 0 ||
-            (data.credits?.writers.length ?? 0) > 0 ? (
-              <View
-                style={[
-                  styles.section,
-                  styles.marginTopLg,
-                ]}
-              >
-                <AppText
-                  variant="caption"
-                  style={[
-                    styles.sectionEyebrow,
-                    {
-                      color: theme.colors.accent,
-                    },
-                  ]}
-                >
-                  THE CREATIVE MINDS
-                </AppText>
-
-                <AppText
-                  variant="heading"
-                  style={styles.sectionTitle}
-                >
-                  Behind the {isSeries ? 'Series' : 'Film'}
-                </AppText>
-
-                {(data.credits?.directors ?? []).length > 0 && (
-                  <View style={styles.creditGroup}>
-                    <AppText muted variant="caption">
-                      {isSeries ? 'DIRECTED BY' : 'DIRECTED BY'}
-                    </AppText>
-
-                    <AppText style={styles.creditNames}>
-                      {data.credits?.directors
-                        .map((person) => person.name)
-                        .join(', ')}
-                    </AppText>
-                  </View>
-                )}
-
-               {(data.credits?.writers ?? []).length > 0 && (
-                  <View style={styles.creditGroup}>
-                    <AppText muted variant="caption">
-                      WRITTEN BY
-                    </AppText>
-
-                    <AppText style={styles.creditNames}>
-                      {data.credits?.writers
-                        .map((person) => person.name)
-                        .join(', ')}
-                    </AppText>
-                  </View>
-                )}
-              </View>
-            ) : null}
-
-            {/* Placeholder actions until watchlist/rating integration */}
-            <View style={styles.actions}>
-              <AppButton
-                label="＋ Add to Watchlist"
-                variant="primary"
-                style={{
-                  height: 56,
-                  borderRadius: RADII.lg,
-                }}
-                disabled
-              />
-
-              <AppButton
-                label="Rate this title"
-                variant="ghost"
-                disabled
-              />
-            </View>
+            </FadeIn>
 
             {/* Footer */}
             <View
-              style={[
-                styles.footer,
-                {
-                  borderTopColor: theme.colors.border,
-                },
-              ]}
+              style={[styles.footer, { borderTopColor: theme.colors.border }]}
             >
-              <AppText
-                variant="caption"
-                muted
-                style={{ letterSpacing: 1.5 }}
-              >
+              <View style={styles.footerRule}>
+                <View
+                  style={[styles.footerLine, { backgroundColor: theme.colors.border }]}
+                />
+                <View style={[styles.footerDot, { backgroundColor: accent }]} />
+                <View
+                  style={[styles.footerLine, { backgroundColor: theme.colors.border }]}
+                />
+              </View>
+              <AppText variant="caption" muted style={{ letterSpacing: 2 }}>
                 CINELOGUE · FILM & SERIES DISCOVERY
               </AppText>
             </View>
@@ -596,10 +676,10 @@ export function TitleDetailsScreen() {
   );
 }
 
+/* ------------------------------- styles ------------------------------- */
+
 const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-  },
+  loading: { flex: 1 },
 
   loadingOverlap: {
     flexDirection: 'row',
@@ -608,32 +688,57 @@ const styles = StyleSheet.create({
     gap: SPACING.lg,
   },
 
+  /* hero */
   hero: {
     width: '100%',
     overflow: 'hidden',
-    justifyContent: 'flex-end',
   },
 
-  heroContent: {
-    paddingHorizontal: SPACING.xl,
-    paddingBottom: 70,
+  heroBadges: {
+    position: 'absolute',
+    top: SPACING.lg,
+    left: SPACING.xl,
+    right: SPACING.xl,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
 
-  eyebrow: {
-    borderWidth: 1.5,
+  glassPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
     borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: 8,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    backgroundColor: 'rgba(0,0,0,0.45)',
   },
 
-  eyebrowText: {
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+
+  badgeText: {
     fontWeight: '900',
-    letterSpacing: 3,
-    fontSize: 11,
+    letterSpacing: 2.5,
+    fontSize: 10,
   },
 
+  badgeStar: {
+    color: GOLD,
+    fontSize: 13,
+  },
+
+  ratingBadgeText: {
+    fontWeight: '800',
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+
+  /* body */
   content: {
     gap: SPACING.xl,
     marginTop: -40,
@@ -646,7 +751,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: SPACING.xl,
-    marginTop: -60,
+    marginTop: -70,
   },
 
   tabletLayout: {
@@ -655,96 +760,123 @@ const styles = StyleSheet.create({
 
   posterWrap: {
     borderRadius: RADII.md,
-    elevation: 12,
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.4,
-    shadowRadius: 15,
+    borderWidth: 1,
+    elevation: 16,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
   },
 
   details: {
     flex: 1,
-    gap: SPACING.md,
-    paddingTop: 45,
+    gap: SPACING.sm,
+    paddingTop: 52,
   },
 
   title: {
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
     fontSize: 28,
+    lineHeight: 33,
   },
 
-  metadata: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-
-  metadataText: {
-    fontWeight: '600',
-  },
-
-  genreRow: {
+  pillRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.sm,
     marginTop: SPACING.xs,
   },
 
-  genreChip: {
+  infoPill: {
     borderRadius: RADII.pill,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingVertical: 5,
+  },
+
+  infoPillText: {
+    fontWeight: '700',
+    fontSize: 12,
+    letterSpacing: 0.3,
+  },
+
+  releaseText: {
+    letterSpacing: 0.3,
   },
 
   ratingRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     gap: SPACING.xs,
     marginTop: SPACING.xs,
   },
 
   star: {
     fontSize: 26,
-    color: '#D9A441',
-    textShadowColor: 'rgba(217, 164, 65, 0.4)',
-    textShadowOffset: {
-      width: 0,
-      height: 0,
-    },
-    textShadowRadius: 8,
+    color: GOLD,
+    textShadowColor: 'rgba(245, 197, 90, 0.55)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
 
-  accentLine: {
-    width: 40,
-    height: 4,
+  ratingValue: {
+    fontSize: 26,
+    fontWeight: '900',
+  },
+
+  ratingMax: {
+    marginLeft: 2,
+  },
+
+  /* genres */
+  genreRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+
+  genreChip: {
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+  },
+
+  genreText: {
+    fontWeight: '600',
+    opacity: 0.95,
+  },
+
+  /* synopsis */
+  synopsisCard: {
+    flexDirection: 'row',
+    gap: SPACING.lg,
+    padding: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+
+  synopsisBar: {
+    width: 4,
     borderRadius: 2,
-    marginBottom: SPACING.sm,
   },
 
+  synopsis: {
+    lineHeight: 25,
+    fontSize: 15,
+    opacity: 0.92,
+  },
+
+  /* sections */
   section: {
     gap: SPACING.sm,
   },
 
-  marginTopLg: {
-    marginTop: SPACING.lg,
-  },
-
-  synopsis: {
-    lineHeight: 24,
-    fontSize: 15,
-    opacity: 0.9,
-  },
-
   sectionHeading: {
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
 
   sectionEyebrow: {
-    letterSpacing: 2,
+    letterSpacing: 2.5,
     fontSize: 10,
     fontWeight: '800',
     marginBottom: 4,
@@ -753,26 +885,39 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontWeight: '900',
     letterSpacing: -0.5,
-    fontSize: 22,
+    fontSize: 24,
   },
 
+  /* cast */
   castCarousel: {
     gap: SPACING.md,
-    paddingRight: SPACING.xl,
-    paddingVertical: SPACING.xs,
+    paddingVertical: SPACING.sm,
   },
 
   personCard: {
-    width: 120,
-    gap: 8,
+    width: 124,
+    gap: 10,
   },
 
   personPortrait: {
-    width: 120,
-    height: 160,
+    width: 124,
+    height: 168,
     borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     justifyContent: 'flex-end',
+  },
+
+  initialsWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  initialsText: {
+    fontSize: 34,
+    fontWeight: '900',
+    letterSpacing: 1,
+    opacity: 0.75,
   },
 
   portraitShade: {
@@ -784,6 +929,7 @@ const styles = StyleSheet.create({
 
   personInfo: {
     paddingHorizontal: 2,
+    gap: 1,
   },
 
   personName: {
@@ -795,27 +941,65 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
 
+  /* credits */
   creditGroup: {
-    gap: SPACING.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
     padding: SPACING.md,
-    borderRadius: RADII.md,
-    backgroundColor: 'rgba(127,127,127,0.08)',
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+
+  creditIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  creditLabel: {
+    letterSpacing: 1.8,
+    fontSize: 10,
+    fontWeight: '700',
   },
 
   creditNames: {
     fontWeight: '700',
     lineHeight: 22,
+    fontSize: 15,
   },
 
+  /* actions */
   actions: {
-    marginTop: SPACING.xl,
+    marginTop: SPACING.md,
     gap: SPACING.md,
   },
 
+  /* footer */
   footer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: SPACING.xl,
+    marginTop: SPACING.lg,
     paddingTop: SPACING.xl,
     alignItems: 'center',
+    gap: SPACING.md,
+  },
+
+  footerRule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    width: '60%',
+  },
+
+  footerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+
+  footerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });

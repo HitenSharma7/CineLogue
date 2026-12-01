@@ -6,6 +6,7 @@ import {
   searchTitles,
   getTitleDetails,
   getDiscovery,
+  getHindiHits as getHindiHitsService,
 } from "./movies.service";
 
 import type {
@@ -50,17 +51,40 @@ export const getGenres: RequestHandler = async (_req, res) => {
 export const getTrending: RequestHandler = async (_req, res) => {
   const query = getValidated<DiscoveryQuery>(res, "query");
   const result = await getDiscovery("trending", query);
-  res.status(200).json({ success: true, data: result });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 };
 
 export const getPopular: RequestHandler = async (_req, res) => {
   const query = getValidated<DiscoveryQuery>(res, "query");
   const result = await getDiscovery("popular", query);
-  res.status(200).json({ success: true, data: result });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 };
 
 export const getAnticipated: RequestHandler = async (_req, res) => {
   const query = getValidated<DiscoveryQuery>(res, "query");
   const result = await getDiscovery("anticipated", query);
-  res.status(200).json({ success: true, data: result });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+};
+
+export const getHindiHits: RequestHandler = async (_req, res) => {
+  const query = getValidated<DiscoveryQuery>(res, "query");
+
+  const result = await getHindiHitsService(query);
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 };

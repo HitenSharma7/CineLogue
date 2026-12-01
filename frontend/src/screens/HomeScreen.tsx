@@ -5,6 +5,12 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
+import {
+  SPY_FILES,
+  SPY_FILES_LABEL,
+  SPY_FILES_SUBTITLE,
+} from '@/data/spyFiles';
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -24,7 +30,9 @@ import {
 import { MIN_TOUCH_TARGET, RADII, SPACING } from '@/constants/layout';
 
 import { useEditorsPicks } from '@/hooks/useEditorsPicks';
+import { useHiddenGems } from '@/hooks/useHiddenGems';
 import { useHomeDiscovery, useHomeHero } from '@/hooks/useHomeDiscovery';
+import { useHindiHits } from '@/hooks/useHindiHits';
 import { useOpenTitle } from '@/hooks/useOpenTitle';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -32,6 +40,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/styles/ThemeProvider';
 
 const AVATAR_SIZE = 44;
+
 
 const HEADER_ROW_HEIGHT = Math.max(
   AVATAR_SIZE,
@@ -98,12 +107,17 @@ function AvatarPlaceholder({
 
 export function HomeScreen() {
   const router = useRouter();
+  const spyFiles = useEditorsPicks(SPY_FILES);
   const { theme } = useTheme();
   const r = useResponsive();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotionPref();
 
   const openTitle = useOpenTitle();
+
+  // Hidden Gems
+  const hiddenGemsMovies = useHiddenGems('movie');
+  const hiddenGemsSeries = useHiddenGems('series');
 
   // Existing curated section.
   const picks = useEditorsPicks(EDITORS_PICKS);
@@ -138,6 +152,9 @@ export function HomeScreen() {
     'movie',
     20,
   );
+
+  // Hindi Hits from our backend.
+  const hindiMovies = useHindiHits();
 
   const goSearch = useCallback(
     () => router.push('/(tabs)/search'),
@@ -411,9 +428,57 @@ export function HomeScreen() {
             onRetry={anticipatedMovies.retry}
           />
         </Animated.View>
+         
+<PosterShelf
+  title={SPY_FILES_LABEL}
+  subtitle={SPY_FILES_SUBTITLE}
+  status={spyFiles.status}
+  items={spyFiles.items}
+  errorMessage={spyFiles.error?.message}
+  onRetry={spyFiles.retry}
+  onOpen={openTitle}
+/>
+        {/* HINDI HITS */}
+        <Animated.View entering={enter(5)}>
+          <HindiHitsShelf
+            items={hindiMovies.items}
+            status={hindiMovies.status}
+            errorMessage={hindiMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={hindiMovies.retry}
+          />
+        </Animated.View>
+
+        {/* HIDDEN GEMS - MOVIES */}
+        <Animated.View entering={enter(6)}>
+          <PosterShelf
+            title="Crowd Favorites · Movies"
+            subtitle="Great movies you might have missed."
+            size="lg"
+            status={hiddenGemsMovies.status}
+            items={hiddenGemsMovies.items}
+            errorMessage={hiddenGemsMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={hiddenGemsMovies.retry}
+          />
+        </Animated.View>
+
+        {/* HIDDEN GEMS - SERIES */}
+        <Animated.View entering={enter(7)}>
+          <PosterShelf
+            title="Crowd Favorites · Series"
+            subtitle="Great series you might have missed."
+            size="lg"
+            status={hiddenGemsSeries.status}
+            items={hiddenGemsSeries.items}
+            errorMessage={hiddenGemsSeries.error?.message}
+            onOpen={openTitle}
+            onRetry={hiddenGemsSeries.retry}
+          />
+        </Animated.View>
 
         {/* EDITOR'S PICKS — EXISTING CURATED CONTENT */}
-        <Animated.View entering={enter(5)}>
+        <Animated.View entering={enter(8)}>
           <PosterShelf
             title={EDITORS_PICKS_LABEL}
             subtitle={EDITORS_PICKS_SUBTITLE}
@@ -428,7 +493,7 @@ export function HomeScreen() {
 
         {/* SEARCH CTA */}
         <Animated.View
-          entering={enter(6)}
+          entering={enter(9)}
           style={{
             paddingHorizontal: r.gutter,
           }}

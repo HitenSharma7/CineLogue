@@ -15,13 +15,34 @@ import {
   getTrending,
   getPopular,
   getAnticipated,
+  getHindiHits,
 } from "./movies.controller";
 
 const router = Router();
 
-router.get("/discovery/trending", validate({ query: discoveryQuerySchema }), getTrending);
-router.get("/discovery/popular", validate({ query: discoveryQuerySchema }), getPopular);
-router.get("/discovery/anticipated", validate({ query: discoveryQuerySchema }), getAnticipated);
+router.get(
+  "/discovery/trending",
+  validate({ query: discoveryQuerySchema }),
+  getTrending,
+);
+
+router.get(
+  "/discovery/popular",
+  validate({ query: discoveryQuerySchema }),
+  getPopular,
+);
+
+router.get(
+  "/discovery/anticipated",
+  validate({ query: discoveryQuerySchema }),
+  getAnticipated,
+);
+
+router.get(
+  "/discovery/hindi",
+  validate({ query: discoveryQuerySchema }),
+  getHindiHits,
+);
 
 router.get(
   "/search",

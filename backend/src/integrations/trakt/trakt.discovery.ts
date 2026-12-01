@@ -48,6 +48,7 @@ export interface TraktPage<T> {
 export interface TraktPaginationOptions {
   page?: number;
   limit?: number;
+  languages?: string;
 }
 
 /* ---------- Constants ---------- */
@@ -208,7 +209,12 @@ async function getList<T>(
 
   const result = await traktGet<unknown>(
     endpoint,
-    { page, limit ,extended: 'images',},
+    {
+      page,
+      limit,
+      extended: "images",
+      languages: options.languages,
+    },
   );
 
   if (!result.found) {
