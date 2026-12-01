@@ -2,10 +2,12 @@ import { AppError } from "../../utils/AppError";
 
 import { traktSearchService } from "../../integrations/trakt/trakt.search";
 import { traktDetailsService } from "../../integrations/trakt/trakt.details";
+import { traktDiscoveryService } from "../../integrations/trakt/trakt.discovery";
 
 import {
   mapDetailsResponse,
   mapSearchResponse,
+  mapDiscoveryResponse,
   mapTitleDetailsWithCredits,
 } from "./movies.mapper";
 
@@ -15,6 +17,7 @@ import type {
   SearchQuery,
   TitleDetailsQuery,
   TitleIdParams,
+  DiscoveryQuery,
 } from "./movies.validation";
 
 type MediaType = "movie" | "show";
@@ -282,6 +285,49 @@ export async function getTitleDetails(
 
     console.error("[trakt] title details request failed");
 
+    throw providerFailure();
+  }
+}
+
+export type DiscoveryCategory = "trending" | "popular" | "anticipated";
+
+export async function getDiscovery(
+  category: DiscoveryCategory,
+  query: DiscoveryQuery,
+): Promise<SearchResult> {
+  const mediaType: MediaType = query.type === "movie" ? "movie" : "show";
+  try {
+    let result;
+    if (category === "trending") {
+      result = mediaType === "movie"
+        ? await traktDiscoveryService.trendingMovies({ page: query.page, limit: query.limit })
+        : await traktDiscoveryService.trendingShows({ page: query.page, limit: query.limit });
+    } else if (category === "popular") {
+      result = mediaType === "movie"
+        ? await traktDiscoveryService.popularMovies({ page: query.page, limit: query.limit })
+        : await traktDiscoveryService.popularShows({ page: query.page, limit: query.limit });
+    } else {
+      result = mediaType === "movie"
+        ? await traktDiscoveryService.anticipatedMovies({ page: query.page, limit: query.limit })
+        : await traktDiscoveryService.anticipatedShows({ page: query.page, limit: query.limit });
+    }
+
+    const mediaItems = result.items.map((entry: unknown) => {
+      if (!isRecord(entry)) return null;
+      if (mediaType === "movie" && isRecord(entry.movie)) return entry.movie;
+      if (mediaType === "show" && isRecord(entry.show)) return entry.show;
+      if (typeof entry.title === "string" && isRecord(entry.ids)) return entry;
+      return null;
+    }).filter((item): item is Record<string, unknown> => item !== null);
+
+    return mapDiscoveryResponse(mediaItems, mediaType, {
+      page: result.pagination.page,
+      pages: result.pagination.pageCount,
+      total: result.pagination.itemCount,
+    });
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    console.error("[trakt] discovery request failed");
     throw providerFailure();
   }
 }
