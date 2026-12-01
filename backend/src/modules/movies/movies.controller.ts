@@ -5,12 +5,14 @@ import { getValidated } from "../../middleware/validate";
 import {
   searchTitles,
   getTitleDetails,
+  getDiscovery,
 } from "./movies.service";
 
 import type {
   SearchQuery,
   TitleDetailsQuery,
   TitleIdParams,
+  DiscoveryQuery,
 } from "./movies.validation";
 
 import { GENRE_CATALOGUE } from "./genres/genre.catalogue";
@@ -43,4 +45,22 @@ export const getGenres: RequestHandler = async (_req, res) => {
     success: true,
     data: GENRE_CATALOGUE,
   });
+};
+
+export const getTrending: RequestHandler = async (_req, res) => {
+  const query = getValidated<DiscoveryQuery>(res, "query");
+  const result = await getDiscovery("trending", query);
+  res.status(200).json({ success: true, data: result });
+};
+
+export const getPopular: RequestHandler = async (_req, res) => {
+  const query = getValidated<DiscoveryQuery>(res, "query");
+  const result = await getDiscovery("popular", query);
+  res.status(200).json({ success: true, data: result });
+};
+
+export const getAnticipated: RequestHandler = async (_req, res) => {
+  const query = getValidated<DiscoveryQuery>(res, "query");
+  const result = await getDiscovery("anticipated", query);
+  res.status(200).json({ success: true, data: result });
 };
