@@ -18,6 +18,7 @@ export interface RequestedIds {
   tmdb?: number;
   trakt?: number;
   slug?: string;
+  type?: "movie" | "show";
 }
 
 const imdbIdSchema = z.string().regex(/^tt\d{7,10}$/);
@@ -28,6 +29,7 @@ const requestedIdsSchema = z
     tmdb: z.number().int().positive().safe().optional(),
     trakt: z.number().int().positive().safe().optional(),
     slug: z.string().trim().min(1).max(100).optional(),
+    type: z.enum(["movie", "show"]).optional(),
   })
   .refine(
     (ids) =>
@@ -405,9 +407,53 @@ export function mapSearchResponse(raw: unknown): SearchResult {
   };
 }
 
+/**
+ * Maps direct Trakt discovery items (trending/popular/anticipated)
+ * into the existing CineLogue SearchResult contract.
+ *
+ * Pagination can be supplied by the service layer using Trakt response
+ * headers. If omitted, a safe single-page fallback is used.
+ */
+export function mapDiscoveryResponse(
+  raw: unknown,
+  mediaType: "movie" | "show",
+  pagination?: Pagination,
+): SearchResult {
+  if (!Array.isArray(raw)) {
+    throw badResponse("discovery response is not an array");
+  }
+
+  if (raw.length > MAX_SEARCH_RESULTS) {
+    throw badResponse("discovery response exceeds maximum allowed item count");
+  }
+
+  const results: TitleSummary[] = [];
+
+  for (const item of raw) {
+    const summary = toSummary(item, mediaType);
+    if (summary) results.push(summary);
+  }
+
+  if (raw.length > 0 && results.length === 0) {
+    throw badResponse(
+      "no discovery item had a title and usable IMDb/TMDB ID",
+    );
+  }
+
+  return {
+    results,
+    pagination: pagination ?? {
+      page: 1,
+      pages: 1,
+      total: results.length,
+    },
+  };
+}
+
 export function mapDetailsResponse(
   raw: unknown,
   requested: RequestedIds,
+  mediaType?: "movie" | "show",
 ): TitleDetails {
   const parsedRequested = requestedIdsSchema.safeParse(requested);
 
@@ -443,12 +489,12 @@ export function mapDetailsResponse(
     ids,
     title,
     year: toYear(raw.year),
-    type: null,
+    type: mediaType ?? parsedRequested.data.type ?? null,
     poster: extractPoster(images),
     plot: toText(raw.overview),
     genres: toTextArray(raw.genres),
     runtime: toRuntime(raw.runtime),
-    releaseDate: toText(raw.released),
+    releaseDate: toText(raw.released) ?? toText(raw.aired),
     director: [],
     cast: [],
     credits: null,
@@ -508,10 +554,11 @@ function mapCast(value: unknown): CrewMember[] {
     if (!isRecord(entry)) return [];
 
     const person = entry.person;
+    const characters = toTextArray(entry.characters);
     const role =
-      toText(entry.character) ??
-      toText(entry.characters) ??
-      "Actor";
+      characters.length > 0
+        ? characters.join(", ")
+        : toText(entry.character) ?? "Actor";
 
     const member = toCrewMember(person, role);
 
@@ -620,5 +667,25 @@ export function mapCreditsResponse(raw: unknown): Credits {
     ),
     guests,
     counts,
+  };
+}
+/**
+ * Combines separately fetched Trakt title details and people/credits
+ * responses while preserving the legacy director/cast fields.
+ */
+export function mapTitleDetailsWithCredits(
+  detailsRaw: unknown,
+  creditsRaw: unknown,
+  requested: RequestedIds,
+  mediaType: "movie" | "show",
+): TitleDetails {
+  const details = mapDetailsResponse(detailsRaw, requested, mediaType);
+  const credits = mapCreditsResponse(creditsRaw);
+
+  return {
+    ...details,
+    director: credits.directors.map((member) => member.name),
+    cast: credits.actors.map((member) => member.name),
+    credits,
   };
 }

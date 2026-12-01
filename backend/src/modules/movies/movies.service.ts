@@ -4,9 +4,9 @@ import { traktSearchService } from "../../integrations/trakt/trakt.search";
 import { traktDetailsService } from "../../integrations/trakt/trakt.details";
 
 import {
-  mapCreditsResponse,
   mapDetailsResponse,
   mapSearchResponse,
+  mapTitleDetailsWithCredits,
 } from "./movies.mapper";
 
 import type { SearchResult, TitleDetails } from "./movies.types";
@@ -127,11 +127,13 @@ function toMapperSearchResponse(
   result: Awaited<ReturnType<typeof traktSearchService.search>>,
 ) {
   return {
-    results: result.items.map((entry) => ({
-      type: entry.type,
-      score: entry.score,
-      [entry.type]: entry.item,
-    })),
+    results: result.items
+      .filter((entry) => entry.type === "movie" || entry.type === "show")
+      .map((entry) => ({
+        type: entry.type,
+        score: entry.score,
+        [entry.type]: entry.item,
+      })),
     page: result.pagination.page,
     pages: result.pagination.pageCount,
     total: result.pagination.itemCount,
@@ -190,7 +192,7 @@ export async function getTitleDetails(
       limit: 10,
     });
 
-    const resolved = searchResult.items.find((entry) => {
+    const resolvedEntry = searchResult.items.find((entry) => {
       if (entry.type !== "movie" && entry.type !== "show") {
         return false;
       }
@@ -202,17 +204,30 @@ export async function getTitleDetails(
       return matchesRequestedId(entry.item, id);
     });
 
-    if (!resolved) {
+    if (!resolvedEntry) {
       throw titleNotFound();
     }
 
-    const traktId = getTraktId(resolved.item);
+    /*
+     * Explicitly determine the supported media type.
+     * This avoids TypeScript treating the type as possibly "person".
+     */
+    const resolvedType: MediaType | null =
+      resolvedEntry.type === "movie"
+        ? "movie"
+        : resolvedEntry.type === "show"
+          ? "show"
+          : null;
+
+    if (!resolvedType) {
+      throw titleNotFound();
+    }
+
+    const traktId = getTraktId(resolvedEntry.item);
 
     if (!traktId) {
       throw titleNotFound();
     }
-
-    const resolvedType = resolved.type;
 
     /*
      * Fetch title details using the Trakt-native ID.
@@ -222,10 +237,20 @@ export async function getTitleDetails(
         ? await traktDetailsService.movie(traktId)
         : await traktDetailsService.show(traktId);
 
-    const details = mapDetailsResponse(detailsResult, {
+    const requestedIds = {
       ...(imdb ? { imdb: id } : {}),
       ...(tmdb ? { tmdb: Number(id) } : {}),
-    });
+    };
+
+    /*
+     * Map basic details.
+     * Media type is explicitly supplied.
+     */
+    const details = mapDetailsResponse(
+      detailsResult,
+      requestedIds,
+      resolvedType,
+    );
 
     /*
      * Credits are supplemental. A credits failure should not fail
@@ -237,10 +262,12 @@ export async function getTitleDetails(
           ? await traktDetailsService.movieCredits(traktId)
           : await traktDetailsService.showCredits(traktId);
 
-      return {
-        ...details,
-        credits: mapCreditsResponse(creditsResult),
-      };
+      return mapTitleDetailsWithCredits(
+        detailsResult,
+        creditsResult,
+        requestedIds,
+        resolvedType,
+      );
     } catch {
       console.error(
         "[trakt] credits unavailable; returning title details without credits",
