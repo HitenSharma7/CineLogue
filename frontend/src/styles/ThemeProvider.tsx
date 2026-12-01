@@ -1,4 +1,3 @@
-
 import React, {
   createContext,
   useCallback,
@@ -8,24 +7,14 @@ import React, {
   useState,
 } from 'react';
 
-import { useColorScheme } from 'react-native';
-
 import { storage } from '@/helpers/storage';
+import { THEMES } from '@/constants/themes';
 
-import {
-  DEFAULT_DARK_THEME,
-  DEFAULT_LIGHT_THEME,
-  THEMES,
-} from '@/constants/themes';
-
-import type {
-  ThemeId,
-  ThemePreference,
-} from '@/constants/themes';
-
+import type { ThemeId, ThemePreference } from '@/constants/themes';
 import type { AppTheme } from '@/type/theme';
 
 const STORAGE_KEY = 'cinelogue.theme';
+const DEFAULT_THEME: ThemeId = 'midnight';
 
 type ThemeContextValue = {
   theme: AppTheme<ThemeId>;
@@ -36,8 +25,10 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function isThemeId(value: string | null): value is ThemeId {
-  return value !== null &&
-    Object.prototype.hasOwnProperty.call(THEMES, value);
+  return (
+    value !== null &&
+    Object.prototype.hasOwnProperty.call(THEMES, value)
+  );
 }
 
 export function ThemeProvider({
@@ -45,10 +36,8 @@ export function ThemeProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const system = useColorScheme();
-
   const [preference, setPref] =
-    useState<ThemePreference>('system');
+    useState<ThemePreference>(DEFAULT_THEME);
 
   // Load saved theme preference.
   useEffect(() => {
@@ -57,14 +46,18 @@ export function ThemeProvider({
     storage
       .getItem(STORAGE_KEY)
       .then((value) => {
-        if (!alive || value === null) return;
+        if (!alive) return;
 
-        if (value === 'system' || isThemeId(value)) {
+        // Only accept currently supported themes.
+        // Removed themes automatically fall back to Midnight.
+        if (isThemeId(value)) {
           setPref(value);
+        } else {
+          setPref(DEFAULT_THEME);
         }
       })
       .catch(() => {
-        // Keep system preference if storage fails.
+        // Keep Midnight if storage fails.
       });
 
     return () => {
@@ -86,21 +79,14 @@ export function ThemeProvider({
     [],
   );
 
-  // Resolve the active theme.
-  const value = useMemo<ThemeContextValue>(() => {
-    const themeId: ThemeId =
-      preference === 'system'
-        ? system === 'light'
-          ? DEFAULT_LIGHT_THEME
-          : DEFAULT_DARK_THEME
-        : preference;
-
-    return {
-      theme: THEMES[themeId],
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme: THEMES[preference],
       preference,
       setPreference,
-    };
-  }, [preference, system, setPreference]);
+    }),
+    [preference, setPreference],
+  );
 
   return (
     <ThemeContext.Provider value={value}>
@@ -109,7 +95,6 @@ export function ThemeProvider({
   );
 }
 
-// Custom theme hook.
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
 
