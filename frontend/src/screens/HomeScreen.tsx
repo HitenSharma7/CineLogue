@@ -4,7 +4,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import {
+  ART_OF_CRIME_LABEL,
+  ART_OF_CRIME_SUBTITLE,
+  ART_OF_CRIME_MOVIES,
+  ART_OF_CRIME_SERIES,
+} from '@/data/artOfCrime';
 import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
 import {
   SPY_FILES,
@@ -108,6 +113,9 @@ function AvatarPlaceholder({
 export function HomeScreen() {
   const router = useRouter();
   const spyFiles = useEditorsPicks(SPY_FILES);
+
+const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
+const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
   const { theme } = useTheme();
   const r = useResponsive();
   const insets = useSafeAreaInsets();
@@ -448,6 +456,33 @@ export function HomeScreen() {
             onRetry={hindiMovies.retry}
           />
         </Animated.View>
+        {/* THE ART OF CRIME — MOVIES */}
+<Animated.View entering={enter(8)}>
+  <PosterShelf
+    title={`${ART_OF_CRIME_LABEL} · Movies`}
+    subtitle={ART_OF_CRIME_SUBTITLE}
+    size="lg"
+    status={artOfCrimeMovies.status}
+    items={artOfCrimeMovies.items}
+    errorMessage={artOfCrimeMovies.error?.message}
+    onRetry={artOfCrimeMovies.retry}
+    onOpen={openTitle}
+  />
+</Animated.View>
+
+{/* THE ART OF CRIME — SERIES */}
+<Animated.View entering={enter(9)}>
+  <PosterShelf
+    title={`${ART_OF_CRIME_LABEL} · Series`}
+    subtitle={ART_OF_CRIME_SUBTITLE}
+    size="lg"
+    status={artOfCrimeSeries.status}
+    items={artOfCrimeSeries.items}
+    errorMessage={artOfCrimeSeries.error?.message}
+    onRetry={artOfCrimeSeries.retry}
+    onOpen={openTitle}
+  />
+</Animated.View>
 
         {/* HIDDEN GEMS - MOVIES */}
         <Animated.View entering={enter(6)}>
