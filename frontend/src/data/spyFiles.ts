@@ -8,10 +8,12 @@ export const SPY_FILES: readonly PickConfig[] = [
   { id: 'tt0258463' }, // The Bourne Identity
    { id: 'tt3848892' }, // Baby
     { id: 'tt7098658' }, // Raazi
-  { id: 'tt0372183' }, // The Bourne Supremacy
+ 
     { id: 'tt2149175' }, // The Americans
   { id: 'tt0440963' }, // The Bourne Ultimatum
   { id: 'tt1070874' }, // Mission Majnu (2023)
+  { id: 'tt33014583' }, // Dhurandhar (2025)
+{ id: 'tt39139925' }, // Dhurandhar: The Revenge (2026) / Dhurandhar 2
 { id: 'tt15287684' }, // Phantom (2015)
   { id: 'tt1340800' }, // Tinker Tailor Soldier Spy
   { id: 'tt0266987' }, // Spy Game
@@ -23,7 +25,7 @@ export const SPY_FILES: readonly PickConfig[] = [
   { id: 'tt3682448' }, // Bridge of Spies
   { id: 'tt1638355' }, // The Man from U.N.C.L.E.
   { id: 'tt2406566' }, // Atomic Blonde
-  { id: 'tt8368512' }, // The Courier
+
   { id: 'tt0401398' }, // Munich
 
   { id: 'tt2852470' }, // Madras Cafe
