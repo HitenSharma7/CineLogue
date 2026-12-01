@@ -1,6 +1,6 @@
-
 import { z } from "zod";
 import { AppError } from "../../utils/AppError";
+
 import type {
   Credits,
   CrewMember,
@@ -16,34 +16,40 @@ type RawRecord = Record<string, unknown>;
 export interface RequestedIds {
   imdb?: string;
   tmdb?: number;
+  trakt?: number;
+  slug?: string;
+  type?: "movie" | "show";
 }
 
 const imdbIdSchema = z.string().regex(/^tt\d{7,10}$/);
-
-const mdblistIdSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/);
 
 const requestedIdsSchema = z
   .object({
     imdb: imdbIdSchema.optional(),
     tmdb: z.number().int().positive().safe().optional(),
+    trakt: z.number().int().positive().safe().optional(),
+    slug: z.string().trim().min(1).max(100).optional(),
+    type: z.enum(["movie", "show"]).optional(),
   })
   .refine(
-    (ids) => ids.imdb !== undefined || ids.tmdb !== undefined,
-    { message: "At least one movie ID is required." },
+    (ids) =>
+      ids.imdb !== undefined ||
+      ids.tmdb !== undefined ||
+      ids.trakt !== undefined ||
+      ids.slug !== undefined,
+    { message: "At least one valid title ID is required." },
   );
 
+const MAX_SEARCH_RESULTS = 500;
+const MAX_TEXT_LENGTH = 10_000;
+const MAX_CREDIT_ITEMS = 2_000;
+
 function isRecord(value: unknown): value is RawRecord {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function badResponse(reason: string): AppError {
-  console.error(`[reeldb] unexpected response shape: ${reason}`);
+  console.error(`[trakt] unexpected response shape: ${reason}`);
 
   return new AppError(
     502,
@@ -57,7 +63,15 @@ function toText(value: unknown): string | null {
 
   const trimmed = value.trim();
 
-  return trimmed === "" || trimmed === "N/A" ? null : trimmed;
+  if (
+    trimmed === "" ||
+    trimmed.toLowerCase() === "n/a" ||
+    trimmed.length > MAX_TEXT_LENGTH
+  ) {
+    return null;
+  }
+
+  return trimmed;
 }
 
 function toInt(value: unknown, min: number): number | null {
@@ -68,9 +82,7 @@ function toInt(value: unknown, min: number): number | null {
         ? Number(value.trim())
         : Number.NaN;
 
-  return Number.isSafeInteger(parsed) && parsed >= min
-    ? parsed
-    : null;
+  return Number.isSafeInteger(parsed) && parsed >= min ? parsed : null;
 }
 
 function toYear(value: unknown): number | null {
@@ -99,12 +111,62 @@ function toScore(value: unknown): number | null {
     : null;
 }
 
+/**
+ * Provider image URLs are treated as untrusted input.
+ * Only HTTPS URLs with no embedded credentials are accepted.
+ */
 function toHttpsUrl(value: unknown): string | null {
   const text = toText(value);
+  if (!text) return null;
 
-  if (!text || !text.startsWith("https://")) return null;
+  try {
+    const url = new URL(text);
 
-  return z.string().url().safeParse(text).success ? text : null;
+    if (
+      url.protocol !== "https:" ||
+      !url.hostname ||
+      url.username !== "" ||
+      url.password !== "" ||
+      url.port !== ""
+    ) {
+      return null;
+    }
+
+    // Reject local and non-public hostname patterns.
+    const hostname = url.hostname.toLowerCase();
+
+    if (
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "127.0.0.1" ||
+      hostname === "0.0.0.0" ||
+      hostname === "::1" ||
+      hostname.startsWith("10.") ||
+      hostname.startsWith("192.168.") ||
+      hostname.startsWith("172.16.") ||
+      hostname.startsWith("172.17.") ||
+      hostname.startsWith("172.18.") ||
+      hostname.startsWith("172.19.") ||
+      hostname.startsWith("172.20.") ||
+      hostname.startsWith("172.21.") ||
+      hostname.startsWith("172.22.") ||
+      hostname.startsWith("172.23.") ||
+      hostname.startsWith("172.24.") ||
+      hostname.startsWith("172.25.") ||
+      hostname.startsWith("172.26.") ||
+      hostname.startsWith("172.27.") ||
+      hostname.startsWith("172.28.") ||
+      hostname.startsWith("172.29.") ||
+      hostname.startsWith("172.30.") ||
+      hostname.startsWith("172.31.")
+    ) {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function readIds(value: unknown): TitleIds {
@@ -112,28 +174,23 @@ function readIds(value: unknown): TitleIds {
 
   const imdb = imdbIdSchema.safeParse(ids.imdb);
 
-  const mdblist = mdblistIdSchema.safeParse(
-    typeof ids.mdblist === "number"
-      ? String(ids.mdblist)
-      : ids.mdblist,
-  );
-
   return {
     imdb: imdb.success ? imdb.data : null,
     tmdb: toInt(ids.tmdb, 1),
-    mdblist: mdblist.success ? mdblist.data : null,
+    // Trakt has no mdblist ID. Preserve the existing frontend contract.
+    mdblist: null,
   };
 }
 
 function hasAnyId(ids: TitleIds): boolean {
-  return (
-    ids.imdb !== null ||
-    ids.tmdb !== null ||
-    ids.mdblist !== null
-  );
+  return ids.imdb !== null || ids.tmdb !== null;
 }
 
-function toSummary(item: unknown): TitleSummary | null {
+function toSummary(
+  item: unknown,
+  mediaType?: "movie" | "show",
+  searchScore?: unknown,
+): TitleSummary | null {
   if (!isRecord(item)) return null;
 
   const title = toText(item.title);
@@ -145,10 +202,57 @@ function toSummary(item: unknown): TitleSummary | null {
     ids,
     title,
     year: toYear(item.year),
-    type: toText(item.type)?.toLowerCase() ?? null,
-    poster: toHttpsUrl(item.poster),
-    score: toScore(item.score),
+    type: mediaType ?? null,
+    poster: extractPoster(item.images),
+    score: toScore(searchScore),
   };
+}
+
+/**
+ * Trakt extended images may be represented as arrays or objects.
+ * We accept only validated HTTPS URLs and never construct image URLs.
+ */
+function extractImageValue(value: unknown): string | null {
+  if (typeof value === "string") {
+    return toHttpsUrl(value);
+  }
+
+  if (Array.isArray(value)) {
+    for (const candidate of value) {
+      const result = extractImageValue(candidate);
+      if (result) return result;
+    }
+
+    return null;
+  }
+
+  if (isRecord(value)) {
+    for (const key of ["full", "medium", "thumb", "url"]) {
+      const result = extractImageValue(value[key]);
+      if (result) return result;
+    }
+  }
+
+  return null;
+}
+
+function extractPoster(images: unknown): string | null {
+  if (!isRecord(images)) return null;
+
+  return (
+    extractImageValue(images.poster) ??
+    extractImageValue(images.posters)
+  );
+}
+
+function extractBackdrop(images: unknown): string | null {
+  if (!isRecord(images)) return null;
+
+  return (
+    extractImageValue(images.fanart) ??
+    extractImageValue(images.background) ??
+    extractImageValue(images.backdrop)
+  );
 }
 
 function toTextArray(value: unknown): string[] {
@@ -157,76 +261,199 @@ function toTextArray(value: unknown): string[] {
     return single ? [single] : [];
   }
 
-  return value
-    .map((item) => {
-      if (typeof item === "string") {
-        return toText(item);
-      }
+  const result: string[] = [];
+  const seen = new Set<string>();
 
-      if (isRecord(item)) {
-        return (
-          toText(item.name) ??
-          toText(item.title) ??
-          toText(item.original_name)
-        );
-      }
+  for (const item of value) {
+    const text =
+      typeof item === "string"
+        ? toText(item)
+        : isRecord(item)
+          ? toText(item.name) ??
+            toText(item.title) ??
+            toText(item.original_name)
+          : null;
 
-      return null;
-    })
-    .filter((item): item is string => item !== null);
+    if (!text) continue;
+
+    const normalized = text.toLowerCase();
+
+    if (seen.has(normalized)) continue;
+
+    seen.add(normalized);
+    result.push(text);
+  }
+
+  return result;
 }
 
 function toRuntime(value: unknown): number | null {
-  if (typeof value === "number") {
-    return Number.isSafeInteger(value) && value > 0
-      ? value
-      : null;
+  return toInt(value, 1);
+}
+
+function getSearchMedia(
+  entry: unknown,
+): { media: unknown; type: "movie" | "show"; score: unknown } | null {
+  if (!isRecord(entry)) return null;
+
+  const type = entry.type;
+
+  if (type === "movie" && isRecord(entry.movie)) {
+    return {
+      media: entry.movie,
+      type: "movie",
+      score: entry.score,
+    };
   }
 
-  if (typeof value !== "string") return null;
+  if (type === "show" && isRecord(entry.show)) {
+    return {
+      media: entry.show,
+      type: "show",
+      score: entry.score,
+    };
+  }
 
-  const match = value
-    .trim()
-    .match(/^(\d+)(?:\s*min(?:utes?)?)?$/i);
+  // Support direct Trakt search endpoint entries as well.
+  if (isRecord(entry.movie)) {
+    return {
+      media: entry.movie,
+      type: "movie",
+      score: entry.score,
+    };
+  }
 
-  return match ? toInt(match[1], 1) : null;
+  if (isRecord(entry.show)) {
+    return {
+      media: entry.show,
+      type: "show",
+      score: entry.score,
+    };
+  }
+
+  return null;
+}
+
+function normalizeSearchItems(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) {
+    return raw;
+  }
+
+  if (isRecord(raw) && Array.isArray(raw.items)) {
+    return raw.items;
+  }
+
+  if (isRecord(raw) && Array.isArray(raw.results)) {
+    return raw.results;
+  }
+
+  throw badResponse("search response has no valid result array");
+}
+
+function readPagination(raw: unknown, resultCount: number): Pagination {
+  if (!isRecord(raw)) {
+    return {
+      page: 1,
+      pages: 0,
+      total: resultCount,
+    };
+  }
+
+  const pagination = isRecord(raw.pagination) ? raw.pagination : raw;
+
+  return {
+    page: toInt(pagination.page, 1) ?? 1,
+    pages:
+      toInt(pagination.pageCount ?? pagination.pages, 0) ?? 0,
+    total:
+      toInt(pagination.itemCount ?? pagination.total, 0) ??
+      resultCount,
+  };
 }
 
 export function mapSearchResponse(raw: unknown): SearchResult {
-  if (!isRecord(raw) || !Array.isArray(raw.results)) {
-    throw badResponse("search response has no results array");
+  const rawItems = normalizeSearchItems(raw);
+
+  if (rawItems.length > MAX_SEARCH_RESULTS) {
+    throw badResponse("search result exceeds maximum allowed item count");
   }
 
-  const results = raw.results
-    .map(toSummary)
-    .filter((entry): entry is TitleSummary => entry !== null);
+  const results: TitleSummary[] = [];
 
-  if (raw.results.length > 0 && results.length === 0) {
+  for (const entry of rawItems) {
+    const normalized = getSearchMedia(entry);
+    if (!normalized) continue;
+
+    const summary = toSummary(
+      normalized.media,
+      normalized.type,
+      normalized.score,
+    );
+
+    if (summary) results.push(summary);
+  }
+
+  if (rawItems.length > 0 && results.length === 0) {
     throw badResponse(
-      "no search item had a title and a usable provider id",
+      "no Trakt search item had a title and usable IMDb/TMDB ID",
     );
   }
 
-  const skipped = raw.results.length - results.length;
+  const pagination = readPagination(raw, results.length);
 
-  if (skipped > 0) {
-    console.error(
-      `[reeldb] skipped ${skipped} malformed search item(s)`,
-    );
-  }
-
-  const pagination: Pagination = {
-    page: toInt(raw.page, 1),
-    pages: toInt(raw.pages, 0),
-    total: toInt(raw.total, 0),
+  return {
+    results,
+    pagination,
   };
+}
 
-  return { results, pagination };
+/**
+ * Maps direct Trakt discovery items (trending/popular/anticipated)
+ * into the existing CineLogue SearchResult contract.
+ *
+ * Pagination can be supplied by the service layer using Trakt response
+ * headers. If omitted, a safe single-page fallback is used.
+ */
+export function mapDiscoveryResponse(
+  raw: unknown,
+  mediaType: "movie" | "show",
+  pagination?: Pagination,
+): SearchResult {
+  if (!Array.isArray(raw)) {
+    throw badResponse("discovery response is not an array");
+  }
+
+  if (raw.length > MAX_SEARCH_RESULTS) {
+    throw badResponse("discovery response exceeds maximum allowed item count");
+  }
+
+  const results: TitleSummary[] = [];
+
+  for (const item of raw) {
+    const summary = toSummary(item, mediaType);
+    if (summary) results.push(summary);
+  }
+
+  if (raw.length > 0 && results.length === 0) {
+    throw badResponse(
+      "no discovery item had a title and usable IMDb/TMDB ID",
+    );
+  }
+
+  return {
+    results,
+    pagination: pagination ?? {
+      page: 1,
+      pages: 1,
+      total: results.length,
+    },
+  };
 }
 
 export function mapDetailsResponse(
   raw: unknown,
   requested: RequestedIds,
+  mediaType?: "movie" | "show",
 ): TitleDetails {
   const parsedRequested = requestedIdsSchema.safeParse(requested);
 
@@ -253,66 +480,212 @@ export function mapDetailsResponse(
   const ids: TitleIds = {
     imdb: fromProvider.imdb ?? parsedRequested.data.imdb ?? null,
     tmdb: fromProvider.tmdb ?? parsedRequested.data.tmdb ?? null,
-    mdblist: fromProvider.mdblist,
+    mdblist: null,
   };
+
+  const images = raw.images;
 
   return {
     ids,
     title,
     year: toYear(raw.year),
-    type: toText(raw.type)?.toLowerCase() ?? null,
-    poster: toHttpsUrl(raw.poster),
-    plot: toText(raw.plot) ?? toText(raw.description),
+    type: mediaType ?? parsedRequested.data.type ?? null,
+    poster: extractPoster(images),
+    plot: toText(raw.overview),
     genres: toTextArray(raw.genres),
     runtime: toRuntime(raw.runtime),
-    releaseDate: toText(raw.releaseDate) ?? toText(raw.released),
-    director: toTextArray(raw.director ?? raw.directors),
-    cast: toTextArray(raw.cast ?? raw.actors),
+    releaseDate: toText(raw.released) ?? toText(raw.aired),
+    director: [],
+    cast: [],
     credits: null,
-    backdrop: toHttpsUrl(raw.backdrop ?? raw.backdropUrl),
-    rating: toScore(raw.rating ?? raw.imdbRating),
+    backdrop: extractBackdrop(images),
+    rating: toScore(raw.rating),
   };
 }
 
-export function mapCreditsResponse(raw: unknown): Credits {
-  const data = isRecord(raw) ? raw : {};
+function extractPersonId(person: unknown): number | null {
+  if (!isRecord(person)) return null;
 
-  const mapMembers = (value: unknown): CrewMember[] => {
-    if (!Array.isArray(value)) return [];
+  const ids = isRecord(person.ids) ? person.ids : {};
 
-    return value.flatMap((item): CrewMember[] => {
-      if (!isRecord(item)) return [];
+  return toInt(ids.tmdb, 1);
+}
 
-      const name = toText(item.name);
-      if (!name) return [];
+function extractPersonName(person: unknown): string | null {
+  if (!isRecord(person)) return null;
 
-      return [
-        {
-          tmdb_id: toInt(item.tmdb_id, 1),
-          name,
-          role: toText(item.role),
-          profile: toHttpsUrl(item.profile),
-        },
-      ];
-    });
-  };
+  return toText(person.name);
+}
 
-  const counts = isRecord(data.counts) ? data.counts : null;
+function extractProfile(person: unknown): string | null {
+  if (!isRecord(person)) return null;
+
+  const images = isRecord(person.images) ? person.images : {};
+
+  return (
+    extractImageValue(images.headshot) ??
+    extractImageValue(images.profile) ??
+    extractImageValue(images.profiles)
+  );
+}
+
+function toCrewMember(
+  person: unknown,
+  role: string | null,
+): CrewMember | null {
+  const name = extractPersonName(person);
+
+  if (!name) return null;
 
   return {
-    directors: mapMembers(data.directors),
-    writers: mapMembers(data.writers),
-    actors: mapMembers(data.actors),
-    guests: mapMembers(data.guests),
-    counts: counts
-      ? {
-          cast_count: toInt(counts.cast_count, 0) ?? 0,
-          crew_count: toInt(counts.crew_count, 0) ?? 0,
-          guest_count: toInt(counts.guest_count, 0) ?? 0,
-          total_count: toInt(counts.total_count, 0) ?? 0,
-          writer_count: toInt(counts.writer_count, 0) ?? 0,
-          director_count: toInt(counts.director_count, 0) ?? 0,
-        }
-      : null,
+    tmdb_id: extractPersonId(person),
+    name,
+    role,
+    profile: extractProfile(person),
+  };
+}
+
+function normalizeCreditsList(value: unknown): unknown[] {
+  return Array.isArray(value) ? value.slice(0, MAX_CREDIT_ITEMS) : [];
+}
+
+function mapCast(value: unknown): CrewMember[] {
+  return normalizeCreditsList(value).flatMap((entry): CrewMember[] => {
+    if (!isRecord(entry)) return [];
+
+    const person = entry.person;
+    const characters = toTextArray(entry.characters);
+    const role =
+      characters.length > 0
+        ? characters.join(", ")
+        : toText(entry.character) ?? "Actor";
+
+    const member = toCrewMember(person, role);
+
+    return member ? [member] : [];
+  });
+}
+
+function mapCrewDepartment(
+  value: unknown,
+  desiredRoles: string[],
+): CrewMember[] {
+  if (!isRecord(value)) return [];
+
+  const result: CrewMember[] = [];
+
+  for (const [department, members] of Object.entries(value)) {
+    if (!Array.isArray(members)) continue;
+
+    for (const entry of normalizeCreditsList(members)) {
+      if (!isRecord(entry)) continue;
+
+      const person = entry.person;
+      const jobs = toTextArray(entry.jobs);
+
+      const matchedJob =
+        jobs.find((job) =>
+          desiredRoles.some(
+            (desired) => job.toLowerCase() === desired.toLowerCase(),
+          ),
+        ) ??
+        jobs[0] ??
+        department;
+
+      const member = toCrewMember(person, matchedJob);
+
+      if (member) result.push(member);
+    }
+  }
+
+  return result;
+}
+
+function dedupeCrew(members: CrewMember[]): CrewMember[] {
+  const seen = new Set<string>();
+
+  return members.filter((member) => {
+    const key =
+      member.tmdb_id !== null
+        ? `tmdb:${member.tmdb_id}`
+        : `name:${member.name.toLowerCase()}`;
+
+    if (seen.has(key)) return false;
+
+    seen.add(key);
+    return true;
+  });
+}
+
+function mapCount(value: number): number {
+  return Math.max(0, Math.min(value, MAX_CREDIT_ITEMS));
+}
+
+export function mapCreditsResponse(raw: unknown): Credits {
+  if (!isRecord(raw)) {
+    throw badResponse("credits response is not an object");
+  }
+
+  const cast = mapCast(raw.cast);
+  const crew = isRecord(raw.crew) ? raw.crew : {};
+
+  const directors = dedupeCrew(
+    mapCrewDepartment(crew, ["Director"]),
+  );
+
+  const writers = dedupeCrew(
+    mapCrewDepartment(crew, [
+      "Writer",
+      "Screenplay",
+      "Story",
+      "Teleplay",
+    ]),
+  );
+
+  const allCrew = dedupeCrew(
+    mapCrewDepartment(crew, []),
+  );
+
+  const guests = cast.filter((member) =>
+    member.role?.toLowerCase().includes("guest"),
+  );
+
+  const counts = {
+    cast_count: mapCount(cast.length),
+    crew_count: mapCount(allCrew.length),
+    guest_count: mapCount(guests.length),
+    total_count: mapCount(cast.length + allCrew.length),
+    writer_count: mapCount(writers.length),
+    director_count: mapCount(directors.length),
+  };
+
+  return {
+    directors,
+    writers,
+    actors: cast.filter(
+      (member) => !member.role?.toLowerCase().includes("guest"),
+    ),
+    guests,
+    counts,
+  };
+}
+/**
+ * Combines separately fetched Trakt title details and people/credits
+ * responses while preserving the legacy director/cast fields.
+ */
+export function mapTitleDetailsWithCredits(
+  detailsRaw: unknown,
+  creditsRaw: unknown,
+  requested: RequestedIds,
+  mediaType: "movie" | "show",
+): TitleDetails {
+  const details = mapDetailsResponse(detailsRaw, requested, mediaType);
+  const credits = mapCreditsResponse(creditsRaw);
+
+  return {
+    ...details,
+    director: credits.directors.map((member) => member.name),
+    cast: credits.actors.map((member) => member.name),
+    credits,
   };
 }

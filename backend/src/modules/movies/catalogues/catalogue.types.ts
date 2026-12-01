@@ -43,16 +43,28 @@ export interface CatalogueSyncOptions {
   type: CatalogueMediaType;
   maxPagesPerRun: number;
 
-  /** Minimum interval between outgoing ReelDB request starts. */
+  /**
+   * Minimum interval between outgoing catalogue-provider
+   * request starts.
+   */
   requestDelayMs: number;
 
-  /** Maximum simultaneous title-detail requests. Defaults to 3. */
+  /**
+   * Maximum simultaneous title-detail requests.
+   * Defaults to 3.
+   */
   concurrency?: number;
 
-  /** Retries for transient provider errors. Defaults to 2. */
+  /**
+   * Retries for transient provider errors.
+   * Defaults to 2.
+   */
   maxRetries?: number;
 
-  /** Initial exponential backoff delay. Defaults to 250ms. */
+  /**
+   * Initial exponential backoff delay in milliseconds.
+   * Defaults to 250ms.
+   */
   retryBaseDelayMs?: number;
 }
 

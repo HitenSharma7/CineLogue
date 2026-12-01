@@ -1,22 +1,38 @@
-
 export interface TitleIds {
   imdb: string | null;
   tmdb: number | null;
+
+  /**
+   * Legacy compatibility field.
+   * Trakt does not provide MDBList IDs, so this will remain null
+   * until the frontend contract is deliberately migrated.
+   */
   mdblist: string | null;
 }
+
+export type TitleType = "movie" | "show" | "series" | null;
 
 export interface TitleSummary {
   ids: TitleIds;
   title: string;
   year: number | null;
-  type: string | null;
+  type: TitleType;
   poster: string | null;
-  // Provider score meaning is unconfirmed; don't display as a rating.
+
+  /**
+   * Provider search score.
+   * This is NOT a movie rating.
+   */
   score: number | null;
 }
 
 export interface CrewMember {
+  /**
+   * TMDB person ID, when Trakt provides a TMDB mapping.
+   * This is not the Trakt person ID.
+   */
   tmdb_id: number | null;
+
   name: string;
   role: string | null;
   profile: string | null;
@@ -43,18 +59,23 @@ export interface TitleDetails {
   ids: TitleIds;
   title: string;
   year: number | null;
-  type: string | null;
+  type: TitleType;
   poster: string | null;
   plot: string | null;
   genres: string[];
   runtime: number | null;
   releaseDate: string | null;
 
-  // Keep these so existing frontend code doesn't break.
+  /**
+   * Legacy/simple frontend fields.
+   * Keep them for backward compatibility.
+   */
   director: string[];
   cast: string[];
 
-  // Full cast and crew metadata.
+  /**
+   * Full Trakt-derived cast and crew data.
+   */
   credits: Credits | null;
 
   backdrop: string | null;

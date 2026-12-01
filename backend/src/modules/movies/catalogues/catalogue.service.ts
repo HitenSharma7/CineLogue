@@ -30,13 +30,26 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Trakt-specific checkpoint namespace.
+ *
+ * Old ReelDB checkpoints are intentionally not reused because
+ * provider pagination and search results may differ.
+ */
 function checkpointKey(
   query: string,
   type: CatalogueMediaType,
 ): string {
-  return `reeldb:${type}:${query.trim().toLowerCase()}`;
+  return `trakt:${type}:${query.trim().toLowerCase()}`;
 }
 
+/**
+ * Deduplicate catalogue candidates using external identifiers
+ * available in our current public/internal title model.
+ *
+ * Trakt does not provide MDBList IDs, so MDBList is intentionally
+ * excluded from provider identity handling.
+ */
 function getProviderIdentityKeys(summary: TitleSummary): string[] {
   const keys: string[] = [];
 
@@ -48,10 +61,6 @@ function getProviderIdentityKeys(summary: TitleSummary): string[] {
 
   if (summary.ids.tmdb !== null) {
     keys.push(`tmdb:${summary.ids.tmdb}`);
-  }
-
-  if (summary.ids.mdblist !== null) {
-    keys.push(`mdblist:${summary.ids.mdblist}`);
   }
 
   return keys;
@@ -132,6 +141,7 @@ async function withRetry<T>(
       const jitter = Math.random() * exponentialDelay * 0.25;
 
       await wait(exponentialDelay + jitter);
+
       attempt++;
     }
   }
@@ -140,6 +150,9 @@ async function withRetry<T>(
 /**
  * Serializes request start times while allowing requests
  * to remain in flight concurrently.
+ *
+ * This prevents a burst of concurrent requests from violating
+ * the configured minimum request-start interval.
  */
 function createRequestPacer(minimumIntervalMs: number) {
   let nextAllowedStart = 0;
@@ -203,7 +216,8 @@ function validateOptions(options: CatalogueSyncOptions): void {
     );
   }
 
-  const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
+  const concurrency =
+    options.concurrency ?? DEFAULT_CONCURRENCY;
 
   if (
     !Number.isInteger(concurrency) ||
@@ -213,7 +227,8 @@ function validateOptions(options: CatalogueSyncOptions): void {
     throw new Error("concurrency must be between 1 and 10.");
   }
 
-  const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const maxRetries =
+    options.maxRetries ?? DEFAULT_MAX_RETRIES;
 
   if (
     !Number.isInteger(maxRetries) ||
@@ -275,7 +290,9 @@ export async function syncCatalogue(
   let page = previous?.nextPage ?? 1;
 
   if (page === null || !Number.isInteger(page) || page < 1) {
-    throw new Error("Catalogue checkpoint contains an invalid nextPage.");
+    throw new Error(
+      "Catalogue checkpoint contains an invalid nextPage.",
+    );
   }
 
   let pagesProcessed = 0;
@@ -284,6 +301,12 @@ export async function syncCatalogue(
   let titlesSkipped = 0;
   let completed = false;
 
+  /**
+   * Deduplication is scoped to this sync run.
+   *
+   * Persistent duplicate protection should additionally be handled
+   * by database uniqueness constraints in the repository layer.
+   */
   const seenProviderIds = new Set<string>();
 
   while (pagesProcessed < options.maxPagesPerRun) {
@@ -311,6 +334,8 @@ export async function syncCatalogue(
       for (const summary of search.results) {
         const identityKeys = getProviderIdentityKeys(summary);
 
+        // Candidates without usable external identities cannot
+        // safely participate in provider-level deduplication.
         if (identityKeys.length === 0) {
           titlesSkipped++;
           continue;
@@ -361,6 +386,7 @@ export async function syncCatalogue(
             }
 
             await repository.upsertTitleWithGenres(title);
+
             titlesSaved++;
           } catch (error) {
             firstError ??= error;
@@ -373,8 +399,12 @@ export async function syncCatalogue(
         () => worker(),
       );
 
-      // Wait for every worker to settle. No background writes
-      // should continue after this sync operation rejects.
+      /**
+       * Wait for every worker to settle.
+       *
+       * No background writes should continue after this sync
+       * operation rejects.
+       */
       await Promise.all(workers);
 
       if (firstError !== undefined) {
@@ -386,8 +416,10 @@ export async function syncCatalogue(
         page >= search.pagination.pages;
     }
 
-    // A page checkpoint is written only after all its titles
-    // have been successfully processed.
+    /**
+     * A page checkpoint is written only after every candidate
+     * from that page has been successfully processed.
+     */
     const nextPage = completed ? page : page + 1;
 
     await repository.saveCheckpoint(key, {

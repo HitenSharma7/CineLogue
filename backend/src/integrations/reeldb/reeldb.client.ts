@@ -3,9 +3,6 @@ import { AppError } from "../../utils/AppError";
 
 type QueryParams = Record<string, string | number | undefined>;
 
-// A 404 is handed back to the caller instead of being interpreted here:
-// only the calling endpoint knows whether it means "no such title"
-// or "something is wrong with our request".
 export type ReeldbResult = { found: true; data: unknown } | { found: false };
 
 const MAX_BODY_CHARS = 2_000_000;
@@ -31,6 +28,14 @@ export async function reeldbGet(
   path: string,
   params: QueryParams,
 ): Promise<ReeldbResult> {
+  if (!env.REELDB_API_KEY) {
+    throw new AppError(
+      500,
+      "REELDB_NOT_CONFIGURED",
+      "The legacy movie data provider is not configured.",
+    );
+  }
+
   const url = new URL(path, env.REELDB_BASE_URL);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) {
@@ -72,9 +77,7 @@ export async function reeldbGet(
     );
   }
 
-  if (status === 404) {
-    return { found: false };
-  }
+  if (status === 404) return { found: false };
 
   if (status === 401 || status === 403) {
     console.error(`[reeldb] API key rejected (HTTP ${status}) on ${path}`);
