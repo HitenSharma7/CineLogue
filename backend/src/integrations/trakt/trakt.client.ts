@@ -1,8 +1,10 @@
+
 import { traktConfig } from "./trakt.config";
 import { AppError } from "../../utils/AppError";
 import type { TraktGetResult, TraktQuery } from "./trakt.types";
 
 const MAX_BODY_BYTES = 2_000_000;
+const USER_AGENT = "CineLogue/1.0";
 
 const PROVIDER_UNAVAILABLE = () =>
   new AppError(
@@ -26,7 +28,9 @@ function isTimeout(error: unknown): boolean {
 }
 
 function describeNetworkError(error: unknown): string {
-  if (!(error instanceof Error)) return "unknown error";
+  if (!(error instanceof Error)) {
+    return "unknown error";
+  }
 
   const cause = (error as Error & {
     cause?: { code?: unknown };
@@ -97,7 +101,9 @@ async function readBoundedBody(
     while (true) {
       const { done, value } = await reader.read();
 
-      if (done) break;
+      if (done) {
+        break;
+      }
 
       totalBytes += value.byteLength;
 
@@ -132,7 +138,9 @@ async function readBoundedBody(
 function isJsonContentType(response: Response): boolean {
   const contentType = response.headers.get("content-type");
 
-  if (!contentType) return false;
+  if (!contentType) {
+    return false;
+  }
 
   const normalized = contentType
     .split(";")[0]
@@ -145,6 +153,10 @@ function isJsonContentType(response: Response): boolean {
   );
 }
 
+/**
+ * Handles provider HTTP errors without exposing provider internals
+ * to the API client.
+ */
 function handleProviderStatus(
   response: Response,
   path: string,
@@ -154,9 +166,14 @@ function handleProviderStatus(
   }
 
   if (response.status === 401 || response.status === 403) {
-    console.error(
-      `[trakt] credentials rejected (HTTP ${response.status}) on ${path}`,
-    );
+    console.error("[trakt] authorization rejected", {
+      status: response.status,
+      path,
+      requestId: response.headers.get("x-request-id"),
+      cfRay: response.headers.get("cf-ray"),
+      server: response.headers.get("server"),
+      contentType: response.headers.get("content-type"),
+    });
 
     throw new AppError(
       502,
@@ -168,7 +185,10 @@ function handleProviderStatus(
   if (response.status === 429) {
     const retryAfter = response.headers.get("Retry-After");
 
-    console.error(`[trakt] rate limited on ${path}`);
+    console.warn("[trakt] rate limited", {
+      path,
+      retryAfter,
+    });
 
     throw new AppError(
       503,
@@ -181,9 +201,12 @@ function handleProviderStatus(
   }
 
   if (!response.ok) {
-    console.error(
-      `[trakt] unexpected HTTP ${response.status} on ${path}`,
-    );
+    console.error("[trakt] unexpected HTTP response", {
+      status: response.status,
+      path,
+      requestId: response.headers.get("x-request-id"),
+      cfRay: response.headers.get("cf-ray"),
+    });
 
     throw new AppError(
       502,
@@ -199,6 +222,10 @@ export async function traktGet<T>(
   path: string,
   params: TraktQuery = {},
 ): Promise<TraktGetResult<T>> {
+  /* =========================================================
+     Configuration validation
+  ========================================================= */
+
   if (!traktConfig.clientId) {
     throw new AppError(
       500,
@@ -206,6 +233,10 @@ export async function traktGet<T>(
       "The movie data provider is not configured.",
     );
   }
+
+  /* =========================================================
+     Path validation
+  ========================================================= */
 
   if (!isSafeApiPath(path)) {
     throw new AppError(
@@ -215,11 +246,14 @@ export async function traktGet<T>(
     );
   }
 
-  const url = new URL(path, traktConfig.baseUrl);
+  /* =========================================================
+     URL construction and validation
+  ========================================================= */
 
-  // Defence-in-depth: the resolved URL must remain on the configured host.
+  const url = new URL(path, traktConfig.baseUrl);
   const baseUrl = new URL(traktConfig.baseUrl);
 
+  // Defence-in-depth: the resolved URL must remain on the configured host.
   if (
     url.origin !== baseUrl.origin ||
     !url.pathname.startsWith(baseUrl.pathname)
@@ -231,20 +265,28 @@ export async function traktGet<T>(
     );
   }
 
+  /* =========================================================
+     Query parameters
+  ========================================================= */
+
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null) {
       url.searchParams.set(key, String(value));
     }
   }
 
+  /* =========================================================
+     Provider request
+  ========================================================= */
+
   let response: Response;
 
-  // Network request and status handling.
   try {
     response = await fetch(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
+        "User-Agent": USER_AGENT,
         "trakt-api-version": traktConfig.apiVersion,
         "trakt-api-key": traktConfig.clientId,
       },
@@ -253,9 +295,10 @@ export async function traktGet<T>(
     });
   } catch (error) {
     if (isTimeout(error)) {
-      console.error(
-        `[trakt] timed out after ${traktConfig.timeoutMs}ms on ${path}`,
-      );
+      console.error("[trakt] request timeout", {
+        path,
+        timeoutMs: traktConfig.timeoutMs,
+      });
 
       throw new AppError(
         504,
@@ -264,12 +307,17 @@ export async function traktGet<T>(
       );
     }
 
-    console.error(
-      `[trakt] network error on ${path}: ${describeNetworkError(error)}`,
-    );
+    console.error("[trakt] network failure", {
+      path,
+      error: describeNetworkError(error),
+    });
 
     throw PROVIDER_UNAVAILABLE();
   }
+
+  /* =========================================================
+     HTTP status handling
+  ========================================================= */
 
   const statusResult = handleProviderStatus(response, path);
 
@@ -277,11 +325,22 @@ export async function traktGet<T>(
     return statusResult as TraktGetResult<T>;
   }
 
-  // Only consume the body of successful responses.
+  /* =========================================================
+     Response content validation
+  ========================================================= */
+
   if (!isJsonContentType(response)) {
-    console.error(`[trakt] unexpected content type on ${path}`);
+    console.error("[trakt] invalid content type", {
+      path,
+      contentType: response.headers.get("content-type"),
+    });
+
     throw BAD_PROVIDER_RESPONSE();
   }
+
+  /* =========================================================
+     Bounded response body reading
+  ========================================================= */
 
   let bodyText: string;
 
@@ -293,9 +352,10 @@ export async function traktGet<T>(
     }
 
     if (isTimeout(error)) {
-      console.error(
-        `[trakt] timed out reading response on ${path}`,
-      );
+      console.error("[trakt] response read timeout", {
+        path,
+        timeoutMs: traktConfig.timeoutMs,
+      });
 
       throw new AppError(
         504,
@@ -304,17 +364,29 @@ export async function traktGet<T>(
       );
     }
 
-    console.error(
-      `[trakt] response read failure on ${path}: ${describeNetworkError(error)}`,
-    );
+    console.error("[trakt] response read failure", {
+      path,
+      error: describeNetworkError(error),
+    });
 
     throw PROVIDER_UNAVAILABLE();
   }
 
+  /* =========================================================
+     Empty response validation
+  ========================================================= */
+
   if (!bodyText.trim()) {
-    console.error(`[trakt] empty response body on ${path}`);
+    console.error("[trakt] empty response body", {
+      path,
+    });
+
     throw BAD_PROVIDER_RESPONSE();
   }
+
+  /* =========================================================
+     JSON parsing
+  ========================================================= */
 
   try {
     const data = JSON.parse(bodyText) as T;
@@ -327,7 +399,10 @@ export async function traktGet<T>(
       },
     };
   } catch {
-    console.error(`[trakt] invalid JSON on ${path}`);
+    console.error("[trakt] invalid JSON response", {
+      path,
+    });
+
     throw BAD_PROVIDER_RESPONSE();
   }
 }

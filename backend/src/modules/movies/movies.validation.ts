@@ -45,6 +45,12 @@ export const titleDetailsQuerySchema = z.object({
   type: mediaTypeSchema.optional(),
 });
 
+export const discoveryQuerySchema = z.object({
+  type: mediaTypeSchema,
+  page: pageSchema,
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export const genreParamsSchema = z.object({
   slug: z
     .string()
@@ -65,6 +71,7 @@ export const genreQuerySchema = z.object({
 export type SearchQuery = z.infer<typeof searchQuerySchema>;
 export type TitleIdParams = z.infer<typeof titleIdParamsSchema>;
 export type TitleDetailsQuery = z.infer<typeof titleDetailsQuerySchema>;
+export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
 
 export type GenreParams = z.infer<typeof genreParamsSchema>;
 export type GenreQuery = z.infer<typeof genreQuerySchema>;

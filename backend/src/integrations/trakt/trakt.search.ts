@@ -12,6 +12,14 @@ export interface TraktSearchOptions {
   year?: number;
 }
 
+export type TraktExternalIdType = "imdb" | "tmdb";
+
+export interface TraktIdLookupOptions {
+  id: string;
+  idType: TraktExternalIdType;
+  type?: "movie" | "show";
+}
+
 export interface TraktIds {
   trakt?: number;
   slug?: string;
@@ -465,9 +473,87 @@ async function searchOneType(
   };
 }
 
+
+/* ---------- External ID lookup ---------- */
+
+async function lookupByExternalId(
+  options: TraktIdLookupOptions,
+): Promise<TraktPage<TraktSearchResult>> {
+  const id = options.id.trim();
+
+  if (options.idType === "imdb" && !/^tt\d{7,10}$/.test(id)) {
+    throw badRequest(
+      "INVALID_IMDB_ID",
+      "A valid IMDb ID is required.",
+    );
+  }
+
+  if (options.idType === "tmdb" && !/^\d+$/.test(id)) {
+    throw badRequest(
+      "INVALID_TMDB_ID",
+      "A valid TMDb ID is required.",
+    );
+  }
+
+  const result = await traktGet<unknown>(
+    `/search/${options.idType}/${encodeURIComponent(id)}`,
+    options.type ? { type: options.type } : undefined,
+  );
+
+  if (!result.found) {
+    return {
+      items: [],
+      pagination: {
+        page: 1,
+        limit: DEFAULT_LIMIT,
+        pageCount: null,
+        itemCount: null,
+      },
+    };
+  }
+
+  const { data, headers } = result.response;
+
+  if (!Array.isArray(data)) {
+    throw badProviderResponse();
+  }
+
+  const items: TraktSearchResult[] = [];
+
+  for (const entry of data) {
+    if (!isRecord(entry)) {
+      console.warn("[trakt] skipped malformed ID lookup result");
+      continue;
+    }
+
+    try {
+      if (isRecord(entry.movie)) {
+        items.push(validateSearchEntry(entry, "movie"));
+      } else if (isRecord(entry.show)) {
+        items.push(validateSearchEntry(entry, "show"));
+      } else if (isRecord(entry.person)) {
+        items.push(validateSearchEntry(entry, "person"));
+      }
+    } catch {
+      console.warn("[trakt] skipped malformed ID lookup result");
+    }
+  }
+
+  return {
+    items,
+    pagination: readPagination(headers, 1, DEFAULT_LIMIT),
+  };
+}
+
 /* ---------- Public service ---------- */
 
 export const traktSearchService = {
+  async lookupId(
+    options: TraktIdLookupOptions,
+  ): Promise<TraktPage<TraktSearchResult>> {
+    return lookupByExternalId(options);
+  },
+
   async search(
     options: TraktSearchOptions,
   ): Promise<TraktPage<TraktSearchResult>> {

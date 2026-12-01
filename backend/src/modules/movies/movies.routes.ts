@@ -6,14 +6,22 @@ import {
   searchQuerySchema,
   titleIdParamsSchema,
   titleDetailsQuerySchema,
+  discoveryQuerySchema,
 } from "./movies.validation";
 
 import {
   searchMovies,
   getMovieDetails,
+  getTrending,
+  getPopular,
+  getAnticipated,
 } from "./movies.controller";
 
 const router = Router();
+
+router.get("/discovery/trending", validate({ query: discoveryQuerySchema }), getTrending);
+router.get("/discovery/popular", validate({ query: discoveryQuerySchema }), getPopular);
+router.get("/discovery/anticipated", validate({ query: discoveryQuerySchema }), getAnticipated);
 
 router.get(
   "/search",

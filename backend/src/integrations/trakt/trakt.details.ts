@@ -1,3 +1,4 @@
+
 import { traktGet } from "./trakt.client";
 import { AppError } from "../../utils/AppError";
 import type { TraktGetResult } from "./trakt.types";
@@ -19,12 +20,24 @@ export interface TraktIds {
   tmdb?: number;
 }
 
+/* ---------- Images ---------- */
+
+export interface TraktImages {
+  poster?: unknown;
+  posters?: unknown;
+  fanart?: unknown;
+  background?: unknown;
+  backdrop?: unknown;
+  [key: string]: unknown;
+}
+
 /* ---------- Shared title fields ---------- */
 
 export interface TraktTitleBase {
   title: string;
   year?: number | null;
   ids: TraktIds;
+  images?: TraktImages | null;
 }
 
 /* ---------- Movie response ---------- */
@@ -141,7 +154,8 @@ function validateTitleId(id: string): string {
 function getExtended(
   options: TraktTitleDetailsOptions,
 ): TraktExtendedOption {
-  return options.extended ?? "full";
+  // Images are requested by default for movie/show details.
+  return options.extended ?? "full,images";
 }
 
 function getDetails<T>(
