@@ -1,4 +1,3 @@
-
 export type ThemeColors = {
   background: string;
   surface: string;

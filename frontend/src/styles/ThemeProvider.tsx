@@ -8,84 +8,78 @@ import React, {
 } from 'react';
 
 import { storage } from '@/helpers/storage';
-import { THEMES } from '@/constants/themes';
+import { THEMES, DEFAULT_DARK_THEME } from '@/constants/themes';
 
-import type { ThemeId, ThemePreference } from '@/constants/themes';
+import type { ThemeId } from '@/constants/themes';
 import type { AppTheme } from '@/type/theme';
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+
 const STORAGE_KEY = 'cinelogue.theme';
-const DEFAULT_THEME: ThemeId = 'midnight';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 type ThemeContextValue = {
   theme: AppTheme<ThemeId>;
-  preference: ThemePreference;
-  setPreference: (preference: ThemePreference) => void;
+  setTheme: (themeId: ThemeId) => void;
 };
+
+// ─── Context ─────────────────────────────────────────────────────────────────
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function isThemeId(value: string | null): value is ThemeId {
-  return (
-    value !== null &&
-    Object.prototype.hasOwnProperty.call(THEMES, value)
-  );
-}
+// ─── Provider ────────────────────────────────────────────────────────────────
 
 export function ThemeProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [preference, setPref] =
-    useState<ThemePreference>(DEFAULT_THEME);
+  const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_DARK_THEME);
 
-  // Load saved theme preference.
+  // Restore the saved theme on app launch.
   useEffect(() => {
-    let alive = true;
+    let isMounted = true;
 
-    storage
-      .getItem(STORAGE_KEY)
-      .then((value) => {
-        if (!alive) return;
+    const loadTheme = async () => {
+      try {
+        const savedTheme = await storage.getItem(STORAGE_KEY);
 
-        // Only accept currently supported themes.
-        // Removed themes automatically fall back to Midnight.
-        if (isThemeId(value)) {
-          setPref(value);
-        } else {
-          setPref(DEFAULT_THEME);
+        if (
+          isMounted &&
+          savedTheme !== null &&
+          Object.prototype.hasOwnProperty.call(THEMES, savedTheme)
+        ) {
+          setThemeId(savedTheme as ThemeId);
         }
-      })
-      .catch(() => {
-        // Keep Midnight if storage fails.
-      });
+      } catch {
+        // Fall back to the default theme.
+      }
+    };
+
+    loadTheme();
 
     return () => {
-      alive = false;
+      isMounted = false;
     };
   }, []);
 
-  // Update preference and persist it.
-  const setPreference = useCallback(
-    (newPreference: ThemePreference) => {
-      setPref(newPreference);
+  // Change and persist the selected theme.
+  const setTheme = useCallback((newThemeId: ThemeId) => {
+    setThemeId(newThemeId);
 
-      storage
-        .setItem(STORAGE_KEY, newPreference)
-        .catch(() => {
-          // Preference remains active for this session.
-        });
-    },
-    [],
-  );
+    storage.setItem(STORAGE_KEY, newThemeId).catch(() => {
+      // The selected theme remains active for this session.
+    });
+  }, []);
 
+  // Memoize the context value to prevent unnecessary updates.
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme: THEMES[preference],
-      preference,
-      setPreference,
+      theme: THEMES[themeId],
+      setTheme,
     }),
-    [preference, setPreference],
+    [themeId, setTheme],
   );
 
   return (
@@ -95,13 +89,13 @@ export function ThemeProvider({
   );
 }
 
+// ─── Hook ────────────────────────────────────────────────────────────────────
+
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
 
-  if (!context) {
-    throw new Error(
-      'useTheme must be used inside <ThemeProvider>',
-    );
+  if (context === null) {
+    throw new Error('useTheme must be used inside <ThemeProvider>');
   }
 
   return context;
