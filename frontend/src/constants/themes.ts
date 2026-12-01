@@ -1,49 +1,34 @@
-
 import type { AppTheme } from '@/type/theme';
-
-// ---------------------------------------------------------------------------
-// HOW TO ADD A THEME:
-// Add one defineTheme({...}) entry to THEME_DEFINITIONS.
-//
-// HOW TO REMOVE A THEME:
-// Delete its entry. Update DEFAULT_* if required.
-//
-// ThemeId, THEMES, THEME_LIST and THEME_ORDER
-// are automatically derived from this array.
-// ---------------------------------------------------------------------------
 
 const defineTheme = <T extends AppTheme>(theme: T) => theme;
 
 const THEME_DEFINITIONS = [
-  // 1. MIDNIGHT
   defineTheme({
-    id: 'midnight',
-    label: 'Midnight',
+    id: 'dark-knight',
+    label: 'The Dark Knight',
     isDark: true,
     colors: {
-      background: '#0A0B14',
-      surface: '#12141F',
-      surfaceElevated: '#1B1E2E',
-      border: '#262A3F',
-      text: '#F4F5FA',
-      textMuted: '#8A90A8',
-      accent: '#7C5CFF',
+      background: '#141414',
+      surface: '#202020',
+      surfaceElevated: '#292929',
+      border: '#383838',
+      text: '#F2F2F2',
+      textMuted: '#9A9A9A',
+      accent: '#8B7BFF',
       accentText: '#FFFFFF',
-      accentSoft: 'rgba(124,92,255,0.16)',
-      accentGradient: ['#8F6BFF', '#5B3DF5'],
+      accentSoft: 'rgba(139,123,255,0.16)',
+      accentGradient: ['#9A8CFF', '#6C55E8'],
       rating: '#FFC857',
       success: '#3DD9A0',
       danger: '#FF5C7A',
-      overlay: 'rgba(5,6,12,0.72)',
-      tabBar: '#0E1019',
-      heroGradient: ['#2A1F5C', '#0A0B14'],
+      overlay: 'rgba(0,0,0,0.72)',
+      tabBar: '#181818',
+      heroGradient: ['#302B45', '#141414'],
     },
   }),
-
-  // 2. AMOLED
   defineTheme({
-    id: 'amoled',
-    label: 'AMOLED',
+    id: 'blackout',
+    label: 'Blackout',
     isDark: true,
     colors: {
       background: '#000000',
@@ -52,9 +37,9 @@ const THEME_DEFINITIONS = [
       border: '#232323',
       text: '#FFFFFF',
       textMuted: '#8C8C8C',
-      accent: '#00E5FF',
+      accent: '#00D4FF',
       accentText: '#00131A',
-      accentSoft: 'rgba(0,229,255,0.14)',
+      accentSoft: 'rgba(0,212,255,0.14)',
       accentGradient: ['#4DF0FF', '#00B8D4'],
       rating: '#FFD54A',
       success: '#2EE59D',
@@ -64,133 +49,86 @@ const THEME_DEFINITIONS = [
       heroGradient: ['#0B2A33', '#000000'],
     },
   }),
-
-  // 3. NOIR GOLD
   defineTheme({
-    id: 'gold',
-    label: 'Noir Gold',
-    isDark: true,
-    colors: {
-      background: '#0C0A07',
-      surface: '#15120D',
-      surfaceElevated: '#1F1A12',
-      border: '#33291A',
-      text: '#F7F1E3',
-      textMuted: '#A39878',
-      accent: '#E6C36A',
-      accentText: '#1A1405',
-      accentSoft: 'rgba(230,195,106,0.15)',
-      accentGradient: ['#F3D98B', '#C9A227'],
-      rating: '#F3D98B',
-      success: '#7FD6A4',
-      danger: '#F26D5B',
-      overlay: 'rgba(8,6,3,0.78)',
-      tabBar: '#100D09',
-      heroGradient: ['#3A2C0E', '#0C0A07'],
-    },
-  }),
-
-  // 4. AURORA
-  defineTheme({
-    id: 'aurora',
-    label: 'Aurora',
-    isDark: true,
-    colors: {
-      background: '#060F14',
-      surface: '#0C1A21',
-      surfaceElevated: '#13262F',
-      border: '#1E3A46',
-      text: '#EAF7F5',
-      textMuted: '#7FA3A8',
-      accent: '#2DE2B1',
-      accentText: '#04201A',
-      accentSoft: 'rgba(45,226,177,0.15)',
-      accentGradient: ['#5CF0C8', '#7C5CFF'],
-      rating: '#FFD166',
-      success: '#2DE2B1',
-      danger: '#FF6B8A',
-      overlay: 'rgba(3,10,14,0.76)',
-      tabBar: '#08141A',
-      heroGradient: ['#0E4C5A', '#060F14'],
-    },
-  }),
-
-  // 5. CRIMSON
-  defineTheme({
-    id: 'crimson',
-    label: 'Crimson',
-    isDark: true,
-    colors: {
-      background: '#0E0709',
-      surface: '#170D10',
-      surfaceElevated: '#221217',
-      border: '#3A1E26',
-      text: '#FBEFF1',
-      textMuted: '#A8858C',
-      accent: '#FF3B5C',
-      accentText: '#FFFFFF',
-      accentSoft: 'rgba(255,59,92,0.16)',
-      accentGradient: ['#FF5C7A', '#D81B45'],
-      rating: '#FFC857',
-      success: '#4FD6A0',
-      danger: '#FF8A5C',
-      overlay: 'rgba(10,4,6,0.78)',
-      tabBar: '#120A0C',
-      heroGradient: ['#4A0F1E', '#0E0709'],
-    },
-  }),
-
-  // 6. IVORY
-  defineTheme({
-    id: 'light',
-    label: 'Ivory',
+    id: 'grand-budapest',
+    label: 'Grand Budapest',
     isDark: false,
     colors: {
-      background: '#F7F5F2',
+      background: '#F7F5F0',
       surface: '#FFFFFF',
       surfaceElevated: '#FFFFFF',
-      border: '#E7E2DB',
-      text: '#14121A',
-      textMuted: '#6F6A77',
-      accent: '#5B3DF5',
+      border: '#E5E0D8',
+      text: '#202020',
+      textMuted: '#77736E',
+      accent: '#7664D8',
       accentText: '#FFFFFF',
-      accentSoft: 'rgba(91,61,245,0.10)',
-      accentGradient: ['#7C5CFF', '#5B3DF5'],
+      accentSoft: 'rgba(118,100,216,0.10)',
+      accentGradient: ['#9585EA', '#7664D8'],
       rating: '#E8A400',
       success: '#14A870',
       danger: '#E5384F',
       overlay: 'rgba(20,18,26,0.45)',
       tabBar: '#FFFFFF',
-      heroGradient: ['#E9E2FF', '#F7F5F2'],
+      heroGradient: ['#E9E2FF', '#F7F5F0'],
+    },
+  }),
+  defineTheme({
+    id: 'smackdown',
+    label: 'SmackDown',
+    isDark: false,
+    colors: {
+      background: '#F7F9FC',
+      surface: '#FFFFFF',
+      surfaceElevated: '#FFFFFF',
+      border: '#E1E6ED',
+      text: '#20242B',
+      textMuted: '#737B87',
+      accent: '#1976D2',
+      accentText: '#FFFFFF',
+      accentSoft: 'rgba(25,118,210,0.10)',
+      accentGradient: ['#42A5F5', '#1976D2'],
+      rating: '#E8A400',
+      success: '#14A870',
+      danger: '#E5384F',
+      overlay: 'rgba(20,36,55,0.45)',
+      tabBar: '#FFFFFF',
+      heroGradient: ['#E3F2FD', '#F7F9FC'],
+    },
+  }),
+  defineTheme({
+    id: 'raw',
+    label: 'RAW',
+    isDark: false,
+    colors: {
+      background: '#F8F8F8',
+      surface: '#FFFFFF',
+      surfaceElevated: '#FFFFFF',
+      border: '#E8E8E8',
+      text: '#222222',
+      textMuted: '#777777',
+      accent: '#E53935',
+      accentText: '#FFFFFF',
+      accentSoft: 'rgba(229,57,53,0.10)',
+      accentGradient: ['#FF625E', '#E53935'],
+      rating: '#E8A400',
+      success: '#14A870',
+      danger: '#C62828',
+      overlay: 'rgba(20,20,20,0.45)',
+      tabBar: '#FFFFFF',
+      heroGradient: ['#FCE8E8', '#F8F8F8'],
     },
   }),
 ] as const;
 
-// ---------------------------------------------------------------------------
-// DERIVED EXPORTS
-// ---------------------------------------------------------------------------
-
 export type ThemeId = (typeof THEME_DEFINITIONS)[number]['id'];
+export type ThemePreference = ThemeId;
 
-export type ThemePreference = ThemeId | 'system';
-
-// Theme lookup by ID.
 export const THEMES = Object.fromEntries(
   THEME_DEFINITIONS.map((theme) => [theme.id, theme]),
 ) as Record<ThemeId, AppTheme<ThemeId>>;
 
-// Ordered theme list for the theme picker.
-export const THEME_LIST: AppTheme<ThemeId>[] = [
-  ...THEME_DEFINITIONS,
-];
+export const THEME_LIST: AppTheme<ThemeId>[] = [...THEME_DEFINITIONS];
 
-// Backward-compatible ordered IDs.
-// Used by SettingsScreen and other existing components.
-export const THEME_ORDER: ThemeId[] = THEME_DEFINITIONS.map(
-  (theme) => theme.id,
-);
+export const THEME_ORDER: ThemeId[] = THEME_DEFINITIONS.map((theme) => theme.id);
 
-// Default themes.
-export const DEFAULT_DARK_THEME: ThemeId = 'midnight';
-
-export const DEFAULT_LIGHT_THEME: ThemeId = 'light';
+export const DEFAULT_THEME: ThemeId = 'dark-knight';
