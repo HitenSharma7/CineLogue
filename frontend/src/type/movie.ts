@@ -18,6 +18,7 @@ export type TitleSummary = {
 };
 
 
+
 export type TitleDetails = {
   ids: TitleIds;
   title: string;
@@ -31,10 +32,11 @@ export type TitleDetails = {
   releaseDate: string | null;
   director: string[];
   cast: string[];
- credits: Credits | null;
+  credits: Credits | null;
   backdrop: string | null;
   rating: number | null;
 };
+
 
 export type Pagination = {
   page: number | null;

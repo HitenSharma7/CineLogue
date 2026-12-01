@@ -30,47 +30,6 @@ const str = (value: unknown): string | null => {
     : null;
 };
 
-function readCrewMembers(value: unknown): Credits['actors'] {
-  if (!Array.isArray(value)) return [];
-
-  return value.flatMap((item) => {
-    if (!isObj(item)) return [];
-
-    const name = str(item.name);
-    if (!name) return [];
-
-    return [{
-      tmdb_id: num(item.tmdb_id),
-      name,
-      role: str(item.role),
-      profile: str(item.profile),
-    }];
-  });
-}
-
-function readCredits(value: unknown): Credits | null {
-  if (!isObj(value)) return null;
-
-  const counts = isObj(value.counts) ? value.counts : null;
-
-  return {
-    directors: readCrewMembers(value.directors),
-    writers: readCrewMembers(value.writers),
-    actors: readCrewMembers(value.actors),
-    guests: readCrewMembers(value.guests),
-    counts: counts
-      ? {
-          cast_count: num(counts.cast_count) ?? 0,
-          crew_count: num(counts.crew_count) ?? 0,
-          guest_count: num(counts.guest_count) ?? 0,
-          total_count: num(counts.total_count) ?? 0,
-          writer_count: num(counts.writer_count) ?? 0,
-          director_count: num(counts.director_count) ?? 0,
-        }
-      : null,
-  };
-}
-
 const num = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return value;
@@ -84,9 +43,7 @@ const num = (value: unknown): number | null => {
   return null;
 };
 
-function firstValue(
-  ...values: unknown[]
-): unknown {
+function firstValue(...values: unknown[]): unknown {
   return values.find(
     (value) =>
       value !== undefined &&
@@ -133,11 +90,9 @@ function readLabel(value: unknown): string | null {
   if (label) return label;
 
   const person = value.person;
+
   if (isObj(person)) {
-    return (
-      str(person.name) ??
-      str(person.title)
-    );
+    return str(person.name) ?? str(person.title);
   }
 
   return null;
@@ -145,7 +100,6 @@ function readLabel(value: unknown): string | null {
 
 function readStringArray(value: unknown): string[] {
   if (typeof value === 'string') {
-    // Some APIs return comma-separated metadata.
     return value
       .split(',')
       .map((item) => item.trim())
@@ -205,11 +159,17 @@ function readSummary(value: unknown): TitleSummary | null {
     return null;
   }
 
+  const rawType = str(value.type);
+
+  // Backend uses "show"; frontend uses "series".
+  const normalizedType =
+    rawType === 'show' ? 'series' : rawType;
+
   return {
     ids,
     title,
     year: num(value.year),
-    type: str(value.type),
+    type: normalizedType,
     poster: str(value.poster),
     score: num(value.score),
   };
@@ -222,7 +182,6 @@ function readRuntime(value: unknown): number | null {
     return runtime;
   }
 
-  // Support a runtime object if the backend uses one.
   if (isObj(value)) {
     const nested = num(
       firstValue(value.minutes, value.runtime, value.value),
@@ -241,7 +200,6 @@ function readRating(value: unknown): number | null {
 
   if (!isObj(value)) return null;
 
-  // Accept common rating fields, not arbitrary objects.
   const nested = num(
     firstValue(
       value.rating,
@@ -254,7 +212,6 @@ function readRating(value: unknown): number | null {
 
   if (nested !== null) return nested;
 
-  // Handle provider-keyed rating objects, e.g. { imdb: { rating: 8.7 } }.
   for (const key of ['imdb', 'tmdb', 'mdblist']) {
     const provider = value[key];
 
@@ -274,6 +231,49 @@ function readRating(value: unknown): number | null {
   return null;
 }
 
+/* ---------- Credits readers ---------- */
+
+function readCrewMembers(value: unknown): Credits['actors'] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item) => {
+    if (!isObj(item)) return [];
+
+    const name = str(item.name);
+    if (!name) return [];
+
+    return [{
+      tmdb_id: num(item.tmdb_id),
+      name,
+      role: str(item.role),
+      profile: str(item.profile),
+    }];
+  });
+}
+
+function readCredits(value: unknown): Credits | null {
+  if (!isObj(value)) return null;
+
+  const counts = isObj(value.counts) ? value.counts : null;
+
+  return {
+    directors: readCrewMembers(value.directors),
+    writers: readCrewMembers(value.writers),
+    actors: readCrewMembers(value.actors),
+    guests: readCrewMembers(value.guests),
+    counts: counts
+      ? {
+          cast_count: num(counts.cast_count) ?? 0,
+          crew_count: num(counts.crew_count) ?? 0,
+          guest_count: num(counts.guest_count) ?? 0,
+          total_count: num(counts.total_count) ?? 0,
+          writer_count: num(counts.writer_count) ?? 0,
+          director_count: num(counts.director_count) ?? 0,
+        }
+      : null,
+  };
+}
+
 /* ---------- Public API ---------- */
 
 export const MIN_QUERY = 2;
@@ -288,6 +288,8 @@ export function isValidQuery(q: string): boolean {
   const length = normalizeQuery(q).length;
   return length >= MIN_QUERY && length <= MAX_QUERY;
 }
+
+/* ---------- Search ---------- */
 
 export async function searchTitles(
   params: { q: string; page?: number; type?: TitleType },
@@ -334,6 +336,74 @@ export async function searchTitles(
     pagination: readPagination(data.pagination),
   };
 }
+
+/* ---------- Discovery API ---------- */
+
+export type DiscoveryCategory =
+  | 'trending'
+  | 'popular'
+  | 'anticipated';
+
+export async function getDiscovery(
+  category: DiscoveryCategory,
+  params: {
+    type: TitleType;
+    page?: number;
+    limit?: number;
+  },
+  signal?: AbortSignal,
+): Promise<SearchPage> {
+  const page = Math.min(
+    Math.max(params.page ?? 1, 1),
+    MAX_PAGE,
+  );
+
+  const limit = Math.min(
+    Math.max(params.limit ?? 20, 1),
+    100,
+  );
+
+  const backendType =
+    params.type === 'series' ? 'show' : 'movie';
+
+  const body = await apiGet(
+    `${ENV.moviesPath}/discovery/${category}`,
+    {
+      query: {
+        type: backendType,
+        page,
+        limit,
+      },
+      signal,
+    },
+  );
+
+  const data = unwrap(body);
+
+  if (!isObj(data) || !Array.isArray(data.results)) {
+    throw new ApiError(
+      'invalid-response',
+      'Discovery response was missing results.',
+    );
+  }
+
+  const results: TitleSummary[] = [];
+
+  for (const item of data.results) {
+    const summary = readSummary(item);
+
+    if (summary) {
+      results.push(summary);
+    }
+  }
+
+  return {
+    results,
+    pagination: readPagination(data.pagination),
+  };
+}
+
+/* ---------- Details ---------- */
 
 /** Fetches and normalizes title details from the existing backend endpoint. */
 export async function getTitleDetails(
@@ -395,7 +465,6 @@ export async function getTitleDetails(
     data.credits,
   );
 
-  // If credits contains an object, extract its cast/crew arrays.
   let castSource = castValue;
   let directorSource = directors;
 
@@ -424,30 +493,37 @@ export async function getTitleDetails(
       data.first_air_date,
     ),
   );
-const credits = readCredits(data.credits);
+
+  const credits = readCredits(data.credits);
+
   return {
     ids: base.ids,
     title: base.title,
     year: base.year,
     type: base.type,
     poster: base.poster,
-    plot: str(data.plot) ?? str(data.description) ?? str(data.overview),
+    plot:
+      str(data.plot) ??
+      str(data.description) ??
+      str(data.overview),
 
     genres: readStringArray(data.genres),
     runtime: readRuntime(
       firstValue(data.runtime, data.duration),
     ),
     releaseDate,
-   director:
-  credits && credits.directors.length > 0
-    ? credits.directors.map((person) => person.name)
-    : readStringArray(directorSource),
 
-cast:
-  credits && credits.actors.length > 0
-    ? credits.actors.map((person) => person.name)
-    : readStringArray(castSource),
-credits,
+    director:
+      credits && credits.directors.length > 0
+        ? credits.directors.map((person) => person.name)
+        : readStringArray(directorSource),
+
+    cast:
+      credits && credits.actors.length > 0
+        ? credits.actors.map((person) => person.name)
+        : readStringArray(castSource),
+
+    credits,
 
     backdrop: str(
       firstValue(
@@ -456,6 +532,7 @@ credits,
         data.backdrop_path,
       ),
     ),
+
     rating: readRating(
       firstValue(data.rating, data.ratings),
     ),
@@ -471,6 +548,7 @@ export function asTitleType(
     ? value
     : undefined;
 }
+
 
 export function detailsRouteParams(
   summary: Pick<TitleSummary, 'ids' | 'type'>,

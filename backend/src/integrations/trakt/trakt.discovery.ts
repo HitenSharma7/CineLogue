@@ -208,7 +208,7 @@ async function getList<T>(
 
   const result = await traktGet<unknown>(
     endpoint,
-    { page, limit },
+    { page, limit ,extended: 'images',},
   );
 
   if (!result.found) {
