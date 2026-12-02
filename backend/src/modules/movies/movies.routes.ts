@@ -20,6 +20,7 @@ import {
   getAnticipated,
   getGenres,
   getTitlesByGenre,
+  getHindiHits,
 } from "./movies.controller";
 
 const router = Router();
@@ -60,6 +61,11 @@ router.get(
   "/discovery/anticipated",
   validate({ query: discoveryQuerySchema }),
   getAnticipated,
+);
+router.get(
+  "/discovery/hindi",
+  validate({ query: discoveryQuerySchema }),
+  getHindiHits,
 );
 
 // Search

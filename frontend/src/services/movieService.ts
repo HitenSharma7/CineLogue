@@ -572,3 +572,145 @@ export function detailsRouteParams(
 
   return null;
 }
+
+/* ---------- Genre API ---------- */
+
+export type GenreMediaType = 'all' | 'movie' | 'series';
+
+export type GenreSummary = {
+  name: string;
+  slug: string;
+};
+
+export type GenreCatalogue = {
+  movies: GenreSummary[];
+  shows: GenreSummary[];
+};
+
+export type GenreTitlesResponse = {
+  genre: GenreSummary;
+  movies: SearchPage | null;
+  shows: SearchPage | null;
+};
+
+function readGenre(value: unknown): GenreSummary | null {
+  if (!isObj(value)) return null;
+
+  const name = str(value.name);
+  const slug = str(value.slug);
+
+  if (!name || !slug) return null;
+
+  return { name, slug };
+}
+
+function readGenrePage(value: unknown): SearchPage | null {
+  if (value === null || value === undefined) return null;
+
+  if (!isObj(value) || !Array.isArray(value.results)) {
+    throw new ApiError(
+      'invalid-response',
+      'Genre titles response was incomplete.',
+    );
+  }
+
+  const results: TitleSummary[] = [];
+
+  for (const item of value.results) {
+    const summary = readSummary(item);
+    if (summary) results.push(summary);
+  }
+
+  return {
+    results,
+    pagination: readPagination(value.pagination),
+  };
+}
+
+/** Fetches the live Trakt genre catalogues from our backend. */
+export async function getGenres(
+  type: GenreMediaType = 'all',
+  signal?: AbortSignal,
+): Promise<GenreCatalogue> {
+  const body = await apiGet(`${ENV.moviesPath}/genres`, {
+    query: { type },
+    signal,
+  });
+
+  const data = unwrap(body);
+
+  if (!isObj(data)) {
+    throw new ApiError(
+      'invalid-response',
+      'Genre catalogue response was incomplete.',
+    );
+  }
+
+  const readGenreList = (value: unknown): GenreSummary[] => {
+    if (!Array.isArray(value)) return [];
+
+    return value.flatMap((item) => {
+      const genre = readGenre(item);
+      return genre ? [genre] : [];
+    });
+  };
+
+  return {
+    movies: readGenreList(data.movies),
+    shows: readGenreList(data.shows),
+  };
+}
+
+/** Fetches movie and/or series titles belonging to one genre. */
+export async function getTitlesByGenre(
+  params: {
+    slug: string;
+    type?: GenreMediaType;
+    page?: number;
+    limit?: number;
+  },
+  signal?: AbortSignal,
+): Promise<GenreTitlesResponse> {
+  const slug = params.slug.trim();
+
+  if (!slug) {
+    throw new ApiError('http', 'A genre slug is required.', 400);
+  }
+
+  const body = await apiGet(
+    `${ENV.moviesPath}/genres/${encodeURIComponent(slug)}/titles`,
+    {
+      query: {
+        type: params.type ?? 'all',
+        page: params.page ?? 1,
+        limit: params.limit ?? 20,
+      },
+      signal,
+    },
+  );
+
+  const data = unwrap(body);
+
+  if (!isObj(data)) {
+    throw new ApiError(
+      'invalid-response',
+      'Genre titles response was incomplete.',
+    );
+  }
+
+  const genre = readGenre(data.genre);
+
+  if (!genre) {
+    throw new ApiError(
+      'invalid-response',
+      'Genre response was missing its genre information.',
+    );
+  }
+
+  return {
+    genre,
+    movies: readGenrePage(data.movies),
+    shows: readGenrePage(data.shows),
+  };
+}
+

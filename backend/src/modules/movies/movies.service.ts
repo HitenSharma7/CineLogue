@@ -1,3 +1,4 @@
+
 import { AppError } from "../../utils/AppError";
 
 import { traktSearchService } from "../../integrations/trakt/trakt.search";
@@ -250,14 +251,8 @@ export async function getTitleDetails(
         ? await traktDetailsService.movie(traktId)
         : await traktDetailsService.show(traktId);
 
-    // IMPORTANT: unwrap the Trakt provider response before passing it to the mapper.
+    // Unwrap the Trakt provider response before passing it to the mapper.
     const detailsRaw = unwrapTraktData(detailsResult);
-
-    console.log("[TRAKT DETAILS DEBUG]", {
-      isRecord: isRecord(detailsRaw),
-      keys: isRecord(detailsRaw) ? Object.keys(detailsRaw) : [],
-      images: isRecord(detailsRaw) ? detailsRaw.images : undefined,
-    });
 
     const requestedIds = {
       ...(imdb ? { imdb: id } : {}),
@@ -303,50 +298,41 @@ export async function getTitleDetails(
   }
 }
 
+/* ---------- Discovery ---------- */
+
 export type DiscoveryCategory = "trending" | "popular" | "anticipated";
 
 export async function getDiscovery(
   category: DiscoveryCategory,
   query: DiscoveryQuery,
 ): Promise<SearchResult> {
-  const mediaType: MediaType = query.type === "movie" ? "movie" : "show";
+  const mediaType: MediaType =
+    query.type === "movie" ? "movie" : "show";
 
   try {
+    const options = {
+      page: query.page,
+      limit: query.limit,
+      genres: query.genre,
+    };
+
     let result;
 
     if (category === "trending") {
       result =
         mediaType === "movie"
-          ? await traktDiscoveryService.trendingMovies({
-              page: query.page,
-              limit: query.limit,
-            })
-          : await traktDiscoveryService.trendingShows({
-              page: query.page,
-              limit: query.limit,
-            });
+          ? await traktDiscoveryService.trendingMovies(options)
+          : await traktDiscoveryService.trendingShows(options);
     } else if (category === "popular") {
       result =
         mediaType === "movie"
-          ? await traktDiscoveryService.popularMovies({
-              page: query.page,
-              limit: query.limit,
-            })
-          : await traktDiscoveryService.popularShows({
-              page: query.page,
-              limit: query.limit,
-            });
+          ? await traktDiscoveryService.popularMovies(options)
+          : await traktDiscoveryService.popularShows(options);
     } else {
       result =
         mediaType === "movie"
-          ? await traktDiscoveryService.anticipatedMovies({
-              page: query.page,
-              limit: query.limit,
-            })
-          : await traktDiscoveryService.anticipatedShows({
-              page: query.page,
-              limit: query.limit,
-            });
+          ? await traktDiscoveryService.anticipatedMovies(options)
+          : await traktDiscoveryService.anticipatedShows(options);
     }
 
     const mediaItems = result.items
@@ -361,14 +347,19 @@ export async function getDiscovery(
           return entry.show;
         }
 
-        if (typeof entry.title === "string" && isRecord(entry.ids)) {
+        // Popular endpoints return media objects directly.
+        if (
+          typeof entry.title === "string" &&
+          isRecord(entry.ids)
+        ) {
           return entry;
         }
 
         return null;
       })
       .filter(
-        (item): item is Record<string, unknown> => item !== null,
+        (item): item is Record<string, unknown> =>
+          item !== null,
       );
 
     return mapDiscoveryResponse(mediaItems, mediaType, {
@@ -386,6 +377,8 @@ export async function getDiscovery(
     throw providerFailure();
   }
 }
+
+/* ---------- Hindi Hits ---------- */
 
 /**
  * Hindi Hits discovery.
