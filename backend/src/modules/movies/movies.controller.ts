@@ -14,9 +14,11 @@ import type {
   TitleIdParams,
   DiscoveryQuery,
   GenreQuery,
+  GenreParams,
 } from "./movies.validation";
 
 import { getTraktGenres } from "../../integrations/trakt/trakt.genres";
+import { getGenreTitles } from "./genres/genres.service";
 
 export const searchMovies: RequestHandler = async (_req, res) => {
   const query = getValidated<SearchQuery>(res, "query");
@@ -59,6 +61,13 @@ export const getGenres: RequestHandler = async (_req, res) => {
       shows,
     },
   });
+};
+
+export const getTitlesByGenre: RequestHandler = async (_req, res) => {
+  const params = getValidated<GenreParams>(res, "params");
+  const query = getValidated<GenreQuery>(res, "query");
+  const result = await getGenreTitles(params, query);
+  res.status(200).json({ success: true, data: result });
 };
 
 export const getTrending: RequestHandler = async (_req, res) => {
