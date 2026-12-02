@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 
 import { validate } from "../../middleware/validate";
@@ -7,6 +8,8 @@ import {
   titleIdParamsSchema,
   titleDetailsQuerySchema,
   discoveryQuerySchema,
+  genreParamsSchema,
+  genreQuerySchema,
 } from "./movies.validation";
 
 import {
@@ -15,11 +18,32 @@ import {
   getTrending,
   getPopular,
   getAnticipated,
-  getHindiHits,
+  getGenres,
+  getTitlesByGenre,
 } from "./movies.controller";
 
 const router = Router();
 
+// Genre catalogue
+router.get(
+  "/genres",
+  validate({
+    query: genreQuerySchema,
+  }),
+  getGenres,
+);
+
+// Titles belonging to a specific genre
+router.get(
+  "/genres/:slug/titles",
+  validate({
+    params: genreParamsSchema,
+    query: genreQuerySchema,
+  }),
+  getTitlesByGenre,
+);
+
+// Discovery
 router.get(
   "/discovery/trending",
   validate({ query: discoveryQuerySchema }),
@@ -38,12 +62,7 @@ router.get(
   getAnticipated,
 );
 
-router.get(
-  "/discovery/hindi",
-  validate({ query: discoveryQuerySchema }),
-  getHindiHits,
-);
-
+// Search
 router.get(
   "/search",
   validate({
@@ -52,6 +71,7 @@ router.get(
   searchMovies,
 );
 
+// Details — keep this dynamic route last
 router.get(
   "/:id",
   validate({

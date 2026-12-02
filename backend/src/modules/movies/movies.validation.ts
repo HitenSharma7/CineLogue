@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 const pageSchema = z.coerce
@@ -7,19 +8,37 @@ const pageSchema = z.coerce
   .max(100)
   .default(1);
 
+const limitSchema = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(100)
+  .default(20);
+
 const mediaTypeSchema = z.enum(["movie", "series"]);
+
+const genreSlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Genre slug must contain lowercase letters, numbers, and hyphens",
+  );
 
 const numericTitleIdSchema = z
   .string()
-  .regex(/^\d+$/, "TMDb ID must contain only digits")
+  .regex(/^\\d+$/, "TMDb ID must contain only digits")
   .refine(
-    (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0,
+    (value) =>
+      Number.isSafeInteger(Number(value)) && Number(value) > 0,
     "TMDb ID must be a valid positive safe integer",
   );
 
 const imdbTitleIdSchema = z
   .string()
-  .regex(/^tt\d{7,10}$/, "ID must be a valid IMDb ID");
+  .regex(/^tt\\d{7,10}$/, "ID must be a valid IMDb ID");
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2).max(100),
@@ -33,12 +52,7 @@ export const titleIdParamsSchema = z.object({
     .trim()
     .min(1)
     .max(100)
-    .pipe(
-      z.union([
-        imdbTitleIdSchema,
-        numericTitleIdSchema,
-      ]),
-    ),
+    .pipe(z.union([imdbTitleIdSchema, numericTitleIdSchema])),
 });
 
 export const titleDetailsQuerySchema = z.object({
@@ -48,24 +62,18 @@ export const titleDetailsQuerySchema = z.object({
 export const discoveryQuerySchema = z.object({
   type: mediaTypeSchema,
   page: pageSchema,
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: limitSchema,
+  genre: genreSlugSchema.optional(),
 });
 
 export const genreParamsSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Genre slug must contain lowercase letters, numbers, and hyphens",
-    ),
+  slug: genreSlugSchema,
 });
 
 export const genreQuerySchema = z.object({
   type: z.enum(["all", "movie", "series"]).default("all"),
   page: pageSchema,
+  limit: limitSchema,
 });
 
 export type SearchQuery = z.infer<typeof searchQuerySchema>;
