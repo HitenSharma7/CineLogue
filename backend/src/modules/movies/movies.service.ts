@@ -320,6 +320,7 @@ export async function getDiscovery(
           ? await traktDiscoveryService.trendingMovies({
               page: query.page,
               limit: query.limit,
+              genres: query.genre,
             })
           : await traktDiscoveryService.trendingShows({
               page: query.page,
