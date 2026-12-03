@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "../../utils/AppError";
+import { toCachedTraktImageUrl } from "../images/trakt-image-cache";
 
 import type {
   Credits,
@@ -246,12 +247,25 @@ function extractImageValue(value: unknown): string | null {
   return null;
 }
 
+function toDeliveredImageUrl(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.hostname.toLowerCase().endsWith(".trakt.tv") && url.pathname.startsWith("/images/")) {
+      return toCachedTraktImageUrl(value);
+    }
+  } catch {
+    return null;
+  }
+  return value;
+}
+
 function extractPoster(images: unknown): string | null {
   if (!isRecord(images)) return null;
 
   return (
-    extractImageValue(images.poster) ??
-    extractImageValue(images.posters)
+    toDeliveredImageUrl(extractImageValue(images.poster)) ??
+    toDeliveredImageUrl(extractImageValue(images.posters))
   );
 }
 
@@ -259,9 +273,9 @@ function extractBackdrop(images: unknown): string | null {
   if (!isRecord(images)) return null;
 
   return (
-    extractImageValue(images.fanart) ??
-    extractImageValue(images.background) ??
-    extractImageValue(images.backdrop)
+    toDeliveredImageUrl(extractImageValue(images.fanart)) ??
+    toDeliveredImageUrl(extractImageValue(images.background)) ??
+    toDeliveredImageUrl(extractImageValue(images.backdrop))
   );
 }
 
@@ -533,9 +547,9 @@ function extractProfile(person: unknown): string | null {
   const images = isRecord(person.images) ? person.images : {};
 
   return (
-    extractImageValue(images.headshot) ??
-    extractImageValue(images.profile) ??
-    extractImageValue(images.profiles)
+    toDeliveredImageUrl(extractImageValue(images.headshot)) ??
+    toDeliveredImageUrl(extractImageValue(images.profile)) ??
+    toDeliveredImageUrl(extractImageValue(images.profiles))
   );
 }
 
