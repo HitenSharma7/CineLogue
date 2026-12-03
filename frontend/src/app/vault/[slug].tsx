@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MoviePoster } from "@/components/MoviePoster";
+import { resolveImageUrl } from "@/services/imageService";
 import { AppText } from "@/components/AppText";
 import { Screen } from "@/components/Screen";
 import { getVaultCollection, retryVaultTitle, type VaultCollectionPage, type VaultMediaType, type VaultTitleResult } from "@/services/vaultService";
@@ -33,9 +34,10 @@ function extractImageUrl(value: unknown, depth = 0): string | null {
 }
 function posterUrl(data: Record<string, unknown>): string | null {
   const images = record(data.images);
-  return extractImageUrl(images.poster)
+  const rawUrl = extractImageUrl(images.poster)
     ?? extractImageUrl(images.posters)
     ?? extractImageUrl(data.poster);
+  return resolveImageUrl(rawUrl);
 }
 function toTitleSummary(item: VaultTitleResult): TitleSummary | null {
   if (!item.data) return null;
