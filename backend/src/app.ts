@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
 import moviesRoutes from "./modules/movies/movies.routes";
+import vaultRoutes from "./modules/vault/vault.routes";
 
 const app = express();
 
@@ -121,6 +122,7 @@ app.get("/ready", (_req: Request, res: Response) => {
 const API_VERSION = "/api/v1";
 
 app.use(`${API_VERSION}/movies`, moviesRoutes);
+app.use(`${API_VERSION}/vault`, vaultRoutes);
 
 /* =========================================================
    Error handling
