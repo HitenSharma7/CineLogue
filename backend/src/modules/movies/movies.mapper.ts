@@ -173,11 +173,6 @@ function toHttpsUrl(value: unknown): string | null {
       return null;
     }
 
-    const hostname = url.hostname.toLowerCase();
-    if (hostname.endsWith(".trakt.tv") && url.pathname.startsWith("/images/")) {
-      return `/api/v1/images/trakt?url=${encodeURIComponent(url.toString())}`;
-    }
-
     return url.toString();
   } catch {
     return null;
