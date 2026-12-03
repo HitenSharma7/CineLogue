@@ -127,7 +127,7 @@ async function enrichTitle(title: VaultTitle, retryResolution = false): Promise<
     if (!data || typeof data !== "object") {
       return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "unavailable", data: null };
     }
-    return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "ready", data: data as Record<string, unknown> };
+    return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "ready", data: data as unknown as Record<string, unknown> };
   } catch {
     return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "unavailable", data: null };
   }
