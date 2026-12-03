@@ -351,6 +351,7 @@ export async function getDiscovery(
     type: TitleType;
     page?: number;
     limit?: number;
+    countries?: string;
   },
   signal?: AbortSignal,
 ): Promise<SearchPage> {
@@ -374,6 +375,7 @@ export async function getDiscovery(
         type: backendType,
         page,
         limit,
+        countries: params.countries,
       },
       signal,
     },
