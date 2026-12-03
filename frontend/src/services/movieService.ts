@@ -365,7 +365,7 @@ export async function getDiscovery(
   );
 
   const backendType =
-    params.type === 'series' ? 'show' : 'movie';
+    params.type;
 
   const body = await apiGet(
     `${ENV.moviesPath}/discovery/${category}`,

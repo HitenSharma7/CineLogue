@@ -1,6 +1,6 @@
 
-import React, { useCallback, useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -118,6 +118,7 @@ export function HomeScreen() {
 const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
 const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
   const { theme } = useTheme();
+  const [menuVisible, setMenuVisible] = useState(false);
   const r = useResponsive();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotionPref();
@@ -174,6 +175,16 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
     () => router.push('/(tabs)/profile'),
     [router],
   );
+
+  const goAbout = useCallback(() => {
+    setMenuVisible(false);
+    router.push('/about');
+  }, [router]);
+
+  const goSettings = useCallback(() => {
+    setMenuVisible(false);
+    router.push('/settings');
+  }, [router]);
 
   const enter = (index: number) =>
     reduce
@@ -354,20 +365,30 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Settings"
-              onPress={() => router.push('/settings')}
+              accessibilityLabel="Open menu"
+              accessibilityState={{ expanded: menuVisible }}
+              onPress={() => setMenuVisible(true)}
+              hitSlop={6}
               style={{
+                width: MIN_TOUCH_TARGET,
                 height: MIN_TOUCH_TARGET,
-                paddingHorizontal: SPACING.lg,
                 borderRadius: RADII.pill,
+                alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: theme.colors.overlay,
                 borderWidth: 1,
                 borderColor: theme.colors.border,
               }}
             >
-              <AppText variant="caption">
-                Settings
+              <AppText
+                style={{
+                  color: theme.colors.text,
+                  fontSize: 25,
+                  lineHeight: 27,
+                  fontWeight: '700',
+                }}
+              >
+                ⋯
               </AppText>
             </Pressable>
           </View>
@@ -586,6 +607,81 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
           </View>
         </Animated.View>
       </ScrollView>
+
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
+          onPress={() => setMenuVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: theme.colors.overlay,
+          }}
+        >
+          <Pressable
+            onPress={() => undefined}
+            style={{
+              position: 'absolute',
+              top: insets.top + SPACING.md + HEADER_ROW_HEIGHT + SPACING.sm,
+              right: r.gutter,
+              width: 230,
+              padding: SPACING.sm,
+              borderRadius: RADII.lg,
+              backgroundColor: theme.colors.surfaceElevated,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+            }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              onPress={goAbout}
+              style={{
+                paddingHorizontal: SPACING.md,
+                paddingVertical: SPACING.md,
+                borderRadius: RADII.md,
+              }}
+            >
+              <AppText style={{ color: theme.colors.text, fontWeight: '700' }}>
+                About CineLogue
+              </AppText>
+              <AppText muted variant="caption">
+                The story behind the experience
+              </AppText>
+            </Pressable>
+
+            <View
+              style={{
+                height: 1,
+                backgroundColor: theme.colors.border,
+                marginVertical: SPACING.xs,
+              }}
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={goSettings}
+              style={{
+                paddingHorizontal: SPACING.md,
+                paddingVertical: SPACING.md,
+                borderRadius: RADII.md,
+              }}
+            >
+              <AppText style={{ color: theme.colors.text, fontWeight: '700' }}>
+                Settings
+              </AppText>
+              <AppText muted variant="caption">
+                Personalise your CineLogue experience
+              </AppText>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
