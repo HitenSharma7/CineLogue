@@ -1,6 +1,7 @@
 import { AppError } from "../../utils/AppError";
 import { traktDetailsService } from "../../integrations/trakt/trakt.details";
 import { traktSearchService } from "../../integrations/trakt/trakt.search";
+import { mapDetailsResponse } from "../movies/movies.mapper";
 import { vaultCatalog } from "./vault.catalog";
 import type { VaultCollection, VaultMediaType, VaultTitle, VaultTitleResult } from "./vault.types";
 
@@ -127,7 +128,14 @@ async function enrichTitle(title: VaultTitle, retryResolution = false): Promise<
     if (!data || typeof data !== "object") {
       return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "unavailable", data: null };
     }
-    return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "ready", data: data as unknown as Record<string, unknown> };
+    // Use the same image/detail mapper as Search and title details so Vault
+    // receives the exact same normalized, cache-backed poster URL contract.
+    const mappedData = mapDetailsResponse(
+      data,
+      { trakt: traktId },
+      title.type === "movie" ? "movie" : "show",
+    );
+    return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "ready", data: mappedData as unknown as Record<string, unknown> };
   } catch {
     return { traktId, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "unavailable", data: null };
   }
