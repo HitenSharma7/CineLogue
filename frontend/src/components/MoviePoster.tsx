@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { AppText } from './AppText';
 import { POSTER_ASPECT, RADII, SPACING } from '@/constants/layout';
 import { useTheme } from '@/styles/ThemeProvider';
+import { resolveImageUrl } from '@/services/imageService';
 
 type Props = {
   uri: string | null;
@@ -19,7 +20,8 @@ function MoviePosterBase({ uri, title, year, width, onPress, showCaption = true 
   const { theme } = useTheme();
   const [failed, setFailed] = useState(false);
   const height = Math.round(width / POSTER_ASPECT);
-  const missing = !uri || failed;
+  const imageUri = resolveImageUrl(uri);
+  const missing = !imageUri || failed;
   const label = year ? `${title}, ${year}` : title;
 
   return (
@@ -50,12 +52,12 @@ function MoviePosterBase({ uri, title, year, width, onPress, showCaption = true 
           </AppText>
         ) : (
           <Image
-            source={{ uri }}
+            source={{ uri: imageUri }}
             style={{ width, height }}
             contentFit="cover"
             transition={200}
             cachePolicy="memory-disk"
-            recyclingKey={uri}
+            recyclingKey={imageUri ?? undefined}
             accessibilityIgnoresInvertColors
             onError={() => setFailed(true)}
           />
