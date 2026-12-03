@@ -314,6 +314,7 @@ export async function getDiscovery(
       page: query.page,
       limit: query.limit,
       genres: query.genre,
+      countries: query.countries,
     };
 
     let result;
