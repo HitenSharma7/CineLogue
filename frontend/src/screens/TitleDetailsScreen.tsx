@@ -22,6 +22,7 @@ import { RADII, SPACING } from '@/constants/layout';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTitleDetails } from '@/hooks/useTitleDetails';
 import { asTitleType } from '@/services/movieService';
+import { resolveImageUrl } from '@/services/imageService';
 import { useTheme } from '@/styles/ThemeProvider';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -142,6 +143,7 @@ export function TitleDetailsScreen() {
   const runtimeLabel = data ? formatRuntime(data.runtime) : null;
   const releaseDateLabel = data ? formatReleaseDate(data.releaseDate) : null;
 
+  const heroImageUri = resolveImageUrl(data?.backdrop ?? data?.poster);
   const titleType = data?.type ?? type ?? 'movie';
   const isSeries = titleType === 'series';
 
@@ -222,9 +224,9 @@ export function TitleDetailsScreen() {
                 },
               ]}
             >
-              {data.backdrop || data.poster ? (
+              {heroImageUri ? (
                 <Image
-                  source={{ uri: data.backdrop ?? data.poster ?? undefined }}
+                  source={{ uri: heroImageUri ?? undefined }}
                   style={StyleSheet.absoluteFill}
                   contentFit="cover"
                   contentPosition="top center"
