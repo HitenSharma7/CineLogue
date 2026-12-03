@@ -17,6 +17,7 @@ import { POSTER_ASPECT, RADII, SPACING } from '@/constants/layout';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 import { useTheme } from '@/styles/ThemeProvider';
 import type { TitleDetails } from '@/type/movie';
+import { resolveImageUrl } from '@/services/imageService';
 
 const CLAMP = Extrapolation.CLAMP;
 const TYPE_LABEL: Record<string, string> = { movie: 'FILM', series: 'SERIES' };
@@ -61,6 +62,7 @@ function PosterCard({
 }: PosterCardProps) {
   const { theme } = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
+  const posterUri = resolveImageUrl(item.poster);
   const input = [(index - 1) * slotWidth, index * slotWidth, (index + 1) * slotWidth];
 
   const animatedCardStyle = useAnimatedStyle(() => {
@@ -103,9 +105,9 @@ function PosterCard({
           onPress={() => onOpen(item)}
           style={StyleSheet.absoluteFill}
         >
-          {item.poster && !imageFailed ? (
+          {posterUri && !imageFailed ? (
             <Image
-              source={{ uri: item.poster }}
+              source={{ uri: posterUri }}
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               transition={250}
