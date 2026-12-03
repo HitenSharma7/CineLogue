@@ -20,8 +20,8 @@ const detailsCache = new Map<string, TitleDetails>();
 const DISCOVERY_LIMIT = 20;
 const HERO_CONCURRENCY = 3;
 
-function discoveryKey(category: DiscoveryCategory, type: TitleType) {
-  return `${category}:${type}`;
+function discoveryKey(category: DiscoveryCategory, type: TitleType, countries?: string) {
+  return `${category}:${type}:${countries ?? "all"}`;
 }
 
 function titleKey(title: TitleSummary) {
@@ -66,8 +66,9 @@ export function useHomeDiscovery(
   category: DiscoveryCategory,
   type: TitleType,
   limit = DISCOVERY_LIMIT,
+  countries?: string,
 ): DiscoveryResult {
-  const key = discoveryKey(category, type);
+  const key = discoveryKey(category, type, countries);
 
   const [items, setItems] = useState<TitleSummary[]>(
     () => discoveryCache.get(key) ?? [],
@@ -98,6 +99,7 @@ export function useHomeDiscovery(
         type,
         page: 1,
         limit,
+        countries,
       },
       controller.signal,
     )
@@ -118,7 +120,7 @@ export function useHomeDiscovery(
       });
 
     return () => controller.abort();
-  }, [category, type, limit, key, retryToken]);
+  }, [category, type, limit, countries, key, retryToken]);
 
   const retry = useCallback(() => {
     discoveryCache.delete(key);
