@@ -24,6 +24,7 @@ import { useTitleDetails } from '@/hooks/useTitleDetails';
 import { asTitleType } from '@/services/movieService';
 import { resolveImageUrl } from '@/services/imageService';
 import { useTheme } from '@/styles/ThemeProvider';
+import { ReviewsSection } from '@/components/ReviewsSection';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const HERO_HEIGHT = SCREEN_HEIGHT * 0.55;
@@ -635,6 +636,10 @@ export function TitleDetailsScreen() {
                 </View>
               </FadeIn>
             )}
+            {/* Reviews */}
+<FadeIn delay={460}>
+  <ReviewsSection />
+</FadeIn>
 
             {/* Actions (placeholders until watchlist / rating integration) */}
             <FadeIn delay={500}>
