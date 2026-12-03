@@ -1,4 +1,5 @@
 import { ClerkProvider } from '@clerk/expo';
+import '../../global.css';
 import { tokenCache } from '@clerk/expo/token-cache';
 import React, { useCallback, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
