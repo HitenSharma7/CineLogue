@@ -50,6 +50,7 @@ export interface TraktPaginationOptions {
   page?: number;
   limit?: number;
   languages?: string;
+  countries?: string;
   genres?: string;
 }
 
@@ -216,6 +217,7 @@ async function getList<T>(
       limit,
       extended: "images",
       languages: options.languages,
+      countries: options.countries,
       genres: options.genres,
     },
   );
