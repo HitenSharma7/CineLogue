@@ -236,6 +236,7 @@ export function HomeScreen() {
   // Live discovery data from our own backend (Trakt provider)
   const trendingMovies = useHomeDiscovery('trending', 'movie', 20);
   const trendingIndianMovies = useHomeDiscovery('trending', 'movie', 20, 'in');
+  const popularIndianMovies = useHomeDiscovery('popular', 'movie', 20, 'in');
   const trendingShows = useHomeDiscovery('trending', 'series', 20);
   const popularMovies = useHomeDiscovery('popular', 'movie', 20);
   const popularShows = useHomeDiscovery('popular', 'series', 20);
@@ -275,10 +276,25 @@ export function HomeScreen() {
           .damping(18);
 
   // Hero candidates come from live trending data
-  const trendingForHero = useMemo(
-    () => trendingIndianMovies.items,
-    [trendingIndianMovies.items],
-  );
+  // Keep true 24-hour Indian trends first, then fill the carousel
+  // with popular Indian movies when the live trend chart is too sparse.
+  const trendingForHero = useMemo(() => {
+    const combined = [
+      ...trendingIndianMovies.items,
+      ...popularIndianMovies.items,
+    ];
+    const seen = new Set<string>();
+    return combined.filter((item) => {
+      const key = item.ids.imdb
+        ? `imdb:${item.ids.imdb}`
+        : item.ids.tmdb !== null
+          ? `tmdb:${item.ids.tmdb}`
+          : `${item.title.toLowerCase()}:${item.year ?? ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [trendingIndianMovies.items, popularIndianMovies.items]);
   const hero = useHomeHero(trendingForHero, HERO_COUNT);
 
   const heroHeight = r.isTablet
@@ -484,7 +500,7 @@ export function HomeScreen() {
                 kind="error"
                 title="Couldn't load featured titles"
                 message={hero.error?.message}
-                onRetry={trendingIndianMovies.retry}
+                onRetry={() => { trendingIndianMovies.retry(); popularIndianMovies.retry(); }}
               />
             </View>
           ) : (
