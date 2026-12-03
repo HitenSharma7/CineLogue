@@ -11,6 +11,7 @@ import {
   ART_OF_CRIME_SERIES,
 } from '@/data/artOfCrime';
 import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
+import { VaultHomeBanner } from '@/components/home/VaultHomeBanner';
 import {
   SPY_FILES,
   SPY_FILES_LABEL,
@@ -224,6 +225,11 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
           gap: SPACING.xxl,
         }}
       >
+        {/* THE VAULT — premium editorial destination, above the existing hero */}
+        <View style={{ width: r.contentWidth, alignSelf: 'center', paddingHorizontal: r.gutter }}>
+          <VaultHomeBanner />
+        </View>
+
         {/* HERO + FLOATING HEADER */}
         <View
           style={{
