@@ -1,3 +1,4 @@
+
 import { traktGet } from "./trakt.client";
 import { AppError } from "../../utils/AppError";
 
@@ -48,6 +49,8 @@ export interface TraktPage<T> {
 export interface TraktPaginationOptions {
   page?: number;
   limit?: number;
+  languages?: string;
+  genres?: string;
 }
 
 /* ---------- Constants ---------- */
@@ -208,7 +211,13 @@ async function getList<T>(
 
   const result = await traktGet<unknown>(
     endpoint,
-    { page, limit },
+    {
+      page,
+      limit,
+      extended: "images",
+      languages: options.languages,
+      genres: options.genres,
+    },
   );
 
   if (!result.found) {

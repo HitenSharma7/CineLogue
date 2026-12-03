@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useCallback,
@@ -8,24 +9,28 @@ import React, {
 } from 'react';
 
 import { storage } from '@/helpers/storage';
-import { DEFAULT_THEME, THEMES } from '@/constants/themes';
-import type { ThemeId, ThemePreference } from '@/constants/themes';
+import {
+  DEFAULT_THEME,
+  THEMES,
+} from '@/constants/themes';
+
+import type {
+  ThemeId,
+  ThemePreference,
+} from '@/constants/themes';
+
 import type { AppTheme } from '@/type/theme';
 
 const STORAGE_KEY = 'cinelogue.theme';
 
 type ThemeContextValue = {
   theme: AppTheme<ThemeId>;
+  setTheme: (themeId: ThemeId) => void;
   preference: ThemePreference;
-  setPreference: (preference: ThemePreference) => void;
+  setPreference: (themeId: ThemePreference) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-function isThemeId(value: string | null): value is ThemeId {
-  return value !== null &&
-    Object.prototype.hasOwnProperty.call(THEMES, value);
-}
 
 const LEGACY_THEME_MAP: Record<string, ThemeId> = {
   midnight: 'dark-knight',
@@ -37,45 +42,69 @@ const LEGACY_THEME_MAP: Record<string, ThemeId> = {
   system: DEFAULT_THEME,
 };
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preference, setPref] = useState<ThemePreference>(DEFAULT_THEME);
+function isThemeId(value: string): value is ThemeId {
+  return Object.prototype.hasOwnProperty.call(THEMES, value);
+}
+
+export function ThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_THEME);
 
   useEffect(() => {
-    let alive = true;
+    let isMounted = true;
 
-    storage.getItem(STORAGE_KEY)
-      .then((value) => {
-        if (!alive || value === null) return;
+    const loadTheme = async () => {
+      try {
+        const savedTheme = await storage.getItem(STORAGE_KEY);
 
-        if (isThemeId(value)) {
-          setPref(value);
-        } else if (LEGACY_THEME_MAP[value]) {
-          const migrated = LEGACY_THEME_MAP[value];
-          setPref(migrated);
-          storage.setItem(STORAGE_KEY, migrated).catch(() => {});
+        if (!isMounted || savedTheme === null) {
+          return;
         }
-      })
-      .catch(() => {
+
+        if (isThemeId(savedTheme)) {
+          setThemeId(savedTheme);
+          return;
+        }
+
+        const migratedTheme = LEGACY_THEME_MAP[savedTheme];
+
+        if (migratedTheme) {
+          setThemeId(migratedTheme);
+
+          await storage.setItem(STORAGE_KEY, migratedTheme);
+        }
+      } catch {
         // Keep the default theme if storage fails.
-      });
+      }
+    };
+
+    loadTheme();
 
     return () => {
-      alive = false;
+      isMounted = false;
     };
   }, []);
 
-  const setPreference = useCallback((newPreference: ThemePreference) => {
-    setPref(newPreference);
-    storage.setItem(STORAGE_KEY, newPreference).catch(() => {
-      // The selection remains active for this session.
+  const setTheme = useCallback((newThemeId: ThemeId) => {
+    setThemeId(newThemeId);
+
+    storage.setItem(STORAGE_KEY, newThemeId).catch(() => {
+      // Keep the selected theme active for this session.
     });
   }, []);
 
-  const value = useMemo<ThemeContextValue>(() => ({
-    theme: THEMES[preference],
-    preference,
-    setPreference,
-  }), [preference, setPreference]);
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme: THEMES[themeId],
+      setTheme,
+      preference: themeId,
+      setPreference: setTheme,
+    }),
+    [themeId, setTheme],
+  );
 
   return (
     <ThemeContext.Provider value={value}>
@@ -87,7 +116,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
 
-  if (!context) {
+  if (context === null) {
     throw new Error('useTheme must be used inside <ThemeProvider>');
   }
 

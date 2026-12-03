@@ -1,8 +1,21 @@
+
 import React, { useCallback, useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  ART_OF_CRIME_LABEL,
+  ART_OF_CRIME_SUBTITLE,
+  ART_OF_CRIME_MOVIES,
+  ART_OF_CRIME_SERIES,
+} from '@/data/artOfCrime';
+import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
+import {
+  SPY_FILES,
+  SPY_FILES_LABEL,
+  SPY_FILES_SUBTITLE,
+} from '@/data/spyFiles';
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -10,104 +23,284 @@ import { PosterShelf } from '@/components/PosterShelf';
 import { Screen } from '@/components/Screen';
 import { Skeleton } from '@/components/Skeleton';
 import { StateView } from '@/components/StateView';
+
 import { BRAND } from '@/config/brand';
-import { EDITORS_PICKS, EDITORS_PICKS_LABEL, EDITORS_PICKS_SUBTITLE, HERO_COUNT } from '@/config/editorsPicks';
+import {
+  EDITORS_PICKS,
+  EDITORS_PICKS_LABEL,
+  EDITORS_PICKS_SUBTITLE,
+  HERO_COUNT,
+} from '@/config/editorsPicks';
+
 import { MIN_TOUCH_TARGET, RADII, SPACING } from '@/constants/layout';
+
 import { useEditorsPicks } from '@/hooks/useEditorsPicks';
+import { useHiddenGems } from '@/hooks/useHiddenGems';
+import { useHomeDiscovery, useHomeHero } from '@/hooks/useHomeDiscovery';
+import { useHindiHits } from '@/hooks/useHindiHits';
 import { useOpenTitle } from '@/hooks/useOpenTitle';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 import { useResponsive } from '@/hooks/useResponsive';
+
 import { useTheme } from '@/styles/ThemeProvider';
 
 const AVATAR_SIZE = 44;
-// Height of the floating greeting row = the taller of avatar / Settings button.
-const HEADER_ROW_HEIGHT = Math.max(AVATAR_SIZE, MIN_TOUCH_TARGET);
+
+
+const HEADER_ROW_HEIGHT = Math.max(
+  AVATAR_SIZE,
+  MIN_TOUCH_TARGET,
+);
 
 function greeting(): string {
   const h = new Date().getHours();
-  return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+
+  return h < 5
+    ? 'Late night'
+    : h < 12
+      ? 'Good morning'
+      : h < 17
+        ? 'Good afternoon'
+        : 'Good evening';
 }
 
-/** Deliberate placeholder: no account exists yet, so no fake name or photo. */
-function AvatarPlaceholder({ size = AVATAR_SIZE }: { size?: number }) {
+/** Placeholder avatar until authentication/profile data is connected. */
+function AvatarPlaceholder({
+  size = AVATAR_SIZE,
+}: {
+  size?: number;
+}) {
   const { theme } = useTheme();
+
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: theme.colors.surfaceElevated, borderWidth: 2, borderColor: theme.colors.accent, overflow: 'hidden', alignItems: 'center' }}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: theme.colors.surfaceElevated,
+        borderWidth: 2,
+        borderColor: theme.colors.accent,
+        overflow: 'hidden',
+        alignItems: 'center',
+      }}
     >
-      <View style={{ marginTop: size * 0.18, width: size * 0.34, height: size * 0.34, borderRadius: size * 0.17, backgroundColor: theme.colors.textMuted }} />
-      <View style={{ marginTop: size * 0.06, width: size * 0.72, height: size * 0.5, borderRadius: size * 0.36, backgroundColor: theme.colors.textMuted }} />
+      <View
+        style={{
+          marginTop: size * 0.18,
+          width: size * 0.34,
+          height: size * 0.34,
+          borderRadius: size * 0.17,
+          backgroundColor: theme.colors.textMuted,
+        }}
+      />
+
+      <View
+        style={{
+          marginTop: size * 0.06,
+          width: size * 0.72,
+          height: size * 0.5,
+          borderRadius: size * 0.36,
+          backgroundColor: theme.colors.textMuted,
+        }}
+      />
     </View>
   );
 }
 
 export function HomeScreen() {
   const router = useRouter();
+  const spyFiles = useEditorsPicks(SPY_FILES);
+
+const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
+const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
   const { theme } = useTheme();
   const r = useResponsive();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotionPref();
+
   const openTitle = useOpenTitle();
+
+  // Hidden Gems
+  const hiddenGemsMovies = useHiddenGems('movie');
+  const hiddenGemsSeries = useHiddenGems('series');
+
+  // Existing curated section.
   const picks = useEditorsPicks(EDITORS_PICKS);
 
-  const goSearch = useCallback(() => router.push('/(tabs)/search'), [router]);
-  const goProfile = useCallback(() => router.push('/(tabs)/profile'), [router]);
-  const enter = (i: number) => (reduce ? undefined : FadeInDown.duration(380).delay(i * 90));
+  // Live discovery data from our own backend (Trakt provider).
+  const trendingMovies = useHomeDiscovery(
+    'trending',
+    'movie',
+    20,
+  );
 
-  // Hero needs artwork: prefer picks that have a poster, fall back to a text-only slide.
-  const heroItems = useMemo(() => {
-    const withArt = picks.items.filter((t) => t.poster);
-    return (withArt.length > 0 ? withArt : picks.items).slice(0, HERO_COUNT);
-  }, [picks.items]);
+  const trendingShows = useHomeDiscovery(
+    'trending',
+    'series',
+    20,
+  );
 
-  // Floating greeting row: where it starts and how much room the hero must reserve for it.
+  const popularMovies = useHomeDiscovery(
+    'popular',
+    'movie',
+    20,
+  );
+
+  const popularShows = useHomeDiscovery(
+    'popular',
+    'series',
+    20,
+  );
+
+  const anticipatedMovies = useHomeDiscovery(
+    'anticipated',
+    'movie',
+    20,
+  );
+
+  // Hindi Hits from our backend.
+  const hindiMovies = useHindiHits();
+
+  const goSearch = useCallback(
+    () => router.push('/(tabs)/search'),
+    [router],
+  );
+
+  const goProfile = useCallback(
+    () => router.push('/(tabs)/profile'),
+    [router],
+  );
+
+  const enter = (index: number) =>
+    reduce
+      ? undefined
+      : FadeInDown.duration(380).delay(index * 90);
+
+  // Hero candidates come from live trending data, not the curated picks.
+  const trendingForHero = useMemo(
+    () => [
+      ...trendingMovies.items,
+      ...trendingShows.items,
+    ],
+    [trendingMovies.items, trendingShows.items],
+  );
+
+  const hero = useHomeHero(
+    trendingForHero,
+    HERO_COUNT,
+  );
+
+  const trendingDiscoveryReady =
+    trendingMovies.status === 'ready' &&
+    trendingShows.status === 'ready';
+
+  const trendingDiscoveryLoading =
+    trendingMovies.status === 'loading' ||
+    trendingShows.status === 'loading';
+
+  const trendingDiscoveryError =
+    trendingMovies.status === 'error' &&
+    trendingShows.status === 'error';
+
+  const heroHeight = r.isTablet
+    ? 560
+    : Math.min(
+        680,
+        Math.max(520, Math.round(r.height * 0.68)),
+      );
+
   const headerTop = insets.top + SPACING.md;
   const headerOffset = headerTop + HEADER_ROW_HEIGHT;
 
-  // Minimum hero height; the hero grows to fit its content if it needs more.
-  const heroH = r.isTablet
-    ? 560
-    : Math.min(680, Math.max(520, Math.round(r.height * 0.68)));
-
   return (
     <Screen edges={[]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: SPACING.xxl, gap: SPACING.xxl }}>
-        <View style={{ width: r.contentWidth, alignSelf: 'center' }}>
-          {picks.status === 'ready' && heroItems.length > 0 ? (
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: SPACING.xxl,
+          gap: SPACING.xxl,
+        }}
+      >
+        {/* HERO + FLOATING HEADER */}
+        <View
+          style={{
+            width: r.contentWidth,
+            alignSelf: 'center',
+          }}
+        >
+          {hero.status === 'ready' && hero.items.length > 0 ? (
             <HeroCarousel
-              items={heroItems}
+              items={hero.items}
               width={r.contentWidth}
-              height={heroH}
+              height={heroHeight}
               gutter={r.gutter}
               wide={r.isTablet}
-              label="Editor's Pick"
+              label="Trending Now"
               headerOffset={headerOffset}
               onOpen={openTitle}
               onSearch={goSearch}
             />
+          ) : hero.status === 'error' ? (
+            <View
+              style={{
+                width: r.contentWidth,
+                minHeight: heroHeight,
+                backgroundColor: theme.colors.surface,
+                justifyContent: 'center',
+                padding: r.gutter,
+              }}
+            >
+              <StateView
+                kind="error"
+                title="Couldn't load featured titles"
+                message={hero.error?.message}
+                onRetry={hero.retry}
+              />
+            </View>
           ) : (
-            <View style={{ width: r.contentWidth, height: heroH, backgroundColor: theme.colors.surface, justifyContent: 'flex-end', padding: r.gutter, gap: SPACING.md }}>
-              {picks.status === 'loading' ? (
+            <View
+              style={{
+                width: r.contentWidth,
+                height: heroHeight,
+                backgroundColor: theme.colors.surface,
+                justifyContent: 'flex-end',
+                padding: r.gutter,
+                gap: SPACING.md,
+              }}
+            >
+              {hero.status === 'loading' ? (
                 <>
                   <Skeleton width="30%" height={22} radius={RADII.pill} />
                   <Skeleton width="85%" height={44} />
                   <Skeleton width="100%" height={60} />
                   <Skeleton width="100%" height={56} radius={RADII.pill} />
                 </>
-              ) : picks.status === 'error' ? (
-                <StateView kind="error" title="Couldn't load featured titles" message={picks.error?.message} onRetry={picks.retry} />
               ) : (
                 <>
-                  <AppText variant="display" accessibilityRole="header">{BRAND.tagline}</AppText>
-                  <AppButton label="Search movies and series" onPress={goSearch} />
+                  <AppText
+                    variant="display"
+                    accessibilityRole="header"
+                  >
+                    {BRAND.tagline}
+                  </AppText>
+
+                  <AppText muted>
+                    Discover movies and series worth watching.
+                  </AppText>
+
+                  <AppButton
+                    label="Search movies and series"
+                    onPress={goSearch}
+                  />
                 </>
               )}
             </View>
           )}
 
-          {/* Greeting row floats at the very top; the hero reserves `headerOffset` so nothing sits under it. */}
+          {/* Floating greeting / profile / settings header */}
           <View
             pointerEvents="box-none"
             style={{
@@ -122,25 +315,205 @@ export function HomeScreen() {
               zIndex: 10,
             }}
           >
-            <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={goProfile} hitSlop={6}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              onPress={goProfile}
+              hitSlop={6}
+            >
               <AvatarPlaceholder />
             </Pressable>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <AppText variant="caption" muted numberOfLines={1}>{greeting()},</AppText>
-              <AppText variant="heading" numberOfLines={1}>Cinephile</AppText>
+
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+              }}
+            >
+              <AppText
+                variant="caption"
+                muted
+                numberOfLines={1}
+              >
+                {greeting()},
+              </AppText>
+
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+              >
+                Cinephile
+              </AppText>
             </View>
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Settings"
               onPress={() => router.push('/settings')}
-              style={{ height: MIN_TOUCH_TARGET, paddingHorizontal: SPACING.lg, borderRadius: RADII.pill, justifyContent: 'center', backgroundColor: theme.colors.overlay, borderWidth: 1, borderColor: theme.colors.border }}
+              style={{
+                height: MIN_TOUCH_TARGET,
+                paddingHorizontal: SPACING.lg,
+                borderRadius: RADII.pill,
+                justifyContent: 'center',
+                backgroundColor: theme.colors.overlay,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              }}
             >
-              <AppText variant="caption">Settings</AppText>
+              <AppText variant="caption">
+                Settings
+              </AppText>
             </Pressable>
           </View>
         </View>
 
+        {/* TRENDING MOVIES */}
         <Animated.View entering={enter(0)}>
+          <PosterShelf
+            title="Trending Movies"
+            subtitle="Movies everyone's watching right now."
+            size="lg"
+            status={trendingMovies.status}
+            items={trendingMovies.items}
+            errorMessage={trendingMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={trendingMovies.retry}
+          />
+        </Animated.View>
+
+        {/* TRENDING SERIES */}
+        <Animated.View entering={enter(1)}>
+          <PosterShelf
+            title="Trending Series"
+            subtitle="Popular shows making waves."
+            size="lg"
+            status={trendingShows.status}
+            items={trendingShows.items}
+            errorMessage={trendingShows.error?.message}
+            onOpen={openTitle}
+            onRetry={trendingShows.retry}
+          />
+        </Animated.View>
+
+        {/* POPULAR MOVIES */}
+        <Animated.View entering={enter(2)}>
+          <PosterShelf
+            title="Popular Movies"
+            subtitle="The most popular movies right now."
+            size="lg"
+            status={popularMovies.status}
+            items={popularMovies.items}
+            errorMessage={popularMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={popularMovies.retry}
+          />
+        </Animated.View>
+
+        {/* POPULAR SERIES */}
+        <Animated.View entering={enter(3)}>
+          <PosterShelf
+            title="Popular Series"
+            subtitle="Popular television worth exploring."
+            size="lg"
+            status={popularShows.status}
+            items={popularShows.items}
+            errorMessage={popularShows.error?.message}
+            onOpen={openTitle}
+            onRetry={popularShows.retry}
+          />
+        </Animated.View>
+
+        {/* ANTICIPATED MOVIES */}
+        <Animated.View entering={enter(4)}>
+          <PosterShelf
+            title="Most Anticipated"
+            subtitle="Movies people are looking forward to."
+            size="lg"
+            status={anticipatedMovies.status}
+            items={anticipatedMovies.items}
+            errorMessage={anticipatedMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={anticipatedMovies.retry}
+          />
+        </Animated.View>
+         
+<PosterShelf
+  title={SPY_FILES_LABEL}
+  subtitle={SPY_FILES_SUBTITLE}
+  status={spyFiles.status}
+  items={spyFiles.items}
+  errorMessage={spyFiles.error?.message}
+  onRetry={spyFiles.retry}
+  onOpen={openTitle}
+/>
+        {/* HINDI HITS */}
+        <Animated.View entering={enter(5)}>
+          <HindiHitsShelf
+            items={hindiMovies.items}
+            status={hindiMovies.status}
+            errorMessage={hindiMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={hindiMovies.retry}
+          />
+        </Animated.View>
+        {/* THE ART OF CRIME — MOVIES */}
+<Animated.View entering={enter(8)}>
+  <PosterShelf
+    title={`${ART_OF_CRIME_LABEL} · Movies`}
+    subtitle={ART_OF_CRIME_SUBTITLE}
+    size="lg"
+    status={artOfCrimeMovies.status}
+    items={artOfCrimeMovies.items}
+    errorMessage={artOfCrimeMovies.error?.message}
+    onRetry={artOfCrimeMovies.retry}
+    onOpen={openTitle}
+  />
+</Animated.View>
+
+{/* THE ART OF CRIME — SERIES */}
+<Animated.View entering={enter(9)}>
+  <PosterShelf
+    title={`${ART_OF_CRIME_LABEL} · Series`}
+    subtitle={ART_OF_CRIME_SUBTITLE}
+    size="lg"
+    status={artOfCrimeSeries.status}
+    items={artOfCrimeSeries.items}
+    errorMessage={artOfCrimeSeries.error?.message}
+    onRetry={artOfCrimeSeries.retry}
+    onOpen={openTitle}
+  />
+</Animated.View>
+
+        {/* HIDDEN GEMS - MOVIES */}
+        <Animated.View entering={enter(6)}>
+          <PosterShelf
+            title="Crowd Favorites · Movies"
+            subtitle="Great movies you might have missed."
+            size="lg"
+            status={hiddenGemsMovies.status}
+            items={hiddenGemsMovies.items}
+            errorMessage={hiddenGemsMovies.error?.message}
+            onOpen={openTitle}
+            onRetry={hiddenGemsMovies.retry}
+          />
+        </Animated.View>
+
+        {/* HIDDEN GEMS - SERIES */}
+        <Animated.View entering={enter(7)}>
+          <PosterShelf
+            title="Crowd Favorites · Series"
+            subtitle="Great series you might have missed."
+            size="lg"
+            status={hiddenGemsSeries.status}
+            items={hiddenGemsSeries.items}
+            errorMessage={hiddenGemsSeries.error?.message}
+            onOpen={openTitle}
+            onRetry={hiddenGemsSeries.retry}
+          />
+        </Animated.View>
+
+        {/* EDITOR'S PICKS — EXISTING CURATED CONTENT */}
+        <Animated.View entering={enter(8)}>
           <PosterShelf
             title={EDITORS_PICKS_LABEL}
             subtitle={EDITORS_PICKS_SUBTITLE}
@@ -153,14 +526,57 @@ export function HomeScreen() {
           />
         </Animated.View>
 
-        <Animated.View entering={enter(1)} style={{ paddingHorizontal: r.gutter }}>
-          <View style={{ padding: SPACING.xl, borderRadius: RADII.xl, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, gap: SPACING.md, overflow: 'hidden' }}>
-            <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 200, height: 200, borderRadius: 100, backgroundColor: theme.colors.accent, opacity: theme.isDark ? 0.22 : 0.12 }} />
-            <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '800' }} accessibilityRole="header">
+        {/* SEARCH CTA */}
+        <Animated.View
+          entering={enter(9)}
+          style={{
+            paddingHorizontal: r.gutter,
+          }}
+        >
+          <View
+            style={{
+              padding: SPACING.xl,
+              borderRadius: RADII.xl,
+              backgroundColor: theme.colors.surface,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+              gap: SPACING.md,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                right: -50,
+                top: -60,
+                width: 200,
+                height: 200,
+                borderRadius: 100,
+                backgroundColor: theme.colors.accent,
+                opacity: theme.isDark ? 0.22 : 0.12,
+              }}
+            />
+
+            <AppText
+              style={{
+                fontSize: 26,
+                lineHeight: 32,
+                fontWeight: '800',
+              }}
+              accessibilityRole="header"
+            >
               Looking for something else?
             </AppText>
-            <AppText muted>Search the whole catalogue of movies and series.</AppText>
-            <AppButton label="Search the catalogue" onPress={goSearch} />
+
+            <AppText muted>
+              Search the whole catalogue of movies and series.
+            </AppText>
+
+            <AppButton
+              label="Search the catalogue"
+              onPress={goSearch}
+            />
           </View>
         </Animated.View>
       </ScrollView>

@@ -20,7 +20,7 @@ import { ArrowGlyph, Orb, SearchGlyph, Sparkle } from '@/components/browse/Glyph
 import { Gradient } from '@/components/browse/Gradient';
 import { MoodChip } from '@/components/browse/Moodchip';
 import { PressableScale } from '@/components/browse/Pressablescale';
-import { ResultsPlaceholder } from '@/components/browse/Resultsplaceholder';
+import { MoviePoster } from '@/components/MoviePoster';
 import { SegmentedControl } from '@/components/browse/Segmentedcontrol';
 import { SparkleField } from '@/components/browse/Sparklefield';
 import {
@@ -38,6 +38,9 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/styles/ThemeProvider';
 import { withAlpha } from '@/utils/color';
+import { getGenres, getTitlesByGenre, detailsRouteParams } from '@/services/movieService';
+import type { GenreSummary, GenreTitlesResponse } from '@/services/movieService';
+import type { TitleSummary } from '@/type/movie';
 
 type MediaFilter = 'all' | 'movie' | 'series';
 
@@ -49,17 +52,40 @@ const FILTERS: readonly { key: MediaFilter; label: string }[] = [
 
 const GAP = SPACING.md;
 const MAX_CONTENT_WIDTH = 1080;
-const COLUMN_STAGGER = 30;
-/** Card heights as a multiple of card width. The varied rhythm is what makes the grid feel editorial. */
-const HEIGHT_FACTORS = [1.3, 1.08, 1.14, 1.36, 1.22, 1.04, 1.32, 1.12];
-const GLOW_HEIGHT = 520;
+const PAGE_SIZE = 20;
+/** Every genre card shares one shape: height as a multiple of width. Uniform tiles read as calm and premium. */
+const CARD_RATIO = 1.22;
+const POSTER_RATIO = 1.5;
+const GLOW_HEIGHT = 560;
+const FALLBACK_ACCENTS = ['#8B5CF6', '#EC4899', '#06B6D4', '#F59E0B', '#22C55E', '#F97316'];
 
 /* -------------------------------------------------------------------------- */
 /* Local building blocks                                                      */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Split a list into rows of `size`. Grids are built from explicit rows instead of flexWrap,
+ * because an exact-fit row can wrap early from sub-pixel rounding and leave a lonely column.
+ */
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const rows: T[][] = [];
+  const n = Math.max(1, size);
+  for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
+  return rows;
+}
+
 /** Fade + rise on mount. Remounting via `key` replays it, which gives view transitions. */
-function Enter({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+function Enter({
+  children,
+  style,
+  delay = 0,
+  distance = 16,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  delay?: number;
+  distance?: number;
+}) {
   const reduced = useReducedMotion();
   const progress = useRef(new Animated.Value(0)).current;
 
@@ -70,20 +96,24 @@ function Enter({ children, style }: { children: ReactNode; style?: StyleProp<Vie
     }
     const anim = Animated.timing(progress, {
       toValue: 1,
-      duration: 380,
+      duration: 420,
+      delay,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
     anim.start();
     return () => anim.stop();
-  }, [progress, reduced]);
+  }, [progress, reduced, delay]);
 
   return (
     <Animated.View
       style={[
         {
           opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) },
+            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+          ],
         },
         style,
       ]}
@@ -93,22 +123,78 @@ function Enter({ children, style }: { children: ReactNode; style?: StyleProp<Vie
   );
 }
 
+/** Soft pulsing placeholder used while titles load. */
+function Skeleton({ width, height, radius = 14 }: { width: number; height: number; radius?: number }) {
+  const { theme } = useTheme();
+  const reduced = useReducedMotion();
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduced]);
+
+  return (
+    <Animated.View
+      style={{
+        width,
+        height,
+        borderRadius: radius,
+        backgroundColor: withAlpha(theme.colors.text, 0.08),
+        borderWidth: 1,
+        borderColor: withAlpha(theme.colors.text, 0.06),
+        opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
+      }}
+    />
+  );
+}
+
 function SectionHeader({ eyebrowText, title, trailing }: { eyebrowText: string; title: string; trailing?: string }) {
   const { theme } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACING.md }}>
-      <View style={{ flexShrink: 1, gap: 4 }}>
-        <AppText color={theme.colors.accent} style={eyebrow(10.5)}>
-          {eyebrowText}
-        </AppText>
+      <View style={{ flexShrink: 1, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              width: 18,
+              height: 3,
+              borderRadius: 2,
+              backgroundColor: theme.colors.accent,
+            }}
+          />
+          <AppText color={theme.colors.accent} style={eyebrow(10.5)}>
+            {eyebrowText}
+          </AppText>
+        </View>
         <AppText accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.2} style={display(30)}>
           {title}
         </AppText>
       </View>
       {trailing ? (
-        <AppText color={theme.colors.textMuted} style={[display(30, { italic: true, weight: '400' }), tabular]}>
-          {trailing}
-        </AppText>
+        <View
+          style={{
+            minWidth: 44,
+            paddingHorizontal: 14,
+            paddingVertical: 6,
+            borderRadius: 999,
+            alignItems: 'center',
+            backgroundColor: withAlpha(theme.colors.accent, 0.12),
+            borderWidth: 1,
+            borderColor: withAlpha(theme.colors.accent, 0.35),
+          }}
+        >
+          <AppText color={theme.colors.accent} style={[{ fontSize: 15, fontWeight: '800' }, tabular]}>
+            {trailing}
+          </AppText>
+        </View>
       ) : null}
     </View>
   );
@@ -133,11 +219,13 @@ function GlassButton({
   onPress,
   label,
   size = 48,
+  tint,
   children,
 }: {
   onPress: () => void;
   label: string;
   size?: number;
+  tint?: string;
   children: ReactNode;
 }) {
   const { theme } = useTheme();
@@ -151,9 +239,14 @@ function GlassButton({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: withAlpha(theme.colors.text, 0.07),
+        backgroundColor: withAlpha(tint ?? theme.colors.text, tint ? 0.16 : 0.07),
         borderWidth: 1,
-        borderColor: withAlpha(theme.colors.text, 0.16),
+        borderColor: withAlpha(tint ?? theme.colors.text, tint ? 0.5 : 0.16),
+        shadowColor: tint ?? '#000',
+        shadowOpacity: tint ? 0.45 : 0.2,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 6,
       }}
       contentStyle={{ alignItems: 'center', justifyContent: 'center' }}
     >
@@ -163,7 +256,7 @@ function GlassButton({
 }
 
 /** A sparkle that turns slowly. The "surprise me" affordance. */
-function SpinSparkle({ color }: { color: string }) {
+function SpinSparkle({ color, size = 22 }: { color: string; size?: number }) {
   const reduced = useReducedMotion();
   const spin = useRef(new Animated.Value(0)).current;
 
@@ -180,7 +273,7 @@ function SpinSparkle({ color }: { color: string }) {
     <Animated.View
       style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}
     >
-      <Sparkle size={22} color={color} />
+      <Sparkle size={size} color={color} />
     </Animated.View>
   );
 }
@@ -216,6 +309,87 @@ function GenrePill({ genre, onPress }: { genre: Genre; onPress: (g: Genre) => vo
   );
 }
 
+/** Friendly inline message with an optional action, used for empty and error states. */
+function StateCard({
+  title,
+  body,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  body: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        padding: SPACING.lg,
+        borderRadius: 24,
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: withAlpha(theme.colors.text, 0.05),
+        borderWidth: 1,
+        borderColor: withAlpha(theme.colors.text, 0.12),
+      }}
+    >
+      <Sparkle size={20} color={theme.colors.accent} />
+      <AppText color={theme.colors.text} style={{ fontWeight: '800', fontSize: 16, textAlign: 'center' }}>
+        {title}
+      </AppText>
+      <AppText color={theme.colors.textMuted} style={{ fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
+        {body}
+      </AppText>
+      {actionLabel && onAction ? (
+        <PressableScale
+          onPress={onAction}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          style={{
+            marginTop: 6,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: withAlpha(theme.colors.accent, 0.5),
+            backgroundColor: withAlpha(theme.colors.accent, 0.14),
+          }}
+          contentStyle={{ minHeight: 44, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <AppText color={theme.colors.text} style={{ fontWeight: '700' }}>
+            {actionLabel}
+          </AppText>
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+}
+
+function greetingFor(hour: number): string {
+  if (hour < 5) return 'Up late?';
+  if (hour < 12) return 'Good morning.';
+  if (hour < 17) return 'Good afternoon.';
+  if (hour < 22) return 'Good evening.';
+  return 'Night owl mode.';
+}
+
+function toVisualGenre(item: GenreSummary, index: number): Genre {
+  const existing = GENRE_BY_SLUG[item.slug];
+  if (existing) return { ...existing, name: item.name };
+
+  return {
+    slug: item.slug,
+    name: item.name,
+    description: `Explore the best of ${item.name.toLowerCase()}.`,
+    accent: FALLBACK_ACCENTS[index % FALLBACK_ACCENTS.length],
+    art: 'rings',
+    variant: (index % 3) as 0 | 1 | 2,
+  };
+}
+
+function titleKey(item: TitleSummary): string {
+  return `${item.type ?? 'title'}:${item.ids.imdb ?? (item.ids.tmdb !== null ? String(item.ids.tmdb) : item.title)}`;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Screen                                                                     */
 /* -------------------------------------------------------------------------- */
@@ -232,9 +406,29 @@ export function BrowseScreen() {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [filter, setFilter] = useState<MediaFilter>('all');
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const [genres, setGenres] = useState<Genre[]>([...GENRES]);
+  const [genresLoading, setGenresLoading] = useState(true);
+  const [genresError, setGenresError] = useState<string | null>(null);
+  const [titles, setTitles] = useState<TitleSummary[]>([]);
+  const [titlesLoading, setTitlesLoading] = useState(false);
+  const [titlesError, setTitlesError] = useState<string | null>(null);
+  const [genrePage, setGenrePage] = useState(1);
+  const [genreResponse, setGenreResponse] = useState<GenreTitlesResponse | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const selectedGenre = selectedSlug ? GENRE_BY_SLUG[selectedSlug] ?? null : null;
-  const featured = useMemo(() => getFeatured(), []);
+  const greeting = useMemo(() => greetingFor(new Date().getHours()), []);
+
+  const genresBySlug = useMemo(
+    () => Object.fromEntries(genres.map((genre) => [genre.slug, genre])) as Record<string, Genre>,
+    [genres],
+  );
+  const selectedGenre = selectedSlug ? genresBySlug[selectedSlug] ?? null : null;
+  const selectedPal = selectedGenre ? paletteOf(selectedGenre.accent) : null;
+  const featured = useMemo(() => {
+    const curated = getFeatured().map((genre) => genresBySlug[genre.slug]).filter(Boolean);
+    const combined = [...curated, ...genres.filter((genre) => !curated.some((item) => item.slug === genre.slug))];
+    return combined.slice(0, 5);
+  }, [genres, genresBySlug]);
 
   /* ---- layout maths: measured from the real container, not the window ---- */
   const containerWidth = measuredWidth ?? Math.min(r.width, MAX_CONTENT_WIDTH);
@@ -253,11 +447,81 @@ export function BrowseScreen() {
 
   const heroH = Math.round(Math.min(Math.max(available * 0.92, 320), 480));
 
-  const masonry = useMemo(() => {
-    const cols: { genre: Genre; index: number }[][] = Array.from({ length: columns }, () => []);
-    GENRES.forEach((genre, index) => cols[index % columns].push({ genre, index }));
-    return cols;
-  }, [columns]);
+  const genreRows = useMemo(
+    () => chunk(genres.map((genre, index) => ({ genre, index })), columns),
+    [genres, columns],
+  );
+  const posterRows = useMemo(() => chunk(titles, posterColumns), [titles, posterColumns]);
+  const skeletonCount = posterColumns * 2;
+  const skeletonRows = useMemo(
+    () => chunk(Array.from({ length: skeletonCount }, (_, i) => i), posterColumns),
+    [skeletonCount, posterColumns],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setGenresLoading(true);
+    setGenresError(null);
+
+    getGenres('all', controller.signal)
+      .then((catalogue) => {
+        const unique = new Map<string, GenreSummary>();
+        [...catalogue.movies, ...catalogue.shows].forEach((genre) => {
+          if (!unique.has(genre.slug)) unique.set(genre.slug, genre);
+        });
+        const liveGenres = Array.from(unique.values()).map(toVisualGenre);
+        if (liveGenres.length) setGenres(liveGenres);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setGenresError(error instanceof Error ? error.message : 'Could not load genres.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setGenresLoading(false);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedGenre) {
+      setTitles([]);
+      setGenreResponse(null);
+      setTitlesError(null);
+      setTitlesLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setTitlesLoading(true);
+    setTitlesError(null);
+
+    getTitlesByGenre(
+      { slug: selectedGenre.slug, type: filter, page: genrePage, limit: PAGE_SIZE },
+      controller.signal,
+    )
+      .then((response) => {
+        setGenreResponse(response);
+        const pageResults = [
+          ...(filter === 'series' ? [] : response.movies?.results ?? []),
+          ...(filter === 'movie' ? [] : response.shows?.results ?? []),
+        ];
+        setTitles((current) => {
+          if (genrePage === 1) return pageResults;
+          const seen = new Set(current.map(titleKey));
+          return [...current, ...pageResults.filter((item) => !seen.has(titleKey(item)))];
+        });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setTitlesError(error instanceof Error ? error.message : 'Could not load titles.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTitlesLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [selectedGenre?.slug, filter, genrePage, reloadKey]);
 
   const onContainerLayout = useCallback((e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -273,19 +537,26 @@ export function BrowseScreen() {
   const openGenre = useCallback((genre: Genre) => {
     setSelectedSlug(genre.slug);
     setFilter('all');
+    setGenrePage(1);
+    setTitles([]);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
   const goBack = useCallback(() => {
     setSelectedSlug(null);
     setFilter('all');
+    setGenrePage(1);
+    setTitles([]);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
   const surprise = useCallback(() => {
-    const pool = GENRES.filter((g) => g.slug !== selectedSlug);
+    const pool = genres.filter((g) => g.slug !== selectedSlug);
+    if (!pool.length) return;
     openGenre(pool[Math.floor(Math.random() * pool.length)]);
-  }, [openGenre, selectedSlug]);
+  }, [genres, openGenre, selectedSlug]);
+
+  const retryTitles = useCallback(() => setReloadKey((k) => k + 1), []);
 
   // Android hardware / gesture back closes the genre first instead of leaving the tab.
   useEffect(() => {
@@ -301,16 +572,21 @@ export function BrowseScreen() {
 
   const moods = useMemo(
     () =>
-      MOODS.map((mood) => ({ mood, genre: GENRE_BY_SLUG[mood.genreSlug] })).filter(
+      MOODS.map((mood) => ({ mood, genre: genresBySlug[mood.genreSlug] })).filter(
         (item): item is { mood: Mood; genre: Genre } => Boolean(item.genre),
       ),
-    [],
+    [genresBySlug],
   );
 
   const filterLabel = FILTERS.find((f) => f.key === filter)?.label ?? 'All';
 
   const glowShift = scrollY.interpolate({ inputRange: [0, 420], outputRange: [0, -150], extrapolate: 'clamp' });
+  const glowFade = scrollY.interpolate({ inputRange: [0, 380], outputRange: [1, 0.35], extrapolate: 'clamp' });
   const heroShift = scrollY.interpolate({ inputRange: [-200, 0, 360], outputRange: [-50, 0, 80], extrapolate: 'clamp' });
+  const headerShift = scrollY.interpolate({ inputRange: [0, 220], outputRange: [0, -14], extrapolate: 'clamp' });
+  const headerFade = scrollY.interpolate({ inputRange: [0, 200], outputRange: [1, 0.6], extrapolate: 'clamp' });
+
+  const showSkeleton = titlesLoading && titles.length === 0 && !titlesError;
 
   return (
     <Screen>
@@ -318,10 +594,18 @@ export function BrowseScreen() {
         {/* Ambient light: the screen takes on the colour of whatever genre is centred. */}
         <Animated.View
           pointerEvents="none"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: GLOW_HEIGHT, transform: [{ translateY: glowShift }] }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: GLOW_HEIGHT,
+            opacity: glowFade,
+            transform: [{ translateY: glowShift }],
+          }}
         >
-          {selectedGenre ? (
-            <Gradient colors={[withAlpha(paletteOf(selectedGenre.accent).glow, 0.5), withAlpha(paletteOf(selectedGenre.accent).glow, 0)]} />
+          {selectedGenre && selectedPal ? (
+            <Gradient colors={[withAlpha(selectedPal.glow, 0.55), withAlpha(selectedPal.glow, 0)]} />
           ) : (
             featured.map((genre, i) => {
               const inputRange = [(i - 1) * featSnap, i * featSnap, (i + 1) * featSnap];
@@ -333,12 +617,12 @@ export function BrowseScreen() {
                     { opacity: scrollX.interpolate({ inputRange, outputRange: [0, 1, 0], extrapolate: 'clamp' }) },
                   ]}
                 >
-                  <Gradient colors={[withAlpha(paletteOf(genre.accent).glow, 0.5), withAlpha(paletteOf(genre.accent).glow, 0)]} />
+                  <Gradient colors={[withAlpha(paletteOf(genre.accent).glow, 0.55), withAlpha(paletteOf(genre.accent).glow, 0)]} />
                 </Animated.View>
               );
             })
           )}
-          <SparkleField count={8} seed={selectedGenre ? 5 : 3} color={theme.colors.accent} minSize={5} maxSize={12} />
+          <SparkleField count={10} seed={selectedGenre ? 5 : 3} color={theme.colors.accent} minSize={5} maxSize={13} />
         </Animated.View>
 
         <Animated.ScrollView
@@ -351,11 +635,32 @@ export function BrowseScreen() {
         >
           <View onLayout={onContainerLayout} style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH }}>
             {/* ------------------------------ HEADER ------------------------------ */}
-            <View style={{ paddingHorizontal: r.gutter, paddingTop: SPACING.xl, gap: SPACING.lg }}>
+            <Animated.View
+              style={{
+                paddingHorizontal: r.gutter,
+                paddingTop: SPACING.xl,
+                gap: SPACING.lg,
+                opacity: headerFade,
+                transform: [{ translateY: headerShift }],
+              }}
+            >
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACING.md }}>
                 <View style={{ flexShrink: 1, gap: 6 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Sparkle size={12} color={theme.colors.accent} />
+                  <View
+                    style={{
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      paddingVertical: 5,
+                      paddingHorizontal: 12,
+                      borderRadius: 999,
+                      backgroundColor: withAlpha(theme.colors.accent, 0.12),
+                      borderWidth: 1,
+                      borderColor: withAlpha(theme.colors.accent, 0.32),
+                    }}
+                  >
+                    <Sparkle size={11} color={theme.colors.accent} />
                     <AppText color={theme.colors.accent} style={eyebrow(11)}>
                       Cinelogue
                     </AppText>
@@ -364,17 +669,20 @@ export function BrowseScreen() {
                     accessibilityRole="header"
                     numberOfLines={1}
                     maxFontSizeMultiplier={1.15}
-                    style={display(fitDisplay('Discover', available - 72, 50, 32))}
+                    style={display(fitDisplay('Discover', available - 72, 52, 32))}
                   >
                     Discover
                   </AppText>
-                  <AppText color={theme.colors.textMuted} numberOfLines={2} style={{ fontSize: 14, lineHeight: 20 }}>
+                  <AppText color={theme.colors.textMuted} numberOfLines={2} style={{ fontSize: 15, lineHeight: 21 }}>
+                    <AppText color={theme.colors.text} style={{ fontWeight: '700', fontSize: 15 }}>
+                      {greeting}
+                    </AppText>{' '}
                     Find the film that fits tonight.
                   </AppText>
                 </View>
 
-                <GlassButton onPress={surprise} label="Surprise me with a random genre" size={52}>
-                  <SpinSparkle color={theme.colors.accent} />
+                <GlassButton onPress={surprise} label="Surprise me with a random genre" size={56} tint={theme.colors.accent}>
+                  <SpinSparkle color={theme.colors.accent} size={24} />
                 </GlassButton>
               </View>
 
@@ -383,28 +691,72 @@ export function BrowseScreen() {
                 accessibilityRole="search"
                 accessibilityLabel="Search movies and series"
                 style={({ pressed }) => ({
-                  minHeight: 56,
-                  paddingHorizontal: 18,
-                  borderRadius: 28,
+                  minHeight: 60,
+                  paddingLeft: 10,
+                  paddingRight: 12,
+                  borderRadius: 30,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 14,
-                  backgroundColor: withAlpha(theme.colors.text, pressed ? 0.1 : 0.06),
+                  backgroundColor: withAlpha(theme.colors.text, pressed ? 0.11 : 0.06),
                   borderWidth: 1,
                   borderColor: pressed ? theme.colors.accent : withAlpha(theme.colors.text, 0.14),
+                  shadowColor: theme.colors.accent,
+                  shadowOpacity: pressed ? 0.4 : 0.16,
+                  shadowRadius: 18,
+                  shadowOffset: { width: 0, height: 8 },
+                  elevation: 4,
+                  transform: [{ scale: pressed ? 0.985 : 1 }],
                 })}
               >
-                <SearchGlyph size={20} color={theme.colors.accent} thickness={2} />
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: withAlpha(theme.colors.accent, 0.16),
+                  }}
+                >
+                  <SearchGlyph size={18} color={theme.colors.accent} thickness={2} />
+                </View>
                 <AppText color={theme.colors.textMuted} numberOfLines={1} style={{ flex: 1, fontSize: 15 }}>
                   Titles, people, moods
                 </AppText>
-                <ArrowGlyph size={16} color={theme.colors.textMuted} thickness={1.8} />
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: withAlpha(theme.colors.text, 0.08),
+                  }}
+                >
+                  <ArrowGlyph size={14} color={theme.colors.text} thickness={1.8} />
+                </View>
               </Pressable>
-            </View>
+            </Animated.View>
 
             {/* ------------------------------ BODY -------------------------------- */}
             {!selectedGenre ? (
               <Enter key="landing" style={{ paddingTop: SPACING.lg, gap: SPACING.xl + 8 }}>
+                {genresLoading ? (
+                  <View style={{ paddingHorizontal: r.gutter }}>
+                    <AppText color={theme.colors.textMuted} style={{ fontSize: 13 }}>
+                      Refreshing genres...
+                    </AppText>
+                  </View>
+                ) : null}
+                {genresError ? (
+                  <View style={{ paddingHorizontal: r.gutter }}>
+                    <AppText color={theme.colors.textMuted} style={{ fontSize: 13 }}>
+                      Showing saved genre artwork. Live genre catalogue couldn't load: {genresError}
+                    </AppText>
+                  </View>
+                ) : null}
+
                 {/* Featured coverflow (full bleed) */}
                 <FeaturedCarousel
                   genres={featured}
@@ -428,20 +780,18 @@ export function BrowseScreen() {
                   </View>
 
                   <View style={{ gap: SPACING.md + 2 }}>
-                    <SectionHeader eyebrowText="The full shelf" title="Every genre" trailing={String(GENRES.length)} />
-                    <View style={{ flexDirection: 'row', gap: GAP, alignItems: 'flex-start' }}>
-                      {masonry.map((column, ci) => (
-                        <View
-                          key={ci}
-                          style={{ width: cardWidth, gap: GAP, paddingTop: (ci % 2) * COLUMN_STAGGER }}
-                        >
-                          {column.map(({ genre, index }) => (
+                    <SectionHeader eyebrowText="The full shelf" title="Every genre" trailing={String(genres.length)} />
+                    {/* Explicit rows: every card is the same size and columns always line up. */}
+                    <View style={{ gap: GAP }}>
+                      {genreRows.map((row, ri) => (
+                        <View key={ri} style={{ flexDirection: 'row', gap: GAP }}>
+                          {row.map(({ genre, index }) => (
                             <GenreCard
                               key={genre.slug}
                               genre={genre}
                               index={index}
                               width={cardWidth}
-                              height={Math.round(cardWidth * HEIGHT_FACTORS[index % HEIGHT_FACTORS.length])}
+                              height={Math.round(cardWidth * CARD_RATIO)}
                               onPress={openGenre}
                             />
                           ))}
@@ -455,13 +805,19 @@ export function BrowseScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Surprise me with a random genre"
                     style={{
-                      borderRadius: 30,
-                      backgroundColor: withAlpha(theme.colors.accent, 0.14),
+                      borderRadius: 32,
+                      overflow: 'hidden',
+                      backgroundColor: withAlpha(theme.colors.accent, 0.1),
                       borderWidth: 1,
-                      borderColor: withAlpha(theme.colors.accent, 0.5),
+                      borderColor: withAlpha(theme.colors.accent, 0.55),
+                      shadowColor: theme.colors.accent,
+                      shadowOpacity: 0.4,
+                      shadowRadius: 22,
+                      shadowOffset: { width: 0, height: 10 },
+                      elevation: 8,
                     }}
                     contentStyle={{
-                      minHeight: 60,
+                      minHeight: 68,
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -469,8 +825,11 @@ export function BrowseScreen() {
                       paddingHorizontal: 24,
                     }}
                   >
+                    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                      <Gradient colors={[withAlpha(theme.colors.accent, 0.32), withAlpha(theme.colors.accent, 0.04)]} />
+                    </View>
                     <SpinSparkle color={theme.colors.accent} />
-                    <AppText color={theme.colors.text} style={{ fontWeight: '800', fontSize: 15 }}>
+                    <AppText color={theme.colors.text} style={{ fontWeight: '800', fontSize: 16 }}>
                       Can't decide? Surprise me
                     </AppText>
                   </PressableScale>
@@ -485,35 +844,127 @@ export function BrowseScreen() {
                   <GlassButton onPress={goBack} label="Back to all genres" size={46}>
                     <ArrowGlyph size={18} rotate={180} color={theme.colors.text} thickness={2} />
                   </GlassButton>
-                  <AppText color={theme.colors.textMuted} style={eyebrow(11)}>
-                    All genres
-                  </AppText>
+                  <View style={{ gap: 2 }}>
+                    <AppText color={theme.colors.textMuted} style={eyebrow(10.5)}>
+                      All genres
+                    </AppText>
+                    <AppText color={theme.colors.text} style={{ fontWeight: '700', fontSize: 14 }}>
+                      {selectedGenre.name}
+                    </AppText>
+                  </View>
                 </View>
 
                 <GenreHero genre={selectedGenre} width={available} height={heroH} tall={r.isTablet} shiftY={heroShift} />
 
                 <View style={{ gap: SPACING.md + 2 }}>
-                  <SectionHeader eyebrowText="Now showing" title={`Explore ${selectedGenre.name}`} />
+                  <SectionHeader
+                    eyebrowText="Now showing"
+                    title={`Explore ${selectedGenre.name}`}
+                    trailing={titles.length > 0 ? String(titles.length) : undefined}
+                  />
                   <SegmentedControl
                     options={FILTERS}
                     value={filter}
-                    onChange={setFilter}
+                    onChange={(next) => { setFilter(next); setGenrePage(1); setTitles([]); }}
                     accessibilityLabel="Show movies, series or both"
                   />
                 </View>
 
-                <ResultsPlaceholder
-                  columns={posterColumns}
-                  cardWidth={posterWidth}
-                  gap={GAP}
-                  title={`${filterLabel} in ${selectedGenre.name}`}
-                  message="Titles will appear here as soon as the catalogue connects."
-                />
+                <View style={{ gap: SPACING.md }}>
+                  {titlesError ? (
+                    <StateCard
+                      title="Couldn't load titles"
+                      body={titlesError}
+                      actionLabel="Try again"
+                      onAction={retryTitles}
+                    />
+                  ) : null}
+
+                  {showSkeleton ? (
+                    <View style={{ gap: GAP }}>
+                      {skeletonRows.map((row, ri) => (
+                        <View key={ri} style={{ flexDirection: 'row', gap: GAP }}>
+                          {row.map((i) => (
+                            <Skeleton key={i} width={posterWidth} height={Math.round(posterWidth * POSTER_RATIO)} />
+                          ))}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+
+                  {!titlesLoading && !titlesError && titles.length === 0 ? (
+                    <StateCard
+                      title={`No ${filterLabel.toLowerCase()} here yet`}
+                      body="Try another filter, or pick a different genre below."
+                    />
+                  ) : null}
+
+                  {titles.length > 0 ? (
+                    <View style={{ gap: GAP }}>
+                      {posterRows.map((row, ri) => (
+                        <View key={ri} style={{ flexDirection: 'row', gap: GAP }}>
+                          {row.map((item, ci) => {
+                            const i = ri * posterColumns + ci;
+                            const route = detailsRouteParams(item, item.type === 'show' ? 'series' : undefined);
+                            return (
+                              <Enter key={titleKey(item)} delay={Math.min((i % PAGE_SIZE) * 28, 360)} distance={14}>
+                                <MoviePoster
+                                  uri={item.poster}
+                                  title={item.title}
+                                  year={item.year}
+                                  width={posterWidth}
+                                  onPress={() => {
+                                    if (!route) return;
+                                    router.push({
+                                      pathname: '/title/[id]',
+                                      params: { id: route.id, ...(route.type ? { type: route.type } : {}) },
+                                    });
+                                  }}
+                                />
+                              </Enter>
+                            );
+                          })}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+
+                  {(() => {
+                    const moviePages = filter === 'series' ? 0 : genreResponse?.movies?.pagination.pages ?? 0;
+                    const showPages = filter === 'movie' ? 0 : genreResponse?.shows?.pagination.pages ?? 0;
+                    const maxPages = Math.max(moviePages, showPages);
+                    return genrePage < maxPages && titles.length > 0 ? (
+                      <PressableScale
+                        onPress={() => setGenrePage((page) => page + 1)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Load more titles"
+                        style={{
+                          alignSelf: 'center',
+                          marginTop: SPACING.sm,
+                          borderRadius: 26,
+                          borderWidth: 1,
+                          borderColor: withAlpha(theme.colors.accent, 0.5),
+                          backgroundColor: withAlpha(theme.colors.accent, 0.12),
+                        }}
+                        contentStyle={{
+                          minHeight: 52,
+                          paddingHorizontal: 28,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <AppText color={theme.colors.text} style={{ fontWeight: '700' }}>
+                          {titlesLoading ? 'Loading...' : 'Load more'}
+                        </AppText>
+                      </PressableScale>
+                    ) : null;
+                  })()}
+                </View>
 
                 <View style={{ gap: SPACING.md + 2 }}>
                   <SectionHeader eyebrowText="Keep going" title="More genres" />
                   <Rail gutter={r.gutter}>
-                    {GENRES.filter((g) => g.slug !== selectedGenre.slug).map((genre) => (
+                    {genres.filter((g) => g.slug !== selectedGenre.slug).map((genre) => (
                       <GenrePill key={genre.slug} genre={genre} onPress={openGenre} />
                     ))}
                   </Rail>

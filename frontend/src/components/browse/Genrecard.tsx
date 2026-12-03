@@ -25,6 +25,17 @@ function Rim({ radius = CARD_RADIUS }: { radius?: number }) {
   );
 }
 
+/** Soft top-edge highlight, like light catching the top of a glass card. */
+function Sheen({ radius = CARD_RADIUS }: { radius?: number }) {
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
+      <View style={{ height: '38%' }}>
+        <Gradient colors={[withAlpha(WHITE, 0.14), withAlpha(WHITE, 0)]} />
+      </View>
+    </View>
+  );
+}
+
 function GlassChip({ children }: { children: ReactNode }) {
   return (
     <View
@@ -78,7 +89,8 @@ export const GenreCard = memo(function GenreCard({ genre, width, height, index, 
     return () => anim.stop();
   }, [enter, index, reduced]);
 
-  const nameSize = fitDisplay(genre.name, width - 32, 27);
+  // One title size for every card in the grid, so the tiles feel like a set.
+  const nameSize = Math.round(Math.min(27, Math.max(20, width * 0.15)));
 
   return (
     <Animated.View
@@ -88,71 +100,88 @@ export const GenreCard = memo(function GenreCard({ genre, width, height, index, 
         transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }],
       }}
     >
-      <TiltPressable
-        onPress={() => onPress(genre)}
-        accessibilityRole="button"
-        accessibilityLabel={`${genre.name}. ${genre.description}`}
-        accessibilityHint="Opens this genre"
-        style={{ minHeight: height, borderRadius: CARD_RADIUS, overflow: 'hidden', backgroundColor: pal.deep }}
-        contentStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 16 }}
+      {/* coloured glow lives on a non-clipping wrapper so it isn't cut off */}
+      <View
+        style={{
+          width,
+          height,
+          borderRadius: CARD_RADIUS,
+          backgroundColor: pal.deep,
+          shadowColor: pal.glow,
+          shadowOpacity: 0.38,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 10 },
+          elevation: 10,
+        }}
       >
-        <GenreArt genre={genre} width={width} height={height} />
-        <Gradient
-          colors={[withAlpha(pal.deep, 0), withAlpha(pal.deep, 0.55), withAlpha(pal.deep, 0.96)]}
-          locations={[0.3, 0.68, 1]}
-        />
-        <Rim />
-
-        <View
-          style={{
-            position: 'absolute',
-            top: 14,
-            left: 16,
-            right: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
+        <TiltPressable
+          onPress={() => onPress(genre)}
+          accessibilityRole="button"
+          accessibilityLabel={`${genre.name}. ${genre.description}`}
+          accessibilityHint="Opens this genre"
+          // Fixed height (not minHeight): long names can never stretch a card out of shape.
+          style={{ width, height, borderRadius: CARD_RADIUS, overflow: 'hidden', backgroundColor: pal.deep }}
+          contentStyle={{ flexGrow: 1, justifyContent: 'flex-end', padding: 16 }}
         >
-          <AppText color={withAlpha(pal.light, 0.9)} style={[eyebrow(10.5), tabular]}>
-            {pad2(index + 1)}
-          </AppText>
+          <GenreArt genre={genre} width={width} height={height} />
+          <Gradient
+            colors={[withAlpha(pal.deep, 0), withAlpha(pal.deep, 0.55), withAlpha(pal.deep, 0.96)]}
+            locations={[0.3, 0.68, 1]}
+          />
+          <Sheen />
+          <Rim />
+
           <View
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
+              position: 'absolute',
+              top: 14,
+              left: 16,
+              right: 14,
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: withAlpha(WHITE, 0.14),
-              borderWidth: 1,
-              borderColor: withAlpha(WHITE, 0.22),
+              justifyContent: 'space-between',
             }}
           >
-            <ArrowGlyph size={14} rotate={-45} thickness={1.8} />
+            <AppText color={withAlpha(pal.light, 0.9)} style={[eyebrow(10.5), tabular]}>
+              {pad2(index + 1)}
+            </AppText>
+            <View
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: withAlpha(WHITE, 0.14),
+                borderWidth: 1,
+                borderColor: withAlpha(WHITE, 0.22),
+              }}
+            >
+              <ArrowGlyph size={14} rotate={-45} thickness={1.8} />
+            </View>
           </View>
-        </View>
 
-        <View style={{ gap: 5 }}>
-          <View style={{ width: 22, height: 2, borderRadius: 1, backgroundColor: withAlpha(pal.light, 0.8) }} />
-          <AppText
-            color={WHITE}
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.2}
-            style={display(nameSize)}
-          >
-            {genre.name}
-          </AppText>
-          <AppText
-            color={withAlpha(WHITE, 0.72)}
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.2}
-            style={{ fontSize: 12, lineHeight: 16 }}
-          >
-            {genre.description}
-          </AppText>
-        </View>
-      </TiltPressable>
+          <View style={{ gap: 5 }}>
+            <View style={{ width: 22, height: 2, borderRadius: 1, backgroundColor: withAlpha(pal.light, 0.8) }} />
+            <AppText
+              color={WHITE}
+              numberOfLines={2}
+              maxFontSizeMultiplier={1.2}
+              style={display(nameSize)}
+            >
+              {genre.name}
+            </AppText>
+            <AppText
+              color={withAlpha(WHITE, 0.72)}
+              numberOfLines={2}
+              maxFontSizeMultiplier={1.2}
+              style={{ fontSize: 12, lineHeight: 16 }}
+            >
+              {genre.description}
+            </AppText>
+          </View>
+        </TiltPressable>
+      </View>
     </Animated.View>
   );
 });
@@ -232,6 +261,7 @@ export const FeaturedCard = memo(function FeaturedCard({
             colors={[withAlpha(pal.deep, 0), withAlpha(pal.deep, 0.6), withAlpha(pal.deep, 0.97)]}
             locations={[0.28, 0.66, 1]}
           />
+          <Sheen radius={CARD_RADIUS + 4} />
           <Rim radius={CARD_RADIUS + 4} />
 
           <View
@@ -337,6 +367,7 @@ export function GenreHero({ genre, width, height, tall, shiftY }: HeroProps) {
         colors={[withAlpha(pal.deep, 0), withAlpha(pal.deep, 0.62), withAlpha(pal.deep, 0.97)]}
         locations={[0.25, 0.64, 1]}
       />
+      <Sheen radius={CARD_RADIUS + 6} />
       <Rim radius={CARD_RADIUS + 6} />
 
       <View style={{ gap: 10 }}>

@@ -1,3 +1,4 @@
+
 import type { AppTheme } from '@/type/theme';
 
 const defineTheme = <T extends AppTheme>(theme: T) => theme;
@@ -5,27 +6,28 @@ const defineTheme = <T extends AppTheme>(theme: T) => theme;
 const THEME_DEFINITIONS = [
   defineTheme({
     id: 'dark-knight',
-    label: 'The Dark Knight',
+    label: 'Cinema Noir',
     isDark: true,
     colors: {
-      background: '#141414',
-      surface: '#202020',
-      surfaceElevated: '#292929',
-      border: '#383838',
-      text: '#F2F2F2',
-      textMuted: '#9A9A9A',
-      accent: '#8B7BFF',
-      accentText: '#FFFFFF',
-      accentSoft: 'rgba(139,123,255,0.16)',
-      accentGradient: ['#9A8CFF', '#6C55E8'],
-      rating: '#FFC857',
-      success: '#3DD9A0',
-      danger: '#FF5C7A',
-      overlay: 'rgba(0,0,0,0.72)',
-      tabBar: '#181818',
-      heroGradient: ['#302B45', '#141414'],
+      background: '#0D0D0F',
+      surface: '#171719',
+      surfaceElevated: '#222225',
+      border: '#333337',
+      text: '#F5F3EF',
+      textMuted: '#A09D98',
+      accent: '#C6A76B',
+      accentText: '#17130B',
+      accentSoft: 'rgba(198,167,107,0.15)',
+      accentGradient: ['#E0C080', '#A98645'],
+      rating: '#E5B65C',
+      success: '#43C98A',
+      danger: '#E65C67',
+      overlay: 'rgba(5,5,7,0.82)',
+      tabBar: '#111113',
+      heroGradient: ['#332A1C', '#0D0D0F'],
     },
   }),
+
   defineTheme({
     id: 'blackout',
     label: 'Blackout',
@@ -49,29 +51,31 @@ const THEME_DEFINITIONS = [
       heroGradient: ['#0B2A33', '#000000'],
     },
   }),
+
   defineTheme({
     id: 'grand-budapest',
-    label: 'Grand Budapest',
+    label: 'Grand Cinema',
     isDark: false,
     colors: {
-      background: '#F7F5F0',
-      surface: '#FFFFFF',
+      background: '#F5F0E8',
+      surface: '#FFFCF8',
       surfaceElevated: '#FFFFFF',
-      border: '#E5E0D8',
-      text: '#202020',
-      textMuted: '#77736E',
-      accent: '#7664D8',
+      border: '#E5DCD1',
+      text: '#29232B',
+      textMuted: '#786D73',
+      accent: '#9B455A',
       accentText: '#FFFFFF',
-      accentSoft: 'rgba(118,100,216,0.10)',
-      accentGradient: ['#9585EA', '#7664D8'],
-      rating: '#E8A400',
-      success: '#14A870',
-      danger: '#E5384F',
-      overlay: 'rgba(20,18,26,0.45)',
-      tabBar: '#FFFFFF',
-      heroGradient: ['#E9E2FF', '#F7F5F0'],
+      accentSoft: 'rgba(155,69,90,0.10)',
+      accentGradient: ['#C77D91', '#9B455A'],
+      rating: '#D49B35',
+      success: '#27865E',
+      danger: '#D94A60',
+      overlay: 'rgba(41,35,43,0.45)',
+      tabBar: '#FFFCF8',
+      heroGradient: ['#EAD5D9', '#F5F0E8'],
     },
   }),
+
   defineTheme({
     id: 'smackdown',
     label: 'SmackDown',
@@ -95,6 +99,7 @@ const THEME_DEFINITIONS = [
       heroGradient: ['#E3F2FD', '#F7F9FC'],
     },
   }),
+
   defineTheme({
     id: 'raw',
     label: 'RAW',
@@ -118,6 +123,30 @@ const THEME_DEFINITIONS = [
       heroGradient: ['#FCE8E8', '#F8F8F8'],
     },
   }),
+
+  defineTheme({
+    id: 'neon-noir',
+    label: 'Neon Noir',
+    isDark: true,
+    colors: {
+      background: '#080B12',
+      surface: '#111722',
+      surfaceElevated: '#1B2636',
+      border: '#29384E',
+      text: '#F2F6FC',
+      textMuted: '#97A8BD',
+      accent: '#579BFF',
+      accentText: '#071323',
+      accentSoft: 'rgba(87,155,255,0.15)',
+      accentGradient: ['#80BDFF', '#397FE0'],
+      rating: '#FFC857',
+      success: '#39D6A0',
+      danger: '#FF5C70',
+      overlay: 'rgba(3,6,12,0.84)',
+      tabBar: '#0B1019',
+      heroGradient: ['#172E55', '#080B12'],
+    },
+  }),
 ] as const;
 
 export type ThemeId = (typeof THEME_DEFINITIONS)[number]['id'];
@@ -129,6 +158,24 @@ export const THEMES = Object.fromEntries(
 
 export const THEME_LIST: AppTheme<ThemeId>[] = [...THEME_DEFINITIONS];
 
-export const THEME_ORDER: ThemeId[] = THEME_DEFINITIONS.map((theme) => theme.id);
+export const THEME_ORDER: ThemeId[] = THEME_DEFINITIONS.map(
+  (theme) => theme.id,
+);
+
+export const THEME_GROUPS: {
+  title: string;
+  ids: ThemeId[];
+}[] = [
+  {
+    title: 'CineLogue Themes',
+    ids: ['dark-knight', 'blackout', 'neon-noir'],
+  },
+  {
+    title: 'Light Themes',
+    ids: ['grand-budapest', 'smackdown', 'raw'],
+  },
+];
 
 export const DEFAULT_THEME: ThemeId = 'dark-knight';
+export const DEFAULT_DARK_THEME: ThemeId = DEFAULT_THEME;
+export const DEFAULT_LIGHT_THEME: ThemeId = 'grand-budapest';
