@@ -235,6 +235,7 @@ export function HomeScreen() {
 
   // Live discovery data from our own backend (Trakt provider)
   const trendingMovies = useHomeDiscovery('trending', 'movie', 20);
+  const trendingIndianMovies = useHomeDiscovery('trending', 'movie', 20, 'in');
   const trendingShows = useHomeDiscovery('trending', 'series', 20);
   const popularMovies = useHomeDiscovery('popular', 'movie', 20);
   const popularShows = useHomeDiscovery('popular', 'series', 20);
@@ -275,8 +276,8 @@ export function HomeScreen() {
 
   // Hero candidates come from live trending data
   const trendingForHero = useMemo(
-    () => [...trendingMovies.items, ...trendingShows.items],
-    [trendingMovies.items, trendingShows.items],
+    () => trendingIndianMovies.items,
+    [trendingIndianMovies.items],
   );
   const hero = useHomeHero(trendingForHero, HERO_COUNT);
 
@@ -464,7 +465,7 @@ export function HomeScreen() {
               height={heroHeight}
               gutter={r.gutter}
               wide={r.isTablet}
-              label="Trending Now"
+              label="Trending Now · Indian Movies"
               headerOffset={SPACING.md}
               onOpen={openTitle}
               onSearch={goSearch}
@@ -483,7 +484,7 @@ export function HomeScreen() {
                 kind="error"
                 title="Couldn't load featured titles"
                 message={hero.error?.message}
-                onRetry={hero.retry}
+                onRetry={trendingIndianMovies.retry}
               />
             </View>
           ) : (
