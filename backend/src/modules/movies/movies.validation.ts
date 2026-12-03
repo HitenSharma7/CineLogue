@@ -29,7 +29,7 @@ const genreSlugSchema = z
 
 const numericTitleIdSchema = z
   .string()
-  .regex(/^\\d+$/, "TMDb ID must contain only digits")
+  .regex(/^\d+$/, "TMDb ID must contain only digits")
   .refine(
     (value) =>
       Number.isSafeInteger(Number(value)) && Number(value) > 0,
@@ -38,7 +38,7 @@ const numericTitleIdSchema = z
 
 const imdbTitleIdSchema = z
   .string()
-  .regex(/^tt\\d{7,10}$/, "ID must be a valid IMDb ID");
+  .regex(/^tt\d{7,10}$/, "ID must be a valid IMDb ID");
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2).max(100),
