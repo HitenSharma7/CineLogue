@@ -225,15 +225,23 @@ function Field(props: {
   const lift = useSharedValue(props.value ? 1 : 0);
   const focus = useSharedValue(0);
   const hasError = !!props.error;
-
+  const surfaceColor = withAlpha(c.surface, 1);
+  const accentTint = withAlpha(accent, 0.06);
   useEffect(() => {
     lift.value = withTiming(focused || props.value.length > 0 ? 1 : 0, { duration: 170 });
     focus.value = withTiming(focused ? 1 : 0, { duration: 170 });
   }, [focused, props.value, lift, focus]);
 
   const box = useAnimatedStyle(() => ({
-    borderColor: hasError ? danger : interpolateColor(focus.value, [0, 1], [border, accent]),
-    backgroundColor: interpolateColor(focus.value, [0, 1], [withAlpha(c.surface, 1), withAlpha(accent, 0.06)]),
+    borderColor: hasError
+      ? danger
+      : interpolateColor(focus.value, [0, 1], [border, accent]),
+
+    backgroundColor: interpolateColor(
+      focus.value,
+      [0, 1],
+      [surfaceColor, accentTint]
+    ),
   }));
 
   const label = useAnimatedStyle(() => ({
