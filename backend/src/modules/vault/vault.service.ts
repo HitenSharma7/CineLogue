@@ -78,6 +78,7 @@ function unwrap<T>(result: { found: boolean; response?: { data: T } }): T | null
 
 async function enrichTitle(title: VaultTitle, retryResolution = false): Promise<VaultTitleResult> {
   const traktId = await resolveTraktId(title, retryResolution);
+  if (traktId) title.traktId = traktId;
   if (!traktId) {
     return { traktId: null, title: title.title, year: title.year, type: title.type, position: title.position, featured: Boolean(title.featured), status: "unavailable", data: null };
   }
