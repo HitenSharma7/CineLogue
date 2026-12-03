@@ -12,12 +12,30 @@ import { useTheme } from "@/styles/ThemeProvider";
 type Filter = "all" | VaultMediaType;
 function record(value: unknown): Record<string, unknown> { return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}; }
 function stringValue(value: unknown): string | null { return typeof value === "string" && value.trim() ? value.trim() : null; }
+function extractImageUrl(value: unknown, depth = 0): string | null {
+  if (depth > 4 || value == null) return null;
+  if (typeof value === "string") return stringValue(value);
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const url = extractImageUrl(item, depth + 1);
+      if (url) return url;
+    }
+    return null;
+  }
+  if (typeof value === "object") {
+    const image = record(value);
+    for (const key of ["full", "medium", "thumb", "url"]) {
+      const url = extractImageUrl(image[key], depth + 1);
+      if (url) return url;
+    }
+  }
+  return null;
+}
 function posterUrl(data: Record<string, unknown>): string | null {
-  const poster = record(data.images).poster;
-  if (typeof poster === "string") return poster;
-  if (Array.isArray(poster)) return stringValue(poster[0]);
-  if (poster && typeof poster === "object") { const image = record(poster); return stringValue(image.full) ?? stringValue(image.medium) ?? stringValue(image.url); }
-  return stringValue(data.poster);
+  const images = record(data.images);
+  return extractImageUrl(images.poster)
+    ?? extractImageUrl(images.posters)
+    ?? extractImageUrl(data.poster);
 }
 function toTitleSummary(item: VaultTitleResult): TitleSummary | null {
   if (!item.data) return null;
