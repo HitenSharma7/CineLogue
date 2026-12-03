@@ -37,8 +37,19 @@ function findCollection(slug: string): VaultCollection {
   return collection;
 }
 
+function normalizeTitle(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\\s+/g, " ");
+}
+
 function cacheKey(title: Pick<VaultTitle, "title" | "year" | "type">): string {
-  return `${title.type}:${title.title.toLocaleLowerCase()}:${title.year}`;
+  return `${title.type}:${normalizeTitle(title.title)}:${title.year}`;
 }
 
 async function resolveTraktId(title: VaultTitle, force = false): Promise<number | null> {
@@ -55,15 +66,40 @@ async function resolveTraktId(title: VaultTitle, force = false): Promise<number 
         year: title.year,
         limit: 20,
       });
-      const exact = result.items.find(({ item }) => {
-        const candidate = item as { title?: string; year?: number | null; ids?: { trakt?: number } };
-        return candidate.title?.trim().toLocaleLowerCase() === title.title.trim().toLocaleLowerCase()
-          && candidate.year === title.year
-          && Number.isSafeInteger(candidate.ids?.trakt)
-          && Number(candidate.ids?.trakt) > 0;
+
+      const candidates = result.items
+        .filter(({ item }) => {
+          const candidate = item as { title?: string; ids?: { trakt?: number } };
+          return typeof candidate.title === "string"
+            && normalizeTitle(candidate.title) === normalizeTitle(title.title)
+            && Number.isSafeInteger(candidate.ids?.trakt)
+            && Number(candidate.ids?.trakt) > 0;
+        });
+
+      // Prefer an exact title + year match. If Trakt omits the year on
+      // exactly one title match, that unique result is still safe to use.
+      const exactYear = candidates.find(({ item }) =>
+        (item as { year?: number | null }).year === title.year
+      );
+      if (exactYear) {
+        return Number((exactYear.item as { ids: { trakt: number } }).ids.trakt);
+      }
+
+      const yearMissing = candidates.filter(({ item }) =>
+        (item as { year?: number | null }).year == null
+      );
+      if (yearMissing.length === 1) {
+        return Number((yearMissing[0].item as { ids: { trakt: number } }).ids.trakt);
+      }
+
+      return null;
+    } catch (error) {
+      console.warn("[vault] Trakt title resolution failed", {
+        title: title.title,
+        year: title.year,
+        type: title.type,
+        error: error instanceof Error ? error.message : "Unknown error",
       });
-      return exact ? Number((exact.item as { ids: { trakt: number } }).ids.trakt) : null;
-    } catch {
       return null;
     }
   })();
