@@ -8,6 +8,7 @@ import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
 import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
+import imagesRoutes from "./modules/images/images.routes";
 
 const app = express();
 
@@ -123,6 +124,7 @@ const API_VERSION = "/api/v1";
 
 app.use(`${API_VERSION}/movies`, moviesRoutes);
 app.use(`${API_VERSION}/vault`, vaultRoutes);
+app.use(`${API_VERSION}/images`, imagesRoutes);
 
 /* =========================================================
    Error handling
