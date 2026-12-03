@@ -1,7 +1,9 @@
 export type VaultMediaType = "movie" | "series";
 
 export interface VaultTitle {
-  traktId: number;
+  traktId?: number | null;
+  title: string;
+  year: number;
   type: VaultMediaType;
   position: number;
   featured?: boolean;
@@ -19,7 +21,9 @@ export interface VaultCollection {
 }
 
 export interface VaultTitleResult {
-  traktId: number;
+  traktId: number | null;
+  title: string;
+  year: number;
   type: VaultMediaType;
   position: number;
   featured: boolean;
