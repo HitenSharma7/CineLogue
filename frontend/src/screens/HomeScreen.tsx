@@ -1,22 +1,28 @@
-
 import React, { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  ZoomIn,
+} from 'react-native-reanimated';
+
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import {
   ART_OF_CRIME_LABEL,
   ART_OF_CRIME_SUBTITLE,
   ART_OF_CRIME_MOVIES,
   ART_OF_CRIME_SERIES,
 } from '@/data/artOfCrime';
-import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
-import { VaultHomeBanner } from '@/components/home/VaultHomeBanner';
 import {
   SPY_FILES,
   SPY_FILES_LABEL,
   SPY_FILES_SUBTITLE,
 } from '@/data/spyFiles';
+
+import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
+import { VaultHomeBanner } from '@/components/home/VaultHomeBanner';
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -45,32 +51,19 @@ import { useResponsive } from '@/hooks/useResponsive';
 
 import { useTheme } from '@/styles/ThemeProvider';
 
-const AVATAR_SIZE = 44;
-
-
-const HEADER_ROW_HEIGHT = Math.max(
-  AVATAR_SIZE,
-  MIN_TOUCH_TARGET,
-);
+const AVATAR_SIZE = 46;
+const HEADER_ROW_HEIGHT = Math.max(AVATAR_SIZE, MIN_TOUCH_TARGET);
 
 function greeting(): string {
   const h = new Date().getHours();
-
-  return h < 5
-    ? 'Late night'
-    : h < 12
-      ? 'Good morning'
-      : h < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+  if (h < 5) return 'Late night';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 /** Placeholder avatar until authentication/profile data is connected. */
-function AvatarPlaceholder({
-  size = AVATAR_SIZE,
-}: {
-  size?: number;
-}) {
+function AvatarPlaceholder({ size = AVATAR_SIZE }: { size?: number }) {
   const { theme } = useTheme();
 
   return (
@@ -78,176 +71,392 @@ function AvatarPlaceholder({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: theme.colors.surfaceElevated,
+        width: size + 6,
+        height: size + 6,
+        borderRadius: (size + 6) / 2,
         borderWidth: 2,
         borderColor: theme.colors.accent,
-        overflow: 'hidden',
         alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: theme.colors.accent,
+        shadowOpacity: 0.55,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 0 },
+        elevation: 8,
       }}
     >
       <View
         style={{
-          marginTop: size * 0.18,
-          width: size * 0.34,
-          height: size * 0.34,
-          borderRadius: size * 0.17,
-          backgroundColor: theme.colors.textMuted,
+          width: size - 4,
+          height: size - 4,
+          borderRadius: (size - 4) / 2,
+          backgroundColor: theme.colors.surfaceElevated,
+          overflow: 'hidden',
+          alignItems: 'center',
         }}
-      />
+      >
+        <View
+          style={{
+            marginTop: size * 0.16,
+            width: size * 0.32,
+            height: size * 0.32,
+            borderRadius: size * 0.16,
+            backgroundColor: theme.colors.textMuted,
+          }}
+        />
+        <View
+          style={{
+            marginTop: size * 0.06,
+            width: size * 0.7,
+            height: size * 0.5,
+            borderRadius: size * 0.35,
+            backgroundColor: theme.colors.textMuted,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
 
+/** Small frosted circular button used in the header. */
+function GlassButton({
+  label,
+  onPress,
+  expanded,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  expanded?: boolean;
+  children: React.ReactNode;
+}) {
+  const { theme } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        width: MIN_TOUCH_TARGET,
+        height: MIN_TOUCH_TARGET,
+        borderRadius: RADII.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.overlay,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        transform: [{ scale: pressed ? 0.92 : 1 }],
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** One row inside the dropdown menu. */
+function MenuItem({
+  icon,
+  title,
+  caption,
+  onPress,
+}: {
+  icon: string;
+  title: string;
+  caption: string;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACING.md,
+        paddingHorizontal: SPACING.md,
+        paddingVertical: SPACING.md,
+        borderRadius: RADII.md,
+        backgroundColor: pressed ? theme.colors.surface : 'transparent',
+      })}
+    >
       <View
         style={{
-          marginTop: size * 0.06,
-          width: size * 0.72,
-          height: size * 0.5,
-          borderRadius: size * 0.36,
-          backgroundColor: theme.colors.textMuted,
+          width: 38,
+          height: 38,
+          borderRadius: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.surface,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
         }}
-      />
-    </View>
+      >
+        <AppText style={{ fontSize: 18 }}>{icon}</AppText>
+      </View>
+
+      <View style={{ flex: 1 }}>
+        <AppText style={{ color: theme.colors.text, fontWeight: '700' }}>
+          {title}
+        </AppText>
+        <AppText muted variant="caption" numberOfLines={1}>
+          {caption}
+        </AppText>
+      </View>
+    </Pressable>
   );
 }
 
 export function HomeScreen() {
   const router = useRouter();
-  const spyFiles = useEditorsPicks(SPY_FILES);
-
-const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
-const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
   const { theme } = useTheme();
-  const [menuVisible, setMenuVisible] = useState(false);
   const r = useResponsive();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotionPref();
-
   const openTitle = useOpenTitle();
 
-  // Hidden Gems
+  const [menuVisible, setMenuVisible] = useState(false);
+
+  // Curated sections
+  const picks = useEditorsPicks(EDITORS_PICKS);
+  const spyFiles = useEditorsPicks(SPY_FILES);
+  const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
+  const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
+
+  // Hidden gems
   const hiddenGemsMovies = useHiddenGems('movie');
   const hiddenGemsSeries = useHiddenGems('series');
 
-  // Existing curated section.
-  const picks = useEditorsPicks(EDITORS_PICKS);
+  // Live discovery data from our own backend (Trakt provider)
+  const trendingMovies = useHomeDiscovery('trending', 'movie', 20);
+  const trendingShows = useHomeDiscovery('trending', 'series', 20);
+  const popularMovies = useHomeDiscovery('popular', 'movie', 20);
+  const popularShows = useHomeDiscovery('popular', 'series', 20);
+  const anticipatedMovies = useHomeDiscovery('anticipated', 'movie', 20);
 
-  // Live discovery data from our own backend (Trakt provider).
-  const trendingMovies = useHomeDiscovery(
-    'trending',
-    'movie',
-    20,
-  );
-
-  const trendingShows = useHomeDiscovery(
-    'trending',
-    'series',
-    20,
-  );
-
-  const popularMovies = useHomeDiscovery(
-    'popular',
-    'movie',
-    20,
-  );
-
-  const popularShows = useHomeDiscovery(
-    'popular',
-    'series',
-    20,
-  );
-
-  const anticipatedMovies = useHomeDiscovery(
-    'anticipated',
-    'movie',
-    20,
-  );
-
-  // Hindi Hits from our backend.
+  // Hindi Hits from our backend
   const hindiMovies = useHindiHits();
 
   const goSearch = useCallback(
     () => router.push('/(tabs)/search'),
     [router],
   );
-
   const goProfile = useCallback(
     () => router.push('/(tabs)/profile'),
     [router],
   );
-
+  const goVault = useCallback(
+    () => router.push('/vault' as never),
+    [router],
+  );
   const goAbout = useCallback(() => {
     setMenuVisible(false);
     router.push('/about');
   }, [router]);
-
   const goSettings = useCallback(() => {
     setMenuVisible(false);
     router.push('/settings');
   }, [router]);
 
+  // Staggered entrance, capped so shelves far down never wait long.
   const enter = (index: number) =>
     reduce
       ? undefined
-      : FadeInDown.duration(380).delay(index * 90);
+      : FadeInDown.duration(420)
+          .delay(Math.min(index, 5) * 80)
+          .springify()
+          .damping(18);
 
-  // Hero candidates come from live trending data, not the curated picks.
+  // Hero candidates come from live trending data
   const trendingForHero = useMemo(
-    () => [
-      ...trendingMovies.items,
-      ...trendingShows.items,
-    ],
+    () => [...trendingMovies.items, ...trendingShows.items],
     [trendingMovies.items, trendingShows.items],
   );
-
-  const hero = useHomeHero(
-    trendingForHero,
-    HERO_COUNT,
-  );
-
-  const trendingDiscoveryReady =
-    trendingMovies.status === 'ready' &&
-    trendingShows.status === 'ready';
-
-  const trendingDiscoveryLoading =
-    trendingMovies.status === 'loading' ||
-    trendingShows.status === 'loading';
-
-  const trendingDiscoveryError =
-    trendingMovies.status === 'error' &&
-    trendingShows.status === 'error';
+  const hero = useHomeHero(trendingForHero, HERO_COUNT);
 
   const heroHeight = r.isTablet
     ? 560
-    : Math.min(
-        680,
-        Math.max(520, Math.round(r.height * 0.68)),
-      );
+    : Math.min(680, Math.max(520, Math.round(r.height * 0.68)));
 
-  const headerTop = insets.top + SPACING.md;
-  const headerOffset = headerTop + HEADER_ROW_HEIGHT;
+  const shelves = [
+    {
+      key: 'trending-movies',
+      title: 'Trending Movies',
+      subtitle: "Movies everyone's watching right now.",
+      state: trendingMovies,
+    },
+    {
+      key: 'trending-series',
+      title: 'Trending Series',
+      subtitle: 'Popular shows making waves.',
+      state: trendingShows,
+    },
+    {
+      key: 'popular-movies',
+      title: 'Popular Movies',
+      subtitle: 'The most popular movies right now.',
+      state: popularMovies,
+    },
+    {
+      key: 'popular-series',
+      title: 'Popular Series',
+      subtitle: 'Popular television worth exploring.',
+      state: popularShows,
+    },
+    {
+      key: 'anticipated',
+      title: 'Most Anticipated',
+      subtitle: 'Movies people are looking forward to.',
+      state: anticipatedMovies,
+    },
+    {
+      key: 'spy-files',
+      title: SPY_FILES_LABEL,
+      subtitle: SPY_FILES_SUBTITLE,
+      state: spyFiles,
+    },
+  ];
+
+  const lowerShelves = [
+    {
+      key: 'crime-movies',
+      title: `${ART_OF_CRIME_LABEL} · Movies`,
+      subtitle: ART_OF_CRIME_SUBTITLE,
+      state: artOfCrimeMovies,
+    },
+    {
+      key: 'crime-series',
+      title: `${ART_OF_CRIME_LABEL} · Series`,
+      subtitle: ART_OF_CRIME_SUBTITLE,
+      state: artOfCrimeSeries,
+    },
+    {
+      key: 'gems-movies',
+      title: 'Crowd Favorites · Movies',
+      subtitle: 'Great movies you might have missed.',
+      state: hiddenGemsMovies,
+    },
+    {
+      key: 'gems-series',
+      title: 'Crowd Favorites · Series',
+      subtitle: 'Great series you might have missed.',
+      state: hiddenGemsSeries,
+    },
+    {
+      key: 'editors-picks',
+      title: EDITORS_PICKS_LABEL,
+      subtitle: EDITORS_PICKS_SUBTITLE,
+      state: picks,
+    },
+  ];
+
+  const renderShelf = (s: (typeof shelves)[number], index: number) => (
+    <Animated.View key={s.key} entering={enter(index)}>
+      <PosterShelf
+        title={s.title}
+        subtitle={s.subtitle}
+        size="lg"
+        status={s.state.status}
+        items={s.state.items}
+        errorMessage={s.state.error?.message}
+        onOpen={openTitle}
+        onRetry={s.state.retry}
+      />
+    </Animated.View>
+  );
+
+  const menuTop = insets.top + SPACING.md + HEADER_ROW_HEIGHT + SPACING.sm;
 
   return (
     <Screen edges={[]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: SPACING.xxl,
-          gap: SPACING.xxl,
+          paddingBottom: SPACING.xxl * 1.5,
+          gap: SPACING.xl,
         }}
       >
-        {/* THE VAULT — premium editorial destination, above the existing hero */}
-        <View style={{ width: r.contentWidth, alignSelf: 'center', paddingHorizontal: r.gutter }}>
-          <VaultHomeBanner />
-        </View>
-
-        {/* HERO + FLOATING HEADER */}
-        <View
+        {/* TOP BAR — greeting / profile / search / menu */}
+        <Animated.View
+          entering={reduce ? undefined : FadeIn.duration(500)}
           style={{
             width: r.contentWidth,
             alignSelf: 'center',
+            paddingTop: insets.top + SPACING.md,
+            paddingHorizontal: r.gutter,
+            height: insets.top + SPACING.md + HEADER_ROW_HEIGHT,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SPACING.md,
           }}
         >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open profile"
+            onPress={goProfile}
+            hitSlop={6}
+            style={({ pressed }) => ({
+              transform: [{ scale: pressed ? 0.94 : 1 }],
+            })}
+          >
+            <AvatarPlaceholder />
+          </Pressable>
+
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <AppText variant="caption" muted numberOfLines={1}>
+              {greeting()}
+            </AppText>
+            <AppText
+              variant="heading"
+              numberOfLines={1}
+              style={{ fontWeight: '800', letterSpacing: 0.2 }}
+            >
+              Cinephile
+            </AppText>
+          </View>
+
+          <GlassButton label="Search" onPress={goSearch}>
+            <AppText style={{ fontSize: 22, fontWeight: "600" }}>⌕</AppText>
+          </GlassButton>
+
+          <GlassButton
+            label="Open menu"
+            expanded={menuVisible}
+            onPress={() => setMenuVisible(true)}
+          >
+            <AppText
+              style={{
+                color: theme.colors.text,
+                fontSize: 25,
+                lineHeight: 27,
+                fontWeight: '700',
+              }}
+            >
+              ⋯
+            </AppText>
+          </GlassButton>
+        </Animated.View>
+
+        {/* THE VAULT — sits right above the hero */}
+        <Animated.View
+          entering={enter(0)}
+          style={{
+            width: r.contentWidth,
+            alignSelf: 'center',
+            paddingHorizontal: r.gutter,
+          }}
+        >
+          <VaultHomeBanner onPress={goVault} />
+        </Animated.View>
+
+        {/* HERO */}
+        <View style={{ width: r.contentWidth, alignSelf: 'center' }}>
           {hero.status === 'ready' && hero.items.length > 0 ? (
             <HeroCarousel
               items={hero.items}
@@ -256,7 +465,7 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
               gutter={r.gutter}
               wide={r.isTablet}
               label="Trending Now"
-              headerOffset={headerOffset}
+              headerOffset={SPACING.md}
               onOpen={openTitle}
               onSearch={goSearch}
             />
@@ -297,17 +506,12 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
                 </>
               ) : (
                 <>
-                  <AppText
-                    variant="display"
-                    accessibilityRole="header"
-                  >
+                  <AppText variant="display" accessibilityRole="header">
                     {BRAND.tagline}
                   </AppText>
-
                   <AppText muted>
                     Discover movies and series worth watching.
                   </AppText>
-
                   <AppButton
                     label="Search movies and series"
                     onPress={goSearch}
@@ -316,165 +520,13 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
               )}
             </View>
           )}
-
-          {/* Floating greeting / profile / settings header */}
-          <View
-            pointerEvents="box-none"
-            style={{
-              position: 'absolute',
-              top: headerTop,
-              left: r.gutter,
-              right: r.gutter,
-              height: HEADER_ROW_HEIGHT,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: SPACING.md,
-              zIndex: 10,
-            }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open profile"
-              onPress={goProfile}
-              hitSlop={6}
-            >
-              <AvatarPlaceholder />
-            </Pressable>
-
-            <View
-              style={{
-                flex: 1,
-                justifyContent: 'center',
-              }}
-            >
-              <AppText
-                variant="caption"
-                muted
-                numberOfLines={1}
-              >
-                {greeting()},
-              </AppText>
-
-              <AppText
-                variant="heading"
-                numberOfLines={1}
-              >
-                Cinephile
-              </AppText>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open menu"
-              accessibilityState={{ expanded: menuVisible }}
-              onPress={() => setMenuVisible(true)}
-              hitSlop={6}
-              style={{
-                width: MIN_TOUCH_TARGET,
-                height: MIN_TOUCH_TARGET,
-                borderRadius: RADII.pill,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.colors.overlay,
-                borderWidth: 1,
-                borderColor: theme.colors.border,
-              }}
-            >
-              <AppText
-                style={{
-                  color: theme.colors.text,
-                  fontSize: 25,
-                  lineHeight: 27,
-                  fontWeight: '700',
-                }}
-              >
-                ⋯
-              </AppText>
-            </Pressable>
-          </View>
         </View>
 
-        {/* TRENDING MOVIES */}
-        <Animated.View entering={enter(0)}>
-          <PosterShelf
-            title="Trending Movies"
-            subtitle="Movies everyone's watching right now."
-            size="lg"
-            status={trendingMovies.status}
-            items={trendingMovies.items}
-            errorMessage={trendingMovies.error?.message}
-            onOpen={openTitle}
-            onRetry={trendingMovies.retry}
-          />
-        </Animated.View>
+        {/* SHELVES */}
+        {shelves.map(renderShelf)}
 
-        {/* TRENDING SERIES */}
-        <Animated.View entering={enter(1)}>
-          <PosterShelf
-            title="Trending Series"
-            subtitle="Popular shows making waves."
-            size="lg"
-            status={trendingShows.status}
-            items={trendingShows.items}
-            errorMessage={trendingShows.error?.message}
-            onOpen={openTitle}
-            onRetry={trendingShows.retry}
-          />
-        </Animated.View>
-
-        {/* POPULAR MOVIES */}
-        <Animated.View entering={enter(2)}>
-          <PosterShelf
-            title="Popular Movies"
-            subtitle="The most popular movies right now."
-            size="lg"
-            status={popularMovies.status}
-            items={popularMovies.items}
-            errorMessage={popularMovies.error?.message}
-            onOpen={openTitle}
-            onRetry={popularMovies.retry}
-          />
-        </Animated.View>
-
-        {/* POPULAR SERIES */}
-        <Animated.View entering={enter(3)}>
-          <PosterShelf
-            title="Popular Series"
-            subtitle="Popular television worth exploring."
-            size="lg"
-            status={popularShows.status}
-            items={popularShows.items}
-            errorMessage={popularShows.error?.message}
-            onOpen={openTitle}
-            onRetry={popularShows.retry}
-          />
-        </Animated.View>
-
-        {/* ANTICIPATED MOVIES */}
-        <Animated.View entering={enter(4)}>
-          <PosterShelf
-            title="Most Anticipated"
-            subtitle="Movies people are looking forward to."
-            size="lg"
-            status={anticipatedMovies.status}
-            items={anticipatedMovies.items}
-            errorMessage={anticipatedMovies.error?.message}
-            onOpen={openTitle}
-            onRetry={anticipatedMovies.retry}
-          />
-        </Animated.View>
-         
-<PosterShelf
-  title={SPY_FILES_LABEL}
-  subtitle={SPY_FILES_SUBTITLE}
-  status={spyFiles.status}
-  items={spyFiles.items}
-  errorMessage={spyFiles.error?.message}
-  onRetry={spyFiles.retry}
-  onOpen={openTitle}
-/>
         {/* HINDI HITS */}
-        <Animated.View entering={enter(5)}>
+        <Animated.View entering={enter(shelves.length)}>
           <HindiHitsShelf
             items={hindiMovies.items}
             status={hindiMovies.status}
@@ -483,82 +535,13 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
             onRetry={hindiMovies.retry}
           />
         </Animated.View>
-        {/* THE ART OF CRIME — MOVIES */}
-<Animated.View entering={enter(8)}>
-  <PosterShelf
-    title={`${ART_OF_CRIME_LABEL} · Movies`}
-    subtitle={ART_OF_CRIME_SUBTITLE}
-    size="lg"
-    status={artOfCrimeMovies.status}
-    items={artOfCrimeMovies.items}
-    errorMessage={artOfCrimeMovies.error?.message}
-    onRetry={artOfCrimeMovies.retry}
-    onOpen={openTitle}
-  />
-</Animated.View>
 
-{/* THE ART OF CRIME — SERIES */}
-<Animated.View entering={enter(9)}>
-  <PosterShelf
-    title={`${ART_OF_CRIME_LABEL} · Series`}
-    subtitle={ART_OF_CRIME_SUBTITLE}
-    size="lg"
-    status={artOfCrimeSeries.status}
-    items={artOfCrimeSeries.items}
-    errorMessage={artOfCrimeSeries.error?.message}
-    onRetry={artOfCrimeSeries.retry}
-    onOpen={openTitle}
-  />
-</Animated.View>
-
-        {/* HIDDEN GEMS - MOVIES */}
-        <Animated.View entering={enter(6)}>
-          <PosterShelf
-            title="Crowd Favorites · Movies"
-            subtitle="Great movies you might have missed."
-            size="lg"
-            status={hiddenGemsMovies.status}
-            items={hiddenGemsMovies.items}
-            errorMessage={hiddenGemsMovies.error?.message}
-            onOpen={openTitle}
-            onRetry={hiddenGemsMovies.retry}
-          />
-        </Animated.View>
-
-        {/* HIDDEN GEMS - SERIES */}
-        <Animated.View entering={enter(7)}>
-          <PosterShelf
-            title="Crowd Favorites · Series"
-            subtitle="Great series you might have missed."
-            size="lg"
-            status={hiddenGemsSeries.status}
-            items={hiddenGemsSeries.items}
-            errorMessage={hiddenGemsSeries.error?.message}
-            onOpen={openTitle}
-            onRetry={hiddenGemsSeries.retry}
-          />
-        </Animated.View>
-
-        {/* EDITOR'S PICKS — EXISTING CURATED CONTENT */}
-        <Animated.View entering={enter(8)}>
-          <PosterShelf
-            title={EDITORS_PICKS_LABEL}
-            subtitle={EDITORS_PICKS_SUBTITLE}
-            size="lg"
-            status={picks.status}
-            items={picks.items}
-            errorMessage={picks.error?.message}
-            onOpen={openTitle}
-            onRetry={picks.retry}
-          />
-        </Animated.View>
+        {lowerShelves.map((s, i) => renderShelf(s, shelves.length + 1 + i))}
 
         {/* SEARCH CTA */}
         <Animated.View
-          entering={enter(9)}
-          style={{
-            paddingHorizontal: r.gutter,
-          }}
+          entering={enter(0)}
+          style={{ paddingHorizontal: r.gutter }}
         >
           <View
             style={{
@@ -569,28 +552,65 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
               borderColor: theme.colors.border,
               gap: SPACING.md,
               overflow: 'hidden',
+              shadowColor: theme.colors.accent,
+              shadowOpacity: theme.isDark ? 0.25 : 0.12,
+              shadowRadius: 24,
+              shadowOffset: { width: 0, height: 10 },
+              elevation: 6,
             }}
           >
             <View
               pointerEvents="none"
               style={{
                 position: 'absolute',
-                right: -50,
-                top: -60,
-                width: 200,
-                height: 200,
-                borderRadius: 100,
+                right: -60,
+                top: -70,
+                width: 220,
+                height: 220,
+                borderRadius: 110,
                 backgroundColor: theme.colors.accent,
-                opacity: theme.isDark ? 0.22 : 0.12,
+                opacity: theme.isDark ? 0.24 : 0.13,
+              }}
+            />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: -40,
+                bottom: -80,
+                width: 160,
+                height: 160,
+                borderRadius: 80,
+                backgroundColor: theme.colors.accent,
+                opacity: theme.isDark ? 0.12 : 0.07,
               }}
             />
 
-            <AppText
+            <View
               style={{
-                fontSize: 26,
-                lineHeight: 32,
-                fontWeight: '800',
+                alignSelf: 'flex-start',
+                paddingHorizontal: SPACING.md,
+                paddingVertical: 4,
+                borderRadius: RADII.pill,
+                borderWidth: 1,
+                borderColor: theme.colors.accent,
+                backgroundColor: theme.colors.overlay,
               }}
+            >
+              <AppText
+                variant="caption"
+                style={{
+                  color: theme.colors.accent,
+                  fontWeight: '800',
+                  letterSpacing: 1.2,
+                }}
+              >
+                DISCOVER MORE
+              </AppText>
+            </View>
+
+            <AppText
+              style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}
               accessibilityRole="header"
             >
               Looking for something else?
@@ -600,14 +620,19 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
               Search the whole catalogue of movies and series.
             </AppText>
 
-            <AppButton
-              label="Search the catalogue"
-              onPress={goSearch}
-            />
+            <AppButton label="Search the catalogue" onPress={goSearch} />
           </View>
         </Animated.View>
+
+        {/* FOOTER */}
+        <View style={{ alignItems: 'center', opacity: 0.7 }}>
+          <AppText variant="caption" muted>
+            Made for movie lovers
+          </AppText>
+        </View>
       </ScrollView>
 
+      {/* MENU */}
       <Modal
         visible={menuVisible}
         transparent
@@ -619,67 +644,56 @@ const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
           accessibilityRole="button"
           accessibilityLabel="Close menu"
           onPress={() => setMenuVisible(false)}
-          style={{
-            flex: 1,
-            backgroundColor: theme.colors.overlay,
-          }}
+          style={{ flex: 1, backgroundColor: theme.colors.overlay }}
         >
-          <Pressable
-            onPress={() => undefined}
+          <Animated.View
+            entering={reduce ? undefined : ZoomIn.duration(180)}
             style={{
               position: 'absolute',
-              top: insets.top + SPACING.md + HEADER_ROW_HEIGHT + SPACING.sm,
+              top: menuTop,
               right: r.gutter,
-              width: 230,
-              padding: SPACING.sm,
-              borderRadius: RADII.lg,
-              backgroundColor: theme.colors.surfaceElevated,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
+              width: 270,
             }}
           >
             <Pressable
-              accessibilityRole="button"
-              onPress={goAbout}
+              onPress={() => undefined}
               style={{
-                paddingHorizontal: SPACING.md,
-                paddingVertical: SPACING.md,
-                borderRadius: RADII.md,
+                padding: SPACING.sm,
+                borderRadius: RADII.xl,
+                backgroundColor: theme.colors.surfaceElevated,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                shadowColor: '#000',
+                shadowOpacity: 0.35,
+                shadowRadius: 24,
+                shadowOffset: { width: 0, height: 12 },
+                elevation: 16,
               }}
             >
-              <AppText style={{ color: theme.colors.text, fontWeight: '700' }}>
-                About CineLogue
-              </AppText>
-              <AppText muted variant="caption">
-                The story behind the experience
-              </AppText>
-            </Pressable>
+              <MenuItem
+                icon="C"
+                title="About CineLogue"
+                caption="The story behind the experience"
+                onPress={goAbout}
+              />
 
-            <View
-              style={{
-                height: 1,
-                backgroundColor: theme.colors.border,
-                marginVertical: SPACING.xs,
-              }}
-            />
+              <View
+                style={{
+                  height: 1,
+                  backgroundColor: theme.colors.border,
+                  marginVertical: SPACING.xs,
+                  marginHorizontal: SPACING.md,
+                }}
+              />
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={goSettings}
-              style={{
-                paddingHorizontal: SPACING.md,
-                paddingVertical: SPACING.md,
-                borderRadius: RADII.md,
-              }}
-            >
-              <AppText style={{ color: theme.colors.text, fontWeight: '700' }}>
-                Settings
-              </AppText>
-              <AppText muted variant="caption">
-                Personalise your CineLogue experience
-              </AppText>
+              <MenuItem
+                icon="S"
+                title="Settings"
+                caption="Personalise your experience"
+                onPress={goSettings}
+              />
             </Pressable>
-          </Pressable>
+          </Animated.View>
         </Pressable>
       </Modal>
     </Screen>
