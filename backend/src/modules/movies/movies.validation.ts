@@ -64,6 +64,7 @@ export const discoveryQuerySchema = z.object({
   page: pageSchema,
   limit: limitSchema,
   genre: genreSlugSchema.optional(),
+  countries: z.string().trim().regex(/^[a-z]{2}$/i).optional(),
 });
 
 export const genreParamsSchema = z.object({
