@@ -33,12 +33,14 @@ export interface TraktMovieSearchItem {
   title: string;
   year?: number | null;
   ids: TraktIds;
+  images?: unknown;
 }
 
 export interface TraktShowSearchItem {
   title: string;
   year?: number | null;
   ids: TraktIds;
+  images?: unknown;
 }
 
 export interface TraktPersonSearchItem {
@@ -273,6 +275,7 @@ function validateMovie(
     title: value.title.trim(),
     ...(year !== undefined ? { year } : {}),
     ids,
+    ...(value.images !== undefined ? { images: value.images } : {}),
   };
 }
 
@@ -302,6 +305,7 @@ function validateShow(
     title: value.title.trim(),
     ...(year !== undefined ? { year } : {}),
     ids,
+    ...(value.images !== undefined ? { images: value.images } : {}),
   };
 }
 
@@ -429,6 +433,7 @@ async function searchOneType(
       page,
       limit,
       year,
+      extended: "images",
     },
   );
 
