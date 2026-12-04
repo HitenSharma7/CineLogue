@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, useWindowDimensions, View } from 'react-native';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polygon, Rect } from 'react-native-svg';
 
 const FLAKE_COUNT = 16;
@@ -20,6 +20,11 @@ export function ChristmasAtmosphere() {
             duration: 8500 + (index % 6) * 1250,
             useNativeDriver: true,
           }),
+          Animated.timing(progress, {
+            toValue: 0,
+            duration: 1,
+            useNativeDriver: true,
+          }),
         ]),
       ),
     );
@@ -28,7 +33,7 @@ export function ChristmasAtmosphere() {
   }, [flakes]);
 
   return (
-    <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, zIndex: 20 }}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { zIndex: 20 }]}>
       {flakes.map((progress, index) => {
         const size = 2 + (index % 3) * 1.15;
         const left = ((index * 67 + 19) % 100) / 100 * width;
@@ -69,7 +74,6 @@ export function ChristmasAtmosphere() {
           <Rect x="17" y="105" width="4" height="16" fill="#E7C77D" />
           <Rect x="58" y="109" width="25" height="12" rx="2" fill="#C69B51" />
           <Rect x="68" y="109" width="4" height="12" fill="#F2E5C7" />
-          <Path />
           <Line x1="19" y1="105" x2="19" y2="100" stroke="#E7C77D" strokeWidth="2" />
           <Line x1="70" y1="109" x2="70" y2="104" stroke="#F2E5C7" strokeWidth="2" />
         </Svg>
