@@ -206,6 +206,13 @@ function handleProviderStatus(
       path,
       requestId: response.headers.get("x-request-id"),
       cfRay: response.headers.get("cf-ray"),
+      server: response.headers.get("server"),
+      contentType: response.headers.get("content-type"),
+      retryAfter: response.headers.get("retry-after"),
+      rateLimit: response.headers.get("x-ratelimit"),
+      rateLimitLimit: response.headers.get("x-ratelimit-limit"),
+      rateLimitRemaining: response.headers.get("x-ratelimit-remaining"),
+      rateLimitReset: response.headers.get("x-ratelimit-reset"),
     });
 
     throw new AppError(
@@ -218,7 +225,7 @@ function handleProviderStatus(
   return undefined;
 }
 
-export async function traktGet<T>(
+async function fetchTrakt<T>(
   path: string,
   params: TraktQuery = {},
 ): Promise<TraktGetResult<T>> {
@@ -405,4 +412,72 @@ export async function traktGet<T>(
 
     throw BAD_PROVIDER_RESPONSE();
   }
+}
+
+
+/* Process-local successful-response cache and in-flight request de-duplication. */
+const responseCache = new Map<string, {
+  expiresAt: number;
+  value: TraktGetResult<unknown>;
+}>();
+const inFlightRequests = new Map<string, Promise<TraktGetResult<unknown>>>();
+const MAX_CACHE_ENTRIES = 500;
+
+function cacheTtlFor(path: string): number {
+  if (/\/(movies|shows)\/[^/]+\/people$/.test(path)) return 12 * 60 * 60 * 1000;
+  if (/\/(movies|shows)\/[^/]+$/.test(path)) return 6 * 60 * 60 * 1000;
+  if (/\/(movies|shows)\/(popular|trending|anticipated)$/.test(path)) return 10 * 60 * 1000;
+  if (/\/(search|genres)$/.test(path)) return 5 * 60 * 1000;
+  return 2 * 60 * 1000;
+}
+
+function makeCacheKey(path: string, params: TraktQuery): string {
+  const normalizedParams = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify([path, normalizedParams]);
+}
+
+function pruneCache(now: number): void {
+  for (const [key, entry] of responseCache) {
+    if (entry.expiresAt <= now) responseCache.delete(key);
+  }
+  while (responseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    responseCache.delete(oldestKey);
+  }
+}
+
+export async function traktGet<T>(
+  path: string,
+  params: TraktQuery = {},
+): Promise<TraktGetResult<T>> {
+  const now = Date.now();
+  const key = makeCacheKey(path, params);
+  const cached = responseCache.get(key);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.value as TraktGetResult<T>;
+  }
+  if (cached) responseCache.delete(key);
+
+  const pending = inFlightRequests.get(key);
+  if (pending) return pending as Promise<TraktGetResult<T>>;
+
+  const request = fetchTrakt<T>(path, params)
+    .then((result) => {
+      if (result.found) {
+        pruneCache(Date.now());
+        responseCache.set(key, {
+          expiresAt: Date.now() + cacheTtlFor(path),
+          value: result as TraktGetResult<unknown>,
+        });
+      }
+      return result;
+    })
+    .finally(() => inFlightRequests.delete(key));
+
+  inFlightRequests.set(key, request as Promise<TraktGetResult<unknown>>);
+  return request;
 }
