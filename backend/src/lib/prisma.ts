@@ -8,10 +8,9 @@ type PrismaGlobal = typeof globalThis & {
 /**
  * Lazily creates one Prisma 7 client for the process.
  *
- * Keeping initialization lazy lets non-database API routes and
- * the development server start before DATABASE_URL is configured.
- * The first database operation will fail with a clear configuration
- * error if the connection string is missing.
+ * The server can start before DATABASE_URL is configured.
+ * The first database-backed operation fails with a clear
+ * configuration error if the connection string is missing.
  */
 export function getPrismaClient(): PrismaClient {
   const globalForPrisma = globalThis as PrismaGlobal;
@@ -32,9 +31,8 @@ export function getPrismaClient(): PrismaClient {
     adapter: new PrismaPg({ connectionString }),
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.__cineloguePrisma = client;
-  }
+  // Cache in every environment so requests never create extra pools.
+  globalForPrisma.__cineloguePrisma = client;
 
   return client;
 }
