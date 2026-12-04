@@ -104,6 +104,22 @@ function ChristmasNavAccent() {
         />
         <Circle cx={34} cy={8} r={2.1} fill="#E7C879" />
         <Circle cx={356} cy={8} r={2.1} fill="#C94A55" />
+
+        {/* Tiny wrapped presents tucked into the bottom corners */}
+        <Path
+          d="M12 20 H31 V32 H12 Z M10 17 H33 V21 H10 Z M21.5 17 V32 M21.5 17 C14 17 14 11 18 12 C20 12 21.5 15 21.5 17 C21.5 13 24 10 27 12 C30 14 26 17 21.5 17"
+          fill="#B83D49"
+          stroke="#E7C879"
+          strokeWidth={0.9}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M359 21 H378 V32 H359 Z M357 18 H380 V22 H357 Z M368.5 18 V32 M368.5 18 C361 18 361 12 365 13 C367 13 368.5 16 368.5 18 C368.5 14 371 11 374 13 C377 15 373 18 368.5 18"
+          fill="#1F6847"
+          stroke="#E7C879"
+          strokeWidth={0.9}
+          strokeLinejoin="round"
+        />
       </Svg>
     </View>
   );
