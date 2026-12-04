@@ -539,6 +539,7 @@ export async function getTitleDetails(
     rating: readRating(
       firstValue(data.rating, data.ratings),
     ),
+    trailer: str(data.trailer),
   };
 }
 
