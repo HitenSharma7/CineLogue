@@ -20,7 +20,7 @@ const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
   raw: 'Minimal light · Bold red',
   'neon-noir': 'Futuristic dark · Electric blue',
   'netflix-red': 'Deep black · Signature streaming red',
-  christmas: 'Evergreen nights · Falling snow · Festive details',
+  christmas: 'Winter forest · Golden lights · Snowfall & gifts',
 };
 
 type ThemePreviewCardProps = {
@@ -32,13 +32,14 @@ type ThemePreviewCardProps = {
 
 function ChristmasPreview() {
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 8, top: 3, opacity: 0.9 }}>
-      <Svg width={104} height={102} viewBox="0 0 104 102">
+    <View pointerEvents="none" style={{ position: 'absolute', right: 8, top: 3, opacity: 1 }}>
+      <Svg width={116} height={108} viewBox="0 0 116 108">
         {[12, 29, 48, 73, 91].map((x, i) => <Circle key={x} cx={x} cy={(i * 17) % 38 + 5} r={1.5} fill="#F5F8F4" opacity={0.9} />)}
-        <Circle cx="72" cy="12" r="3" fill="#E7C77D" />
-        <Polygon points="72,19 56,45 88,45" fill="#2E8054" />
-        <Polygon points="72,34 50,67 94,67" fill="#216443" />
-        <Polygon points="72,51 44,88 100,88" fill="#174D35" />
+        <Circle cx="72" cy="12" r="3.5" fill="#E8C96F" />
+        <Circle cx="65" cy="44" r="2.5" fill="#D64C53" />
+        <Polygon points="72,19 56,45 88,45" fill="#347B50" />
+        <Polygon points="72,34 50,67 94,67" fill="#286A45" />
+        <Polygon points="72,51 44,88 100,88" fill="#1B5638" />
         <Rect x="68" y="86" width="8" height="11" fill="#8A5B3B" />
         <Circle cx="65" cy="44" r="2" fill="#D84A50" />
         <Circle cx="82" cy="58" r="2" fill="#E4C77C" />
