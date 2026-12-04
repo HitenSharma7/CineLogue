@@ -408,6 +408,38 @@ export async function getDiscovery(
   };
 }
 
+/* ---------- Hidden Gems ---------- */
+
+/** Fetches Hidden Gems from the CineLogue backend; the app never calls Trakt directly. */
+export async function getHiddenGems(
+  type: 'movie' | 'series',
+  signal?: AbortSignal,
+): Promise<SearchPage> {
+  const body = await apiGet(`${ENV.moviesPath}/discovery/hidden-gems`, {
+    query: { type },
+    signal,
+  });
+  const data = unwrap(body);
+
+  if (!isObj(data) || !Array.isArray(data.results)) {
+    throw new ApiError(
+      'invalid-response',
+      'Hidden Gems response was missing results.',
+    );
+  }
+
+  const results: TitleSummary[] = [];
+  for (const item of data.results) {
+    const summary = readSummary(item);
+    if (summary) results.push(summary);
+  }
+
+  return {
+    results,
+    pagination: readPagination(data.pagination),
+  };
+}
+
 /* ---------- Details ---------- */
 
 /** Fetches and normalizes title details from the existing backend endpoint. */
