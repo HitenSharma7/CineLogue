@@ -12,7 +12,6 @@ import {
   getTitleDetails,
   getDiscovery,
   getHindiHits as getHindiHitsService,
-  getHiddenGems as getHiddenGemsService,
 } from "./movies.service";
 
 import {
@@ -26,7 +25,6 @@ import type {
   DiscoveryQuery,
   GenreQuery,
   GenreParams,
-  HiddenGemsQuery,
 } from "./movies.validation";
 
 /* ---------- Search ---------- */
@@ -144,12 +142,4 @@ export const getHindiHits: RequestHandler = async (_req, res) => {
     success: true,
     data: result,
   });
-};
-
-
-/* ---------- Hidden Gems ---------- */
-export const getHiddenGems: RequestHandler = async (_req, res) => {
-  const query = getValidated<HiddenGemsQuery>(res, "query");
-  const result = await getHiddenGemsService(query.type);
-  res.status(200).json({ success: true, data: result });
 };
