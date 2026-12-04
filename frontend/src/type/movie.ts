@@ -35,6 +35,7 @@ export type TitleDetails = {
   credits: Credits | null;
   backdrop: string | null;
   rating: number | null;
+  trailer: string | null;
 };
 
 
