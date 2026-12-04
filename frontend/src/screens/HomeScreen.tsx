@@ -557,7 +557,6 @@ export function HomeScreen() {
 
         {/* LANGUAGE-WISE CINEMA */}
         {[
-          { code: 'hi', label: 'Hindi', subtitle: 'Stories from across Hindi cinema.' },
           { code: 'ta', label: 'Tamil', subtitle: 'Standout films from Tamil cinema.' },
           { code: 'te', label: 'Telugu', subtitle: 'Big-screen storytelling from Telugu cinema.' },
           { code: 'ml', label: 'Malayalam', subtitle: 'Character-led stories and fresh voices.' },
