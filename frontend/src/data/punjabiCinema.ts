@@ -11,8 +11,7 @@ export const PUNJABI_CINEMA: readonly PickConfig[] = [
   { id: 'tt3607198' }, // Punjab 1984
   { id: 'tt10623524' }, // Chal Mera Putt
   { id: 'tt11173106' }, // Sufna
-  { id: 'tt4139928' }, // The Legend of Maula Jatt
-  { id: 'tt8206708' }, // Carry On Jatta 2
+  { id: 'tt9400200' }, // The Legend of Maula Jatt
+  { id: 'tt2673882' }, // Jatt & Juliet 2
   { id: 'tt6750852' }, // Rabb Da Radio
-  { id: 'tt8665634' }, // Qismat
 ];
