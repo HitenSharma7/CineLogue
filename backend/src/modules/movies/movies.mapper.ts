@@ -180,6 +180,27 @@ function toHttpsUrl(value: unknown): string | null {
   }
 }
 
+function extractTrailer(value: unknown): string | null {
+  const candidate = toHttpsUrl(value);
+  if (!candidate) return null;
+
+  try {
+    const hostname = new URL(candidate).hostname.toLowerCase();
+    const allowedHosts = new Set([
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtu.be",
+      "vimeo.com",
+      "www.vimeo.com",
+    ]);
+
+    return allowedHosts.has(hostname) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
 function readIds(value: unknown): TitleIds {
   const ids = isRecord(value) ? value : {};
 
@@ -524,6 +545,7 @@ export function mapDetailsResponse(
     credits: null,
     backdrop: extractBackdrop(images),
     rating: toScore(raw.rating),
+    trailer: extractTrailer(raw.trailer),
   };
 }
 
