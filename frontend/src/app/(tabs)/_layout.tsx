@@ -20,15 +20,6 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import Svg, {
-  Path,
-  Circle,
-  Defs,
-  LinearGradient,
-  Stop,
-  Rect,
-} from 'react-native-svg';
-
 import { useTheme } from '@/styles/ThemeProvider';
 
 // --------------------------------------------------
@@ -111,199 +102,6 @@ const SPRING_CONFIG = {
   mass: 0.7,
 };
 
-// Film perforations
-const FILM_HOLES: [number, number][] = [
-  [9, 30],
-  [29, 25],
-  [49, 15],
-  [69, 9],
-  [89, 7],
-  [109, 10],
-  [129, 19],
-  [149, 26],
-  [169, 29],
-  [191, 29],
-  [211, 26],
-  [231, 19],
-  [251, 10],
-  [271, 7],
-  [291, 9],
-  [311, 15],
-  [331, 25],
-  [351, 30],
-];
-
-// --------------------------------------------------
-// CINEMATIC FILM FRAME
-// --------------------------------------------------
-
-function FilmFrame({
-  accent,
-  scale,
-}: {
-  accent: string;
-  scale: number;
-}) {
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.filmFrame,
-        {
-          height: 36 * scale,
-        },
-      ]}
-    >
-      <Svg
-        width="100%"
-        height={36 * scale}
-        viewBox="0 0 360 43"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient
-            id="cinemaGold"
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="1"
-          >
-            <Stop offset="0" stopColor="#FFF0B5" />
-            <Stop offset="0.35" stopColor={accent} />
-            <Stop offset="0.7" stopColor="#A77B36" />
-            <Stop offset="1" stopColor="#E9C77D" />
-          </LinearGradient>
-        </Defs>
-
-        {/* Soft golden illumination */}
-        <Path
-          d="M0 30 C32 30 35 5 78 5 C120 5 130 28 180 28 C230 28 240 5 282 5 C325 5 328 30 360 30"
-          stroke={accent}
-          strokeWidth="7"
-          opacity="0.11"
-          fill="none"
-        />
-
-        {/* Main curved metallic frame */}
-        <Path
-          d="M0 30 C32 30 35 5 78 5 C120 5 130 28 180 28 C230 28 240 5 282 5 C325 5 328 30 360 30"
-          stroke="url(#cinemaGold)"
-          strokeWidth="1.7"
-          fill="none"
-        />
-
-        {/* Film perforations */}
-        {FILM_HOLES.map(([x, y], index) => (
-          <Circle
-            key={index}
-            cx={x}
-            cy={y}
-            r="2.6"
-            fill={accent}
-            opacity="0.45"
-          />
-        ))}
-
-        {/* Secondary decorative curves */}
-        <Path
-          d="M0 35 C55 35 65 13 100 13"
-          stroke={accent}
-          strokeWidth="0.6"
-          opacity="0.2"
-          fill="none"
-        />
-
-        <Path
-          d="M260 13 C295 13 305 35 360 35"
-          stroke={accent}
-          strokeWidth="0.6"
-          opacity="0.2"
-          fill="none"
-        />
-      </Svg>
-    </View>
-  );
-}
-
-// --------------------------------------------------
-// CENTRE CLAPPERBOARD
-// --------------------------------------------------
-
-function Clapperboard({
-  accent,
-  scale,
-}: {
-  accent: string;
-  scale: number;
-}) {
-  const size = 28 * scale;
-
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.clapperboard,
-        {
-          width: size,
-          height: 26 * scale,
-          marginLeft: -size / 2,
-          top: -12 * scale,
-        },
-      ]}
-    >
-      <Svg
-        width={size}
-        height={26 * scale}
-        viewBox="0 0 32 29"
-      >
-        <Defs>
-          <LinearGradient
-            id="clapperGold"
-            x1="0"
-            y1="0"
-            x2="1"
-            y2="1"
-          >
-            <Stop offset="0" stopColor="#FFF0B5" />
-            <Stop offset="1" stopColor={accent} />
-          </LinearGradient>
-        </Defs>
-
-        <Path
-          d="M5 5 L26 1 L29 7 L7 11 Z"
-          fill="url(#clapperGold)"
-        />
-
-        <Path
-          d="M10 4 L13 3 L16 9 L13 10 Z"
-          fill="#17130E"
-        />
-
-        <Path
-          d="M19 2 L22 2 L25 8 L22 8 Z"
-          fill="#17130E"
-        />
-
-        <Rect
-          x="7"
-          y="10"
-          width="22"
-          height="16"
-          rx="2"
-          stroke={accent}
-          strokeWidth="1.2"
-          fill="#17130E"
-        />
-
-        <Path
-          d="M16 14 L16 22 L22 18 Z"
-          fill={accent}
-        />
-      </Svg>
-    </View>
-  );
-}
-
 // --------------------------------------------------
 // ANIMATED TAB
 // --------------------------------------------------
@@ -337,7 +135,7 @@ function CinemaTab({
   // Floating icon
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: -8 * scale * progress.value },
+      { translateY: -4 * scale * progress.value },
       { scale: 0.9 + 0.1 * progress.value },
     ],
   }));
@@ -382,7 +180,7 @@ function CinemaTab({
     });
   };
 
-  const medallionSize = 49 * scale;
+  const medallionSize = 38 * scale;
 
   return (
     <Pressable
@@ -394,7 +192,7 @@ function CinemaTab({
       style={[
         styles.tabItem,
         {
-          height: 65 * scale,
+          height: 56 * scale,
         },
       ]}
     >
@@ -403,8 +201,8 @@ function CinemaTab({
         style={[
           styles.iconArea,
           {
-            width: 53 * scale,
-            height: 42 * scale,
+            width: 44 * scale,
+            height: 32 * scale,
           },
           iconStyle,
         ]}
@@ -429,9 +227,9 @@ function CinemaTab({
             style={[
               styles.medallionInner,
               {
-                width: 40 * scale,
-                height: 40 * scale,
-                borderRadius: 20 * scale,
+                width: 31 * scale,
+                height: 31 * scale,
+                borderRadius: 16 * scale,
                 borderColor: accent,
               },
             ]}
@@ -446,7 +244,7 @@ function CinemaTab({
               ? accent
               : theme.colors.textMuted) as ColorValue
           }
-          size={(focused ? 24 : 21) * scale}
+          size={(focused ? 21 : 19) * scale}
         />
       </Animated.View>
 
@@ -462,9 +260,9 @@ function CinemaTab({
               ? theme.colors.text
               : theme.colors.textMuted,
             fontWeight: focused ? '800' : '600',
-            fontSize: 10.5 * scale,
+            fontSize: 9.5 * scale,
             letterSpacing: 0.15 * scale,
-            marginTop: 1 * scale,
+            marginTop: 0,
           },
         ]}
       >
@@ -476,9 +274,9 @@ function CinemaTab({
         style={[
           styles.indicator,
           {
-            width: 4 * scale,
-            height: 4 * scale,
-            borderRadius: 2 * scale,
+            width: 3 * scale,
+            height: 3 * scale,
+            borderRadius: 1.5 * scale,
             backgroundColor: accent,
             shadowColor: accent,
           },
@@ -506,7 +304,7 @@ function CinemaDock(props: CinemaDockProps) {
     Math.min(1.08, width / 390)
   );
 
-  const dockHeight = 80 * scale;
+  const dockHeight = 62 * scale;
   const horizontalPadding = Math.max(7, 10 * scale);
 
   return (
@@ -515,7 +313,7 @@ function CinemaDock(props: CinemaDockProps) {
         styles.dockWrapper,
         {
           paddingHorizontal: horizontalPadding,
-          paddingTop: 10 * scale,
+          paddingTop: 4 * scale,
           paddingBottom: insets.bottom,
         },
       ]}
@@ -525,31 +323,19 @@ function CinemaDock(props: CinemaDockProps) {
           styles.dock,
           {
             height: dockHeight,
-            borderRadius: 27 * scale,
+            borderRadius: 22 * scale,
             backgroundColor: theme.colors.tabBar,
             borderColor: accent,
             shadowColor: accent,
           },
         ]}
       >
-        {/* CURVED FILM FRAME */}
-        <FilmFrame
-          accent={accent}
-          scale={scale}
-        />
-
-        {/* CENTRE CLAPPERBOARD */}
-        <Clapperboard
-          accent={accent}
-          scale={scale}
-        />
-
         {/* NAVIGATION */}
         <View
           style={[
             styles.navigationRow,
             {
-              paddingTop: 8 * scale,
+              paddingTop: 2 * scale,
             },
           ]}
         >
@@ -631,19 +417,18 @@ const styles = StyleSheet.create({
   },
 
   dock: {
-    borderWidth: 0.8,
-    borderTopWidth: 0.6,
+    borderWidth: 0.7,
     position: 'relative',
     overflow: 'visible',
 
     shadowOffset: {
       width: 0,
-      height: -3,
+      height: -2,
     },
 
-    shadowOpacity: 0.24,
-    shadowRadius: 12,
-    elevation: 12,
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 8,
   },
 
   // Curved film strip
@@ -670,7 +455,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 2,
+    paddingHorizontal: 5,
   },
 
   tabItem: {
@@ -693,15 +478,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
 
-    shadowOpacity: 0.65,
-    shadowRadius: 10,
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
 
     shadowOffset: {
       width: 0,
       height: 0,
     },
 
-    elevation: 10,
+    elevation: 5,
   },
 
   medallionInner: {
