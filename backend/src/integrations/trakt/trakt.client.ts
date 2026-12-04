@@ -5,6 +5,25 @@ import type { TraktGetResult, TraktQuery } from "./trakt.types";
 
 const MAX_BODY_BYTES = 2_000_000;
 const USER_AGENT = "CineLogue/1.0";
+const MIN_REQUEST_START_INTERVAL_MS = 650;
+let requestQueue: Promise<void> = Promise.resolve();
+let nextRequestStartAt = 0;
+
+/** Space provider request starts across the entire backend process. */
+async function waitForRequestSlot(): Promise<void> {
+  let release!: () => void;
+  const previous = requestQueue;
+  requestQueue = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try {
+    const delay = Math.max(0, nextRequestStartAt - Date.now());
+    if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    nextRequestStartAt = Date.now() + MIN_REQUEST_START_INTERVAL_MS;
+  } finally {
+    release();
+  }
+}
+
 
 const PROVIDER_UNAVAILABLE = () =>
   new AppError(
@@ -289,6 +308,7 @@ async function fetchTrakt<T>(
   let response: Response;
 
   try {
+    await waitForRequestSlot();
     response = await fetch(url, {
       method: "GET",
       headers: {
