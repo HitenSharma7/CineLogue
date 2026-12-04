@@ -250,6 +250,34 @@ describe("mapDetailsResponse", () => {
     });
   });
 
+  it("maps a valid YouTube trailer URL", () => {
+    const result = mapDetailsResponse(
+      {
+        title: "The Matrix",
+        trailer: "https://www.youtube.com/watch?v=vKQi3bBA1y8",
+      },
+      requested,
+    );
+
+    expect(result.trailer).toBe(
+      "https://www.youtube.com/watch?v=vKQi3bBA1y8",
+    );
+  });
+
+  it("returns null for missing or unsupported trailer URLs", () => {
+    const missing = mapDetailsResponse({ title: "The Matrix" }, requested);
+    const unsupported = mapDetailsResponse(
+      {
+        title: "The Matrix",
+        trailer: "https://example.com/trailer",
+      },
+      requested,
+    );
+
+    expect(missing.trailer).toBeNull();
+    expect(unsupported.trailer).toBeNull();
+  });
+
   it("uses plot when description is missing", () => {
     const result = mapDetailsResponse(
       {
