@@ -68,6 +68,10 @@ export const discoveryQuerySchema = z.object({
   languages: z.string().trim().regex(/^[a-z]{2}$/i).optional(),
 });
 
+export const hiddenGemsQuerySchema = z.object({
+  type: z.enum(["movie", "series"]),
+});
+
 export const genreParamsSchema = z.object({
   slug: genreSlugSchema,
 });
@@ -83,5 +87,6 @@ export type TitleIdParams = z.infer<typeof titleIdParamsSchema>;
 export type TitleDetailsQuery = z.infer<typeof titleDetailsQuerySchema>;
 export type DiscoveryQuery = z.infer<typeof discoveryQuerySchema>;
 
+export type HiddenGemsQuery = z.infer<typeof hiddenGemsQuerySchema>;
 export type GenreParams = z.infer<typeof genreParamsSchema>;
 export type GenreQuery = z.infer<typeof genreQuerySchema>;
