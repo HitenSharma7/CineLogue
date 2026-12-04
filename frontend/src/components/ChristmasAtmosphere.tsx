@@ -1,15 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 
 const FLAKE_COUNT = 42;
 
 function ChristmasGarland() {
-  const ornaments = Array.from({ length: 11 }, (_, i) => ({
-    x: 14 + i * 36,
-    y: 16 + Math.sin(i * 0.72) * 5,
-    color: ['#D9B65F', '#B93443', '#E9E2CE'][i % 3],
+  const lights = Array.from({ length: 9 }, (_, i) => ({
+    x: 18 + i * 44,
+    y: 17 + Math.sin((i / 8) * Math.PI) * 8,
+    color: ['#F4D58A', '#C94A55', '#E9E4D5'][i % 3],
   }));
 
   return (
@@ -20,51 +20,71 @@ function ChristmasGarland() {
         top: 0,
         left: 0,
         right: 0,
-        height: 48,
-        opacity: 0.78,
+        height: 38,
+        opacity: 0.9,
       }}
     >
-      <Svg width="100%" height={48} viewBox="0 0 390 48" preserveAspectRatio="none">
+      <Svg width="100%" height={38} viewBox="0 0 390 38" preserveAspectRatio="none">
+        {/* Fine festive wire instead of a heavy illustrated garland */}
         <Path
-          d="M-10 2 Q48 42 105 18 T220 18 T335 18 T400 2"
-          stroke="#0A281B"
-          strokeWidth={8}
+          d="M0 2 C72 5 112 17 195 17 C278 17 318 5 390 2"
+          stroke="#B99A5C"
+          strokeWidth={0.8}
           fill="none"
+          opacity={0.8}
         />
-        <Path
-          d="M-10 2 Q48 42 105 18 T220 18 T335 18 T400 2"
-          stroke="#326441"
-          strokeWidth={3.5}
-          fill="none"
-        />
-        {Array.from({ length: 22 }, (_, i) => {
-          const x = 2 + i * 18;
-          const y = 8 + Math.sin(i * 0.62) * 12;
-          const direction = i % 2 === 0 ? 1 : -1;
-          return (
-            <Path
-              key={i}
-              d={`M${x} ${y} q${direction * 5} -5 ${direction * 9} -7 q${-direction * 3} 6 -9 7`}
-              fill="#39764B"
-              stroke="#1D4C30"
-              strokeWidth={0.45}
-            />
-          );
-        })}
-        {ornaments.map((item, i) => (
+
+        {/* Small warm bulbs with a restrained glass-like glow */}
+        {lights.map((light, i) => (
           <React.Fragment key={i}>
-            <Line x1={item.x} y1={item.y - 8} x2={item.x} y2={item.y - 2} stroke="#C7AD70" strokeWidth={0.7} />
-            <Circle cx={item.x} cy={item.y} r={i % 3 === 0 ? 2.8 : 2.2} fill={item.color} stroke="#E6D4A5" strokeWidth={0.5} />
-            <Circle cx={item.x - 0.7} cy={item.y - 0.8} r={0.65} fill="#FFF7E1" opacity={0.85} />
+            <Line
+              x1={light.x}
+              y1={2 + Math.sin((i / 8) * Math.PI) * 1.5}
+              x2={light.x}
+              y2={light.y - 3}
+              stroke="#B99A5C"
+              strokeWidth={0.8}
+            />
+            <Circle
+              cx={light.x}
+              cy={light.y}
+              r={5}
+              fill={light.color}
+              opacity={0.12}
+            />
+            <Circle
+              cx={light.x}
+              cy={light.y}
+              r={2.25}
+              fill={light.color}
+              stroke="#F5E7C3"
+              strokeWidth={0.55}
+            />
+            <Circle
+              cx={light.x - 0.65}
+              cy={light.y - 0.75}
+              r={0.6}
+              fill="#FFFFFF"
+              opacity={0.9}
+            />
           </React.Fragment>
         ))}
+
+        {/* Minimal pine sprigs tucked into the two top corners */}
         <Path
-          d="M190 25 C180 16 176 23 190 29 C204 16 200 23 190 29"
-          stroke="#B52D3D"
-          strokeWidth={2.8}
+          d="M0 3 Q13 10 27 20 M4 6 L2 14 M9 9 L7 18 M14 12 L13 21 M19 15 L20 23 M24 18 L28 25"
+          stroke="#47734D"
+          strokeWidth={1.15}
+          strokeLinecap="round"
           fill="none"
         />
-        <Circle cx="190" cy="27" r="2.1" fill="#E5C77D" />
+        <Path
+          d="M390 3 Q377 10 363 20 M386 6 L388 14 M381 9 L383 18 M376 12 L377 21 M371 15 L370 23 M366 18 L362 25"
+          stroke="#47734D"
+          strokeWidth={1.15}
+          strokeLinecap="round"
+          fill="none"
+        />
       </Svg>
     </View>
   );
