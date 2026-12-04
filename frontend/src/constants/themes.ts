@@ -99,12 +99,12 @@ const THEME_DEFINITIONS = [
     label: 'Christmas Eve',
     isDark: true,
     colors: {
-      background: '#061A16', surface: '#0B2821', surfaceElevated: '#12382D',
-      border: '#285244', text: '#F4F7F0', textMuted: '#A8BDB1',
-      accent: '#D8B86A', accentText: '#172116',
-      accentSoft: 'rgba(216,184,106,0.16)', accentGradient: ['#F0D58D', '#B58B42'],
-      rating: '#F0CF78', success: '#76C99A', danger: '#D85A62',
-      overlay: 'rgba(2,12,9,0.82)', tabBar: '#071F19', heroGradient: ['#1D5A3C', '#061A16'],
+      background: '#100C16', surface: '#18251F', surfaceElevated: '#21372C',
+      border: '#3B4A3C', text: '#F7F0DF', textMuted: '#B8B5A6',
+      accent: '#E7C879', accentText: '#241A12',
+      accentSoft: 'rgba(231,200,121,0.16)', accentGradient: ['#F4DFA2', '#B78A43'],
+      rating: '#F0CD77', success: '#83B88C', danger: '#C94B55',
+      overlay: 'rgba(9,7,13,0.84)', tabBar: '#111A17', heroGradient: ['#4A202B', '#10251D'],
     },
   }),
 ] as const;
