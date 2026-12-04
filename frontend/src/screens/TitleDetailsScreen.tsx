@@ -25,6 +25,7 @@ import { asTitleType } from '@/services/movieService';
 import { resolveImageUrl } from '@/services/imageService';
 import { useTheme } from '@/styles/ThemeProvider';
 import { ReviewsSection } from '@/components/ReviewsSection';
+import { TrailerCard } from '@/components/TrailerCard';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const HERO_HEIGHT = SCREEN_HEIGHT * 0.55;
@@ -465,6 +466,13 @@ export function TitleDetailsScreen() {
                 </View>
               </View>
             </FadeIn>
+
+            {/* Trailer: optional and isolated; the rest of the details page is unchanged. */}
+            {data.trailer && (
+              <FadeIn delay={310}>
+                <TrailerCard trailerUrl={data.trailer} />
+              </FadeIn>
+            )}
 
             {/* Cast */}
             {castList.length > 0 && (
