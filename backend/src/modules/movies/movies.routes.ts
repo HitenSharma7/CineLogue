@@ -9,6 +9,7 @@ import {
   titleDetailsQuerySchema,
   discoveryQuerySchema,
   genreParamsSchema,
+  hiddenGemsQuerySchema,
   genreQuerySchema,
 } from "./movies.validation";
 
@@ -21,6 +22,7 @@ import {
   getGenres,
   getTitlesByGenre,
   getHindiHits,
+  getHiddenGems,
 } from "./movies.controller";
 
 const router = Router();
@@ -66,6 +68,13 @@ router.get(
   "/discovery/hindi",
   validate({ query: discoveryQuerySchema }),
   getHindiHits,
+);
+
+// Hidden Gems
+router.get(
+  "/discovery/hidden-gems",
+  validate({ query: hiddenGemsQuerySchema }),
+  getHiddenGems,
 );
 
 // Search
