@@ -1,23 +1,40 @@
-
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not configured.");
-}
-
-const globalForPrisma = globalThis as unknown as {
-  prisma?: PrismaClient;
+type PrismaGlobal = typeof globalThis & {
+  __cineloguePrisma?: PrismaClient;
 };
 
-const adapter = new PrismaPg({ connectionString });
+/**
+ * Lazily creates one Prisma 7 client for the process.
+ *
+ * Keeping initialization lazy lets non-database API routes and
+ * the development server start before DATABASE_URL is configured.
+ * The first database operation will fail with a clear configuration
+ * error if the connection string is missing.
+ */
+export function getPrismaClient(): PrismaClient {
+  const globalForPrisma = globalThis as PrismaGlobal;
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({ adapter });
+  if (globalForPrisma.__cineloguePrisma) {
+    return globalForPrisma.__cineloguePrisma;
+  }
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  const connectionString = process.env.DATABASE_URL?.trim();
+
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL is required before using database-backed features.",
+    );
+  }
+
+  const client = new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.__cineloguePrisma = client;
+  }
+
+  return client;
 }
