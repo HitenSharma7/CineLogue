@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SplashOverlay } from '@/components/SplashOverlay';
+import { ChristmasAtmosphere } from '@/components/ChristmasAtmosphere';
 import { markSplashShown, splashAlreadyShown } from '@/hooks/AppFlow';
 import { ThemeProvider, useTheme } from '@/styles/ThemeProvider';
 
@@ -24,7 +25,6 @@ function Root() {
   const [showSplash, setShowSplash] = useState(!splashAlreadyShown());
 
   useEffect(() => {
-    // Hand over from the native splash to the animated in-app splash.
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
@@ -37,6 +37,7 @@ function Root() {
     <>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background }, animation: 'fade' }} />
+      {theme.id === 'christmas' ? <ChristmasAtmosphere /> : null}
       {showSplash ? <SplashOverlay onDone={done} /> : null}
     </>
   );
