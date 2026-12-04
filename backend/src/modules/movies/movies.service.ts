@@ -315,7 +315,6 @@ export async function getDiscovery(
       limit: query.limit,
       genres: query.genre,
       countries: query.countries,
-      languages: query.languages,
     };
 
     let result;
@@ -414,91 +413,6 @@ export async function getHindiHits(
 
     console.error("[trakt] Hindi Hits discovery request failed");
 
-    throw providerFailure();
-  }
-}
-
-
-/* ---------- Hidden Gems ---------- */
-type HiddenGemMediaType = "movie" | "series";
-const HIDDEN_GEMS_MIN_RATING = 7.3;
-const HIDDEN_GEMS_MIN_VOTES = 250;
-const HIDDEN_GEMS_MAX_WATCHERS = 25_000;
-const HIDDEN_GEMS_PAGES_TO_SCAN = 3;
-const HIDDEN_GEMS_PAGE_SIZE = 50;
-
-function numericField(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function hiddenGemScore(item: Record<string, unknown>): number {
-  return numericField(item.rating) +
-    Math.log10(numericField(item.votes) + 1) * 0.15;
-}
-
-export async function getHiddenGems(
-  type: HiddenGemMediaType,
-): Promise<SearchResult> {
-  const mediaType: MediaType = type === "movie" ? "movie" : "show";
-
-  try {
-    const candidates: Record<string, unknown>[] = [];
-
-    // Preserve the existing three-page scan and thresholds, but fetch
-    // sequentially so the Home screen does not burst six Trakt requests.
-    for (let page = 1; page <= HIDDEN_GEMS_PAGES_TO_SCAN; page += 1) {
-      const result = mediaType === "movie"
-        ? await traktDiscoveryService.popularMovies({
-            page,
-            limit: HIDDEN_GEMS_PAGE_SIZE,
-          })
-        : await traktDiscoveryService.popularShows({
-            page,
-            limit: HIDDEN_GEMS_PAGE_SIZE,
-          });
-
-      for (const item of result.items) {
-        if (!isRecord(item)) continue;
-
-        const rating = numericField(item.rating);
-        const votes = numericField(item.votes);
-        const watchers = numericField(item.watchers);
-
-        if (
-          rating >= HIDDEN_GEMS_MIN_RATING &&
-          votes >= HIDDEN_GEMS_MIN_VOTES &&
-          watchers <= HIDDEN_GEMS_MAX_WATCHERS
-        ) {
-          candidates.push(item);
-        }
-      }
-    }
-
-    candidates.sort((a, b) => hiddenGemScore(b) - hiddenGemScore(a));
-    const mapped = mapDiscoveryResponse(candidates, mediaType);
-
-    // The previous client-side shelf exposed Trakt rating in score.
-    // Keep that contract without changing the shared discovery mapper.
-    const byImdb = new Map<string, number>();
-    const byTmdb = new Map<number, number>();
-    for (const item of candidates) {
-      if (!isRecord(item.ids)) continue;
-      const rating = numericField(item.rating);
-      if (typeof item.ids.imdb === "string") byImdb.set(item.ids.imdb, rating);
-      if (typeof item.ids.tmdb === "number") byTmdb.set(item.ids.tmdb, rating);
-    }
-    for (const item of mapped.results) {
-      item.score = item.ids.imdb
-        ? byImdb.get(item.ids.imdb) ?? null
-        : item.ids.tmdb !== null
-          ? byTmdb.get(item.ids.tmdb) ?? null
-          : null;
-    }
-
-    return mapped;
-  } catch (error) {
-    if (error instanceof AppError) throw error;
-    console.error("[trakt] Hidden Gems discovery request failed");
     throw providerFailure();
   }
 }
