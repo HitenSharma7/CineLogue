@@ -20,6 +20,12 @@ import {
   SPY_FILES_LABEL,
   SPY_FILES_SUBTITLE,
 } from '@/data/spyFiles';
+import {
+  MILITARY_MIGHT_LABEL,
+  MILITARY_MIGHT_SUBTITLE,
+  MILITARY_MIGHT_MOVIES,
+} from '@/data/militaryMight';
+import { HomeLanguageShelf } from '@/components/home/HomeLanguageShelf';
 
 import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
 import { VaultHomeBanner } from '@/components/home/VaultHomeBanner';
@@ -226,6 +232,7 @@ export function HomeScreen() {
   // Curated sections
   const picks = useEditorsPicks(EDITORS_PICKS);
   const spyFiles = useEditorsPicks(SPY_FILES);
+  const militaryMight = useEditorsPicks(MILITARY_MIGHT_MOVIES);
   const artOfCrimeMovies = useEditorsPicks(ART_OF_CRIME_MOVIES);
   const artOfCrimeSeries = useEditorsPicks(ART_OF_CRIME_SERIES);
 
@@ -337,6 +344,12 @@ export function HomeScreen() {
       title: SPY_FILES_LABEL,
       subtitle: SPY_FILES_SUBTITLE,
       state: spyFiles,
+    },
+    {
+      key: 'military-might',
+      title: MILITARY_MIGHT_LABEL,
+      subtitle: MILITARY_MIGHT_SUBTITLE,
+      state: militaryMight,
     },
   ];
 
@@ -542,8 +555,27 @@ export function HomeScreen() {
         {/* SHELVES */}
         {shelves.map(renderShelf)}
 
+        {/* LANGUAGE-WISE CINEMA */}
+        {[
+          { code: 'hi', label: 'Hindi', subtitle: 'Stories from across Hindi cinema.' },
+          { code: 'ta', label: 'Tamil', subtitle: 'Standout films from Tamil cinema.' },
+          { code: 'te', label: 'Telugu', subtitle: 'Big-screen storytelling from Telugu cinema.' },
+          { code: 'ml', label: 'Malayalam', subtitle: 'Character-led stories and fresh voices.' },
+          { code: 'pa', label: 'Punjabi', subtitle: 'Punjabi films worth discovering.' },
+          { code: 'bn', label: 'Bengali', subtitle: 'Distinctive stories from Bengali cinema.' },
+          { code: 'kn', label: 'Kannada', subtitle: 'New-wave and essential Kannada films.' },
+          { code: 'mr', label: 'Marathi', subtitle: 'A handpicked window into Marathi cinema.' },
+          { code: 'ko', label: 'Korean', subtitle: 'Contemporary Korean cinema.' },
+          { code: 'ja', label: 'Japanese', subtitle: 'Essential and contemporary Japanese films.' },
+          { code: 'en', label: 'English', subtitle: 'Popular English-language films.' },
+        ].map((language) => (
+          <Animated.View key={language.code} entering={enter(shelves.length + 1)}>
+            <HomeLanguageShelf language={language} />
+          </Animated.View>
+        ))}
+
         {/* HINDI HITS */}
-        <Animated.View entering={enter(shelves.length)}>
+        <Animated.View entering={enter(shelves.length + 12)}>
           <HindiHitsShelf
             items={hindiMovies.items}
             status={hindiMovies.status}
