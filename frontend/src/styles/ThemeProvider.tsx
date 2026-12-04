@@ -98,7 +98,7 @@ export function ThemeProvider({
 
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme: THEMES[themeId],
+      theme: THEMES[themeId] ?? THEMES[DEFAULT_THEME],
       setTheme,
       preference: themeId,
       setPreference: setTheme,
