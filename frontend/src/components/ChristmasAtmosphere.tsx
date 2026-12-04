@@ -6,9 +6,9 @@ import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 const FLAKE_COUNT = 42;
 
 function ChristmasGarland() {
-  const lights = Array.from({ length: 9 }, (_, i) => ({
-    x: 18 + i * 44,
-    y: 17 + Math.sin((i / 8) * Math.PI) * 8,
+  const lights = Array.from({ length: 11 }, (_, i) => ({
+    x: 12 + i * 36.6,
+    y: 17 + Math.sin((i / 10) * Math.PI) * 8,
     color: ['#F4D58A', '#C94A55', '#E9E4D5'][i % 3],
   }));
 
@@ -20,71 +20,90 @@ function ChristmasGarland() {
         top: 0,
         left: 0,
         right: 0,
-        height: 38,
-        opacity: 0.9,
+        height: 42,
+        opacity: 0.96,
       }}
     >
-      <Svg width="100%" height={38} viewBox="0 0 390 38" preserveAspectRatio="none">
-        {/* Fine festive wire instead of a heavy illustrated garland */}
+      <Svg width="100%" height={42} viewBox="0 0 390 42" preserveAspectRatio="none">
         <Path
-          d="M0 2 C72 5 112 17 195 17 C278 17 318 5 390 2"
-          stroke="#B99A5C"
-          strokeWidth={0.8}
+          d="M0 2 C72 5 112 18 195 18 C278 18 318 5 390 2"
+          stroke="#C5A66A"
+          strokeWidth={0.95}
           fill="none"
-          opacity={0.8}
+          opacity={0.9}
         />
-
-        {/* Small warm bulbs with a restrained glass-like glow */}
         {lights.map((light, i) => (
           <React.Fragment key={i}>
             <Line
               x1={light.x}
-              y1={2 + Math.sin((i / 8) * Math.PI) * 1.5}
+              y1={2 + Math.sin((i / 10) * Math.PI) * 1.5}
               x2={light.x}
               y2={light.y - 3}
               stroke="#B99A5C"
               strokeWidth={0.8}
             />
+            <Circle cx={light.x} cy={light.y} r={6} fill={light.color} opacity={0.16} />
             <Circle
               cx={light.x}
               cy={light.y}
-              r={5}
-              fill={light.color}
-              opacity={0.12}
-            />
-            <Circle
-              cx={light.x}
-              cy={light.y}
-              r={2.25}
+              r={2.55}
               fill={light.color}
               stroke="#F5E7C3"
-              strokeWidth={0.55}
+              strokeWidth={0.6}
             />
-            <Circle
-              cx={light.x - 0.65}
-              cy={light.y - 0.75}
-              r={0.6}
-              fill="#FFFFFF"
-              opacity={0.9}
-            />
+            <Circle cx={light.x - 0.7} cy={light.y - 0.8} r={0.65} fill="#FFFFFF" opacity={0.95} />
           </React.Fragment>
         ))}
+        <Path
+          d="M0 3 Q13 10 29 22 M3 5 L1 15 M8 8 L5 19 M14 12 L12 23 M20 16 L21 26 M25 19 L30 28 M0 9 L10 14"
+          stroke="#47734D"
+          strokeWidth={1.35}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Path
+          d="M390 3 Q377 10 361 22 M387 5 L389 15 M382 8 L385 19 M376 12 L378 23 M370 16 L369 26 M365 19 L360 28 M390 9 L380 14"
+          stroke="#47734D"
+          strokeWidth={1.35}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+    </View>
+  );
+}
 
-        {/* Minimal pine sprigs tucked into the two top corners */}
+/** Small festive corner details sit over the screen edges, never changing the tab bar itself. */
+function ChristmasNavAccent() {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 4,
+        height: 34,
+        opacity: 0.72,
+      }}
+    >
+      <Svg width="100%" height={34} viewBox="0 0 390 34" preserveAspectRatio="none">
         <Path
-          d="M0 3 Q13 10 27 20 M4 6 L2 14 M9 9 L7 18 M14 12 L13 21 M19 15 L20 23 M24 18 L28 25"
+          d="M0 31 Q14 24 27 8 M4 27 L2 17 M9 23 L7 12 M14 19 L15 9 M20 15 L24 7 M25 11 L32 5"
           stroke="#47734D"
-          strokeWidth={1.15}
+          strokeWidth={1.25}
           strokeLinecap="round"
           fill="none"
         />
         <Path
-          d="M390 3 Q377 10 363 20 M386 6 L388 14 M381 9 L383 18 M376 12 L377 21 M371 15 L370 23 M366 18 L362 25"
+          d="M390 31 Q376 24 363 8 M386 27 L388 17 M381 23 L383 12 M376 19 L375 9 M370 15 L366 7 M365 11 L358 5"
           stroke="#47734D"
-          strokeWidth={1.15}
+          strokeWidth={1.25}
           strokeLinecap="round"
           fill="none"
         />
+        <Circle cx={34} cy={8} r={2.1} fill="#E7C879" />
+        <Circle cx={356} cy={8} r={2.1} fill="#C94A55" />
       </Svg>
     </View>
   );
@@ -114,7 +133,7 @@ export function ChristmasAtmosphere() {
   }, [flakes, reduceMotion]);
 
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { zIndex: 20 }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 20 }]}>
       <ChristmasGarland />
       {flakes.map((progress, index) => {
         const size = 1.8 + (index % 4) * 1.15;
@@ -135,6 +154,7 @@ export function ChristmasAtmosphere() {
           />
         );
       })}
+      <ChristmasNavAccent />
     </View>
   );
 }
