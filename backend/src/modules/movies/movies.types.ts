@@ -81,7 +81,7 @@ export interface TitleDetails {
   backdrop: string | null;
   rating: number | null;
   /** Optional official trailer URL supplied by Trakt. */
-  trailer: string | null;
+  trailer?: string | null;
 }
 
 export interface Pagination {
