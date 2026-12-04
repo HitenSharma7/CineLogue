@@ -1,6 +1,5 @@
-
 import { Prisma } from "../../generated/prisma/client";
-import { prisma } from "../../lib/prisma";
+import { getPrismaClient } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 
 import type { ReviewMapperInput } from "./reviews.mapper";
@@ -58,29 +57,16 @@ export interface PaginatedReviewRecords {
 
 export interface ReviewsRepository {
   create(input: CreateReviewRecord): Promise<ReviewMapperInput>;
-
   findManyByMedia(
     input: FindMediaReviewsQuery,
   ): Promise<PaginatedReviewRecords>;
-
-  findById(
-    input: FindReviewQuery,
-  ): Promise<ReviewMapperInput | null>;
-
-  updateOwned(
-    input: UpdateOwnedReview,
-  ): Promise<ReviewMapperInput | null>;
-
-  deleteOwned(
-    input: DeleteOwnedReview,
-  ): Promise<boolean>;
-
+  findById(input: FindReviewQuery): Promise<ReviewMapperInput | null>;
+  updateOwned(input: UpdateOwnedReview): Promise<ReviewMapperInput | null>;
+  deleteOwned(input: DeleteOwnedReview): Promise<boolean>;
   findManyByUser(
     input: FindUserReviewsQuery,
   ): Promise<PaginatedReviewRecords>;
-
   like(input: ReviewLikeQuery): Promise<ReviewLikeResponse>;
-
   unlike(input: ReviewLikeQuery): Promise<ReviewLikeResponse>;
 }
 
@@ -109,33 +95,19 @@ function reviewIncludeForUser(userId: string) {
   } satisfies Prisma.ReviewInclude;
 }
 
-type ReviewRecord = {
-  id: string;
-  userId: string;
-  mediaItemId: string;
-  content: string;
-  createdAt: Date;
-  updatedAt: Date;
-  user: {
-    id: string;
-    username: string;
-    displayName: string;
-  };
-  _count: {
-    likes: number;
-  };
+type ReviewRecord = Prisma.ReviewGetPayload<{
+  include: typeof reviewInclude;
+}> & {
   likes?: { id: string }[];
 };
 
-function toMapperInput(
-  review: ReviewRecord,
-): ReviewMapperInput {
+function toMapperInput(review: ReviewRecord): ReviewMapperInput {
   return {
     id: review.id,
     userId: review.userId,
     mediaItemId: review.mediaItemId,
 
-    // Database uses content, API uses text.
+    // The database column is Review.content; the public API calls it text.
     text: review.content,
 
     createdAt: review.createdAt,
@@ -157,21 +129,28 @@ function getOrderBy(
 ): Prisma.ReviewOrderByWithRelationInput[] {
   switch (sort) {
     case "oldest":
-      return [{ createdAt: "asc" }];
+      return [
+        { createdAt: "asc" },
+        { id: "asc" },
+      ];
 
     case "mostLiked":
       return [
         { likes: { _count: "desc" } },
         { createdAt: "desc" },
+        { id: "desc" },
       ];
 
     case "latest":
     default:
-      return [{ createdAt: "desc" }];
+      return [
+        { createdAt: "desc" },
+        { id: "desc" },
+      ];
   }
 }
 
-function getPrismaErrorCode(error: unknown): string | undefined {
+function prismaErrorCode(error: unknown): string | undefined {
   if (
     typeof error === "object" &&
     error !== null &&
@@ -184,39 +163,37 @@ function getPrismaErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-export const reviewsRepository: ReviewsRepository = {
+async function getLikeCount(reviewId: string): Promise<number> {
+  return getPrismaClient().reviewLike.count({
+    where: { reviewId },
+  });
+}
 
-  // CREATE REVIEW
+export const reviewsRepository: ReviewsRepository = {
   async create(input) {
-    const [user, media] = await Promise.all([
-      prisma.user.findUnique({
+    const db = getPrismaClient();
+
+    const [user, mediaItem] = await Promise.all([
+      db.user.findUnique({
         where: { id: input.userId },
         select: { id: true },
       }),
-      prisma.mediaItem.findUnique({
+      db.mediaItem.findUnique({
         where: { id: input.mediaItemId },
         select: { id: true },
       }),
     ]);
 
     if (!user) {
-      throw new AppError(
-        404,
-        "USER_NOT_FOUND",
-        "User profile not found.",
-      );
+      throw new AppError(404, "USER_NOT_FOUND", "User profile not found.");
     }
 
-    if (!media) {
-      throw new AppError(
-        404,
-        "MEDIA_NOT_FOUND",
-        "Media item not found.",
-      );
+    if (!mediaItem) {
+      throw new AppError(404, "MEDIA_NOT_FOUND", "Media item not found.");
     }
 
     try {
-      const review = await prisma.review.create({
+      const review = await db.review.create({
         data: {
           userId: input.userId,
           mediaItemId: input.mediaItemId,
@@ -227,7 +204,7 @@ export const reviewsRepository: ReviewsRepository = {
 
       return toMapperInput(review);
     } catch (error) {
-      if (getPrismaErrorCode(error) === "P2002") {
+      if (prismaErrorCode(error) === "P2002") {
         throw new AppError(
           409,
           "REVIEW_ALREADY_EXISTS",
@@ -239,9 +216,9 @@ export const reviewsRepository: ReviewsRepository = {
     }
   },
 
-  // GET REVIEWS FOR MEDIA
   async findManyByMedia(input) {
-    const where = {
+    const db = getPrismaClient();
+    const where: Prisma.ReviewWhereInput = {
       mediaItemId: input.mediaItemId,
     };
 
@@ -250,15 +227,14 @@ export const reviewsRepository: ReviewsRepository = {
       : reviewInclude;
 
     const [items, total] = await Promise.all([
-      prisma.review.findMany({
+      db.review.findMany({
         where,
         skip: (input.page - 1) * input.limit,
         take: input.limit,
         orderBy: getOrderBy(input.sort),
         include,
       }),
-
-      prisma.review.count({ where }),
+      db.review.count({ where }),
     ]);
 
     return {
@@ -267,12 +243,11 @@ export const reviewsRepository: ReviewsRepository = {
     };
   },
 
-  // GET SINGLE REVIEW
   async findById(input) {
-    const review = await prisma.review.findUnique({
-      where: {
-        id: input.reviewId,
-      },
+    const db = getPrismaClient();
+
+    const review = await db.review.findUnique({
+      where: { id: input.reviewId },
       include: input.currentUserId
         ? reviewIncludeForUser(input.currentUserId)
         : reviewInclude,
@@ -281,9 +256,10 @@ export const reviewsRepository: ReviewsRepository = {
     return review ? toMapperInput(review) : null;
   },
 
-  // UPDATE OWN REVIEW
   async updateOwned(input) {
-    const result = await prisma.review.updateMany({
+    const db = getPrismaClient();
+
+    const updated = await db.review.updateMany({
       where: {
         id: input.reviewId,
         userId: input.userId,
@@ -293,11 +269,11 @@ export const reviewsRepository: ReviewsRepository = {
       },
     });
 
-    if (result.count === 0) {
+    if (updated.count === 0) {
       return null;
     }
 
-    const review = await prisma.review.findUnique({
+    const review = await db.review.findUnique({
       where: { id: input.reviewId },
       include: reviewInclude,
     });
@@ -305,9 +281,8 @@ export const reviewsRepository: ReviewsRepository = {
     return review ? toMapperInput(review) : null;
   },
 
-  // DELETE OWN REVIEW
   async deleteOwned(input) {
-    const result = await prisma.review.deleteMany({
+    const result = await getPrismaClient().review.deleteMany({
       where: {
         id: input.reviewId,
         userId: input.userId,
@@ -317,22 +292,21 @@ export const reviewsRepository: ReviewsRepository = {
     return result.count > 0;
   },
 
-  // GET USER REVIEWS
   async findManyByUser(input) {
-    const where = {
+    const db = getPrismaClient();
+    const where: Prisma.ReviewWhereInput = {
       userId: input.userId,
     };
 
     const [items, total] = await Promise.all([
-      prisma.review.findMany({
+      db.review.findMany({
         where,
         skip: (input.page - 1) * input.limit,
         take: input.limit,
         orderBy: getOrderBy(input.sort),
         include: reviewInclude,
       }),
-
-      prisma.review.count({ where }),
+      db.review.count({ where }),
     ]);
 
     return {
@@ -341,75 +315,73 @@ export const reviewsRepository: ReviewsRepository = {
     };
   },
 
-  // LIKE REVIEW
   async like(input) {
-    const review = await prisma.review.findUnique({
+    const db = getPrismaClient();
+
+    const review = await db.review.findUnique({
       where: { id: input.reviewId },
       select: { id: true },
     });
 
     if (!review) {
-      throw new AppError(
-        404,
-        "REVIEW_NOT_FOUND",
-        "Review not found.",
-      );
+      throw new AppError(404, "REVIEW_NOT_FOUND", "Review not found.");
     }
 
-    await prisma.reviewLike.upsert({
-      where: {
-        reviewId_userId: {
+    try {
+      await db.reviewLike.upsert({
+        where: {
+          reviewId_userId: {
+            reviewId: input.reviewId,
+            userId: input.userId,
+          },
+        },
+        create: {
           reviewId: input.reviewId,
           userId: input.userId,
         },
-      },
-      create: {
-        reviewId: input.reviewId,
-        userId: input.userId,
-      },
-      update: {},
-    });
+        update: {},
+      });
+    } catch (error) {
+      if (prismaErrorCode(error) === "P2003") {
+        throw new AppError(
+          404,
+          "USER_NOT_FOUND",
+          "User profile not found.",
+        );
+      }
 
-    const likeCount = await prisma.reviewLike.count({
-      where: { reviewId: input.reviewId },
-    });
+      throw error;
+    }
 
     return {
       reviewId: input.reviewId,
-      likeCount,
+      likeCount: await getLikeCount(input.reviewId),
       likedByMe: true,
     };
   },
 
-  // UNLIKE REVIEW
   async unlike(input) {
-    const review = await prisma.review.findUnique({
+    const db = getPrismaClient();
+
+    const review = await db.review.findUnique({
       where: { id: input.reviewId },
       select: { id: true },
     });
 
     if (!review) {
-      throw new AppError(
-        404,
-        "REVIEW_NOT_FOUND",
-        "Review not found.",
-      );
+      throw new AppError(404, "REVIEW_NOT_FOUND", "Review not found.");
     }
 
-    await prisma.reviewLike.deleteMany({
+    await db.reviewLike.deleteMany({
       where: {
         reviewId: input.reviewId,
         userId: input.userId,
       },
     });
 
-    const likeCount = await prisma.reviewLike.count({
-      where: { reviewId: input.reviewId },
-    });
-
     return {
       reviewId: input.reviewId,
-      likeCount,
+      likeCount: await getLikeCount(input.reviewId),
       likedByMe: false,
     };
   },
