@@ -380,7 +380,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
 
     expect(repository.saveCheckpoint).toHaveBeenNthCalledWith(
       1,
-      "reeldb:movie:the",
+      "trakt:movie:the",
       {
         query: "the",
         type: "movie",
@@ -391,7 +391,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
 
     expect(repository.saveCheckpoint).toHaveBeenNthCalledWith(
       2,
-      "reeldb:movie:the",
+      "trakt:movie:the",
       {
         query: "the",
         type: "movie",
@@ -419,7 +419,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     const result = await syncCatalogue(repository, defaultOptions);
 
     expect(repository.saveCheckpoint).toHaveBeenCalledWith(
-      "reeldb:movie:the",
+      "trakt:movie:the",
       {
         query: "the",
         type: "movie",
@@ -491,7 +491,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     });
 
     expect(repository.getCheckpoint).toHaveBeenCalledWith(
-      "reeldb:series:the",
+      "trakt:series:the",
     );
   });
 
@@ -606,7 +606,7 @@ it("detects duplicates using overlapping provider IDs", async () => {
     });
 
     expect(repository.getCheckpoint).toHaveBeenCalledWith(
-      "reeldb:movie:the",
+      "trakt:movie:the",
     );
 
     expect(searchMock).toHaveBeenCalledWith({

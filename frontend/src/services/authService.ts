@@ -1,18 +1,38 @@
-import { NotConfiguredError } from './notConfigured';
+import { ENV } from "@/config/env";
 
-/**
- * Integration boundary for authentication. NO backend contract has been
- * provided, so every call fails honestly instead of pretending to succeed.
- * Flip AUTH_CONFIGURED and implement these once the contract exists.
- */
-export const AUTH_CONFIGURED = false;
-
-export type Credentials = { email: string; password: string };
-export type SignupInput = Credentials & { name: string };
-
-export async function signIn(_input: Credentials): Promise<never> {
-  throw new NotConfiguredError('Sign-in');
+export interface CineLogueUser {
+  id: string;
+  clerkId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string | null;
 }
-export async function signUp(_input: SignupInput): Promise<never> {
-  throw new NotConfiguredError('Sign-up');
+
+export async function registerCineLogueUser(
+  token: string,
+  username: string,
+  displayName: string,
+): Promise<CineLogueUser> {
+  const response = await fetch(`${ENV.apiBaseUrl}/api/v1/users`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      username,
+      displayName,
+    }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error?.message ?? "Unable to create your CineLogue profile.",
+    );
+  }
+
+  return result.data.user as CineLogueUser;
 }

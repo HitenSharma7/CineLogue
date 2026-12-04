@@ -54,11 +54,15 @@ export const ModelName = {
   User: 'User',
   MediaItem: 'MediaItem',
   ExternalMediaId: 'ExternalMediaId',
+  Genre: 'Genre',
+  MediaItemGenre: 'MediaItemGenre',
   Watchlist: 'Watchlist',
   Rating: 'Rating',
   Review: 'Review',
+  ReviewLike: 'ReviewLike',
   WatchHistory: 'WatchHistory',
-  Friendship: 'Friendship'
+  Friendship: 'Friendship',
+  CatalogueCheckpoint: 'CatalogueCheckpoint'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -96,10 +100,13 @@ export const MediaItemScalarFieldEnum = {
   title: 'title',
   mediaType: 'mediaType',
   isAnime: 'isAnime',
+  year: 'year',
+  runtime: 'runtime',
   overview: 'overview',
   posterUrl: 'posterUrl',
   backdropUrl: 'backdropUrl',
   releaseDate: 'releaseDate',
+  archivedAt: 'archivedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -118,11 +125,31 @@ export const ExternalMediaIdScalarFieldEnum = {
 export type ExternalMediaIdScalarFieldEnum = (typeof ExternalMediaIdScalarFieldEnum)[keyof typeof ExternalMediaIdScalarFieldEnum]
 
 
+export const GenreScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GenreScalarFieldEnum = (typeof GenreScalarFieldEnum)[keyof typeof GenreScalarFieldEnum]
+
+
+export const MediaItemGenreScalarFieldEnum = {
+  mediaItemId: 'mediaItemId',
+  genreId: 'genreId'
+} as const
+
+export type MediaItemGenreScalarFieldEnum = (typeof MediaItemGenreScalarFieldEnum)[keyof typeof MediaItemGenreScalarFieldEnum]
+
+
 export const WatchlistScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   mediaItemId: 'mediaItemId',
-  addedAt: 'addedAt'
+  addedAt: 'addedAt',
+  removedAt: 'removedAt'
 } as const
 
 export type WatchlistScalarFieldEnum = (typeof WatchlistScalarFieldEnum)[keyof typeof WatchlistScalarFieldEnum]
@@ -152,11 +179,23 @@ export const ReviewScalarFieldEnum = {
 export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
 
 
+export const ReviewLikeScalarFieldEnum = {
+  id: 'id',
+  reviewId: 'reviewId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+} as const
+
+export type ReviewLikeScalarFieldEnum = (typeof ReviewLikeScalarFieldEnum)[keyof typeof ReviewLikeScalarFieldEnum]
+
+
 export const WatchHistoryScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   mediaItemId: 'mediaItemId',
-  watchedAt: 'watchedAt'
+  watchCount: 'watchCount',
+  firstWatchedAt: 'firstWatchedAt',
+  lastWatchedAt: 'lastWatchedAt'
 } as const
 
 export type WatchHistoryScalarFieldEnum = (typeof WatchHistoryScalarFieldEnum)[keyof typeof WatchHistoryScalarFieldEnum]
@@ -173,6 +212,19 @@ export const FriendshipScalarFieldEnum = {
 } as const
 
 export type FriendshipScalarFieldEnum = (typeof FriendshipScalarFieldEnum)[keyof typeof FriendshipScalarFieldEnum]
+
+
+export const CatalogueCheckpointScalarFieldEnum = {
+  key: 'key',
+  query: 'query',
+  mediaType: 'mediaType',
+  nextPage: 'nextPage',
+  completed: 'completed',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CatalogueCheckpointScalarFieldEnum = (typeof CatalogueCheckpointScalarFieldEnum)[keyof typeof CatalogueCheckpointScalarFieldEnum]
 
 
 export const SortOrder = {

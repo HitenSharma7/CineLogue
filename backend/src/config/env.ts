@@ -39,6 +39,16 @@ const envSchema = z.object({
     .startsWith("postgresql://", "DATABASE_URL must be a PostgreSQL URL")
     .optional(),
 
+  CLERK_PUBLISHABLE_KEY: z
+    .string()
+    .trim()
+    .startsWith("pk_", "Invalid Clerk publishable key"),
+
+  CLERK_SECRET_KEY: z
+    .string()
+    .trim()
+    .startsWith("sk_", "Invalid Clerk secret key"),
+
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),

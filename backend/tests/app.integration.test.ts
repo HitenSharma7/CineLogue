@@ -1,21 +1,100 @@
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { AppError } from "../src/utils/AppError";
 
-// Mock provider calls so tests never depend on ReelDB or the internet.
-vi.mock("../src/integrations/reeldb/reeldb.client", () => ({
-  reeldbGet: vi.fn(),
+const mocks = vi.hoisted(() => ({
+  search: vi.fn(),
+  lookupId: vi.fn(),
+  movie: vi.fn(),
+  show: vi.fn(),
+  movieCredits: vi.fn(),
+  showCredits: vi.fn(),
+}));
+
+vi.mock("../src/integrations/trakt/trakt.search", () => ({
+  traktSearchService: {
+    search: mocks.search,
+    lookupId: mocks.lookupId,
+  },
+}));
+
+vi.mock("../src/integrations/trakt/trakt.details", () => ({
+  traktDetailsService: {
+    movie: mocks.movie,
+    show: mocks.show,
+    movieCredits: mocks.movieCredits,
+    showCredits: mocks.showCredits,
+  },
 }));
 
 import app from "../src/app";
-import { reeldbGet } from "../src/integrations/reeldb/reeldb.client";
-
-const mockedReeldbGet = vi.mocked(reeldbGet);
 
 afterEach(() => {
   vi.resetAllMocks();
 });
+
+const pagination = {
+  page: 1,
+  limit: 20,
+  pageCount: 1,
+  itemCount: 1,
+};
+
+function searchResult(
+  title: string,
+  imdb: string,
+  tmdb: number,
+  trakt: number,
+  type: "movie" | "show" = "movie",
+) {
+  return {
+    items: [
+      {
+        type,
+        score: 8.8,
+        item: {
+          title,
+          year: 2020,
+          ids: { imdb, tmdb, trakt },
+        },
+      },
+    ],
+    pagination,
+  };
+}
+
+function detailsResult(
+  title: string,
+  imdb: string,
+  tmdb: number,
+) {
+  return {
+    found: true,
+    response: {
+      data: {
+        title,
+        year: 2020,
+        ids: { imdb, tmdb },
+        overview: "A sample movie overview.",
+        genres: ["Drama", "Action"],
+        runtime: 120,
+        rating: 8.5,
+      },
+    },
+  };
+}
+
+function creditsResult() {
+  return {
+    found: true,
+    response: {
+      data: {
+        cast: [],
+        crew: {},
+      },
+    },
+  };
+}
 
 describe("API integration tests", () => {
   describe("GET /health", () => {
@@ -23,33 +102,23 @@ describe("API integration tests", () => {
       const response = await request(app).get("/health");
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({
-        success: true,
-        message: "Movie App backend is running!",
-      });
+      expect(response.body.success).toBe(true);
+      expect(response.body.service).toBe("cinelogue-api");
+      expect(response.body.status).toBe("healthy");
+      expect(Number.isNaN(Date.parse(response.body.timestamp))).toBe(false);
     });
   });
 
   describe("GET /api/v1/movies/search", () => {
     it("searches movies and returns the expected response shape", async () => {
-      mockedReeldbGet.mockResolvedValueOnce({
-        found: true,
-        data: {
-          results: [
-            {
-              ids: { imdb: "tt1375666", tmdb: 27205 },
-              title: "Inception",
-              year: 2010,
-              type: "movie",
-              poster: "https://example.com/inception.jpg",
-              score: 8.8,
-            },
-          ],
-          page: 1,
-          pages: 1,
-          total: 1,
-        },
-      });
+      mocks.search.mockResolvedValueOnce(
+        searchResult(
+          "Inception",
+          "tt1375666",
+          27205,
+          123,
+        ),
+      );
 
       const response = await request(app)
         .get("/api/v1/movies/search")
@@ -59,21 +128,24 @@ describe("API integration tests", () => {
       expect(response.body.success).toBe(true);
       expect(response.body.data.results).toHaveLength(1);
       expect(response.body.data.results[0].title).toBe("Inception");
+      expect(response.body.data.results[0].ids.imdb).toBe("tt1375666");
 
-      expect(mockedReeldbGet).toHaveBeenCalledWith("/v1/search", {
-        q: "Inception",
-        page: 1,
+      expect(mocks.search).toHaveBeenCalledWith({
+        query: "Inception",
         type: undefined,
+        page: 1,
       });
     });
 
     it("rejects a missing search query", async () => {
-      const response = await request(app).get("/api/v1/movies/search");
+      const response = await request(app).get(
+        "/api/v1/movies/search",
+      );
 
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(mockedReeldbGet).not.toHaveBeenCalled();
+      expect(mocks.search).not.toHaveBeenCalled();
     });
 
     it("rejects a search query that is too short", async () => {
@@ -84,7 +156,7 @@ describe("API integration tests", () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(mockedReeldbGet).not.toHaveBeenCalled();
+      expect(mocks.search).not.toHaveBeenCalled();
     });
 
     it("rejects an invalid page number", async () => {
@@ -95,19 +167,28 @@ describe("API integration tests", () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(mockedReeldbGet).not.toHaveBeenCalled();
+      expect(mocks.search).not.toHaveBeenCalled();
     });
 
-    it("returns a safe provider error when search returns not found", async () => {
-      mockedReeldbGet.mockResolvedValueOnce({ found: false });
+    it("returns an empty result when Trakt finds no matching titles", async () => {
+      mocks.search.mockResolvedValueOnce({
+        items: [],
+        pagination: {
+          page: 1,
+          limit: 20,
+          pageCount: null,
+          itemCount: null,
+        },
+      });
 
       const response = await request(app)
         .get("/api/v1/movies/search")
         .query({ q: "NonexistentFilmXYZ" });
 
-      expect(response.status).toBe(502);
-      expect(response.body.success).toBe(false);
-      expect(mockedReeldbGet).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.results).toEqual([]);
+      expect(mocks.search).toHaveBeenCalledOnce();
     });
   });
 
@@ -120,34 +201,35 @@ describe("API integration tests", () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(mockedReeldbGet).not.toHaveBeenCalled();
+      expect(mocks.lookupId).not.toHaveBeenCalled();
     });
 
     it("requires type when looking up a numeric TMDb ID", async () => {
-      const response = await request(app).get("/api/v1/movies/603");
+      const response = await request(app).get(
+        "/api/v1/movies/603",
+      );
 
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(mockedReeldbGet).not.toHaveBeenCalled();
+      expect(mocks.lookupId).not.toHaveBeenCalled();
     });
 
     it("returns movie details for a valid IMDb ID", async () => {
-      mockedReeldbGet
-        .mockResolvedValueOnce({
-          found: true,
-          data: {
-            ids: { imdb: "tt0816692", tmdb: 157336 },
-            title: "Interstellar",
-            year: 2014,
-            type: "movie",
-            poster: "https://example.com/interstellar.jpg",
-            description: "A science-fiction film.",
-          },
-        })
-        .mockResolvedValueOnce({
-          found: false,
-        });
+      mocks.lookupId.mockResolvedValueOnce(
+        searchResult(
+          "Interstellar",
+          "tt0816692",
+          157336,
+          12345,
+        ),
+      );
+
+      mocks.movie.mockResolvedValueOnce(
+        detailsResult("Interstellar", "tt0816692", 157336),
+      );
+
+      mocks.movieCredits.mockResolvedValueOnce(creditsResult());
 
       const response = await request(app).get(
         "/api/v1/movies/tt0816692",
@@ -156,38 +238,33 @@ describe("API integration tests", () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data.title).toBe("Interstellar");
+      expect(response.body.data.ids.imdb).toBe("tt0816692");
 
-      expect(mockedReeldbGet).toHaveBeenNthCalledWith(
-        1,
-        "/v1/title",
-        {
-          imdb: "tt0816692",
-          type: undefined,
-          append: "ratings,cast,providers",
-        },
-      );
+      expect(mocks.lookupId).toHaveBeenCalledWith({
+        id: "tt0816692",
+        idType: "imdb",
+        type: undefined,
+      });
 
-      expect(mockedReeldbGet).toHaveBeenNthCalledWith(
-        2,
-        "/v1/title/tt0816692/cast",
-        {},
-      );
+      expect(mocks.movie).toHaveBeenCalledWith("12345");
+      expect(mocks.movieCredits).toHaveBeenCalledWith("12345");
     });
 
-    it("passes the requested type and numeric ID string to the provider", async () => {
-      mockedReeldbGet
-        .mockResolvedValueOnce({
-          found: true,
-          data: {
-            ids: { imdb: "tt0468569", tmdb: 155 },
-            title: "The Dark Knight",
-            year: 2008,
-            type: "movie",
-          },
-        })
-        .mockResolvedValueOnce({
-          found: false,
-        });
+    it("passes the requested type and numeric ID string to Trakt", async () => {
+      mocks.lookupId.mockResolvedValueOnce(
+        searchResult(
+          "The Dark Knight",
+          "tt0468569",
+          155,
+          67890,
+        ),
+      );
+
+      mocks.movie.mockResolvedValueOnce(
+        detailsResult("The Dark Knight", "tt0468569", 155),
+      );
+
+      mocks.movieCredits.mockResolvedValueOnce(creditsResult());
 
       const response = await request(app)
         .get("/api/v1/movies/155")
@@ -196,25 +273,25 @@ describe("API integration tests", () => {
       expect(response.status).toBe(200);
       expect(response.body.data.title).toBe("The Dark Knight");
 
-      expect(mockedReeldbGet).toHaveBeenNthCalledWith(
-        1,
-        "/v1/title",
-        {
-          tmdb: "155",
-          type: "movie",
-          append: "ratings,cast,providers",
-        },
-      );
+      expect(mocks.lookupId).toHaveBeenCalledWith({
+        id: "155",
+        idType: "tmdb",
+        type: "movie",
+      });
 
-      expect(mockedReeldbGet).toHaveBeenNthCalledWith(
-        2,
-        "/v1/title/155/cast",
-        {},
-      );
+      expect(mocks.movie).toHaveBeenCalledWith("67890");
     });
 
-    it("returns 404 when a movie ID does not exist", async () => {
-      mockedReeldbGet.mockResolvedValueOnce({ found: false });
+    it("returns 404 when Trakt cannot resolve a movie ID", async () => {
+      mocks.lookupId.mockResolvedValueOnce({
+        items: [],
+        pagination: {
+          page: 1,
+          limit: 20,
+          pageCount: null,
+          itemCount: null,
+        },
+      });
 
       const response = await request(app).get(
         "/api/v1/movies/tt9999999",
@@ -237,7 +314,7 @@ describe("API integration tests", () => {
     });
 
     it("does not expose unexpected provider error details", async () => {
-      mockedReeldbGet.mockRejectedValueOnce(
+      mocks.search.mockRejectedValueOnce(
         new Error("Private upstream diagnostic"),
       );
 
@@ -245,7 +322,7 @@ describe("API integration tests", () => {
         .get("/api/v1/movies/search")
         .query({ q: "Dune" });
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(502);
       expect(response.body.success).toBe(false);
       expect(JSON.stringify(response.body)).not.toContain(
         "Private upstream diagnostic",
@@ -253,7 +330,7 @@ describe("API integration tests", () => {
     });
 
     it("preserves a safe AppError status and error code", async () => {
-      mockedReeldbGet.mockRejectedValueOnce(
+      mocks.search.mockRejectedValueOnce(
         new AppError(
           503,
           "PROVIDER_RATE_LIMITED",

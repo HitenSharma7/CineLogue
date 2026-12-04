@@ -1,40 +1,30 @@
-
 import express, { type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { clerkMiddleware } from "@clerk/express";
 import { randomUUID } from "node:crypto";
 
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
+import { resolveAuthenticatedUser } from "./middleware/clerkAuth";
+
 import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
+import reviewsRoutes from "./modules/reviews/reviews.routes";
+import usersRoutes from "./modules/users/users.routes";
 
 const app = express();
 
-/* =========================================================
-   Application configuration
-========================================================= */
-
 app.disable("x-powered-by");
 
-/* =========================================================
-   Security middleware
-========================================================= */
+// Clerk authentication middleware
+app.use(clerkMiddleware());
 
+// Security headers
 app.use(helmet());
 
-/*
-  Configure CORS through the CORS_ORIGIN environment variable
-  when deploying.
-
-  Example:
-  CORS_ORIGIN=http://localhost:8081,https://cinelogue.app
-
-  If CORS_ORIGIN is not configured, development requests are
-  allowed. Production should have an explicit allowlist.
-*/
-
+// CORS configuration
 const allowedOrigins = process.env.CORS_ORIGIN
   ?.split(",")
   .map((origin) => origin.trim())
@@ -56,40 +46,17 @@ app.use(
   }),
 );
 
-/* =========================================================
-   Request identification
-========================================================= */
-
-app.use((req, res, next) => {
-  const requestId = randomUUID();
-
-  res.setHeader("X-Request-ID", requestId);
-
+// Request ID
+app.use((_req, res, next) => {
+  res.setHeader("X-Request-ID", randomUUID());
   next();
 });
 
-/* =========================================================
-   Request parsing
-========================================================= */
-
+// Body parsing
 app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
-app.use(
-  express.urlencoded({
-    extended: false,
-    limit: "10kb",
-  }),
-);
-
-/* =========================================================
-   Health checks
-========================================================= */
-
-/*
-  Liveness check:
-  Confirms that the application process is alive.
-*/
-
+// Health check
 app.get("/health", (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
@@ -99,14 +66,7 @@ app.get("/health", (_req: Request, res: Response) => {
   });
 });
 
-/*
-  Readiness check:
-  Confirms that the API is ready to receive requests.
-
-  Database/provider readiness checks can be added here
-  when required.
-*/
-
+// Readiness check
 app.get("/ready", (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
@@ -116,23 +76,21 @@ app.get("/ready", (_req: Request, res: Response) => {
   });
 });
 
-/* =========================================================
-   API routes
-========================================================= */
-
+// API version
 const API_VERSION = "/api/v1";
 
+// Resolve authenticated CineLogue users
+app.use(API_VERSION, resolveAuthenticatedUser);
+
+// API routes
 app.use(`${API_VERSION}/movies`, moviesRoutes);
 app.use(`${API_VERSION}/vault`, vaultRoutes);
 app.use(`${API_VERSION}/images`, imagesRoutes);
+app.use(`${API_VERSION}/reviews`, reviewsRoutes);
+app.use(`${API_VERSION}/users`, usersRoutes);
 
-/* =========================================================
-   Error handling
-   These must remain LAST.
-========================================================= */
-
+// Error handling
 app.use(notFoundHandler);
-
 app.use(errorHandler);
 
 export default app;

@@ -29,6 +29,7 @@ export type WatchlistMinAggregateOutputType = {
   userId: string | null
   mediaItemId: string | null
   addedAt: Date | null
+  removedAt: Date | null
 }
 
 export type WatchlistMaxAggregateOutputType = {
@@ -36,6 +37,7 @@ export type WatchlistMaxAggregateOutputType = {
   userId: string | null
   mediaItemId: string | null
   addedAt: Date | null
+  removedAt: Date | null
 }
 
 export type WatchlistCountAggregateOutputType = {
@@ -43,6 +45,7 @@ export type WatchlistCountAggregateOutputType = {
   userId: number
   mediaItemId: number
   addedAt: number
+  removedAt: number
   _all: number
 }
 
@@ -52,6 +55,7 @@ export type WatchlistMinAggregateInputType = {
   userId?: true
   mediaItemId?: true
   addedAt?: true
+  removedAt?: true
 }
 
 export type WatchlistMaxAggregateInputType = {
@@ -59,6 +63,7 @@ export type WatchlistMaxAggregateInputType = {
   userId?: true
   mediaItemId?: true
   addedAt?: true
+  removedAt?: true
 }
 
 export type WatchlistCountAggregateInputType = {
@@ -66,6 +71,7 @@ export type WatchlistCountAggregateInputType = {
   userId?: true
   mediaItemId?: true
   addedAt?: true
+  removedAt?: true
   _all?: true
 }
 
@@ -146,6 +152,7 @@ export type WatchlistGroupByOutputType = {
   userId: string
   mediaItemId: string
   addedAt: Date
+  removedAt: Date | null
   _count: WatchlistCountAggregateOutputType | null
   _min: WatchlistMinAggregateOutputType | null
   _max: WatchlistMaxAggregateOutputType | null
@@ -174,6 +181,7 @@ export type WatchlistWhereInput = {
   userId?: Prisma.UuidFilter<"Watchlist"> | string
   mediaItemId?: Prisma.UuidFilter<"Watchlist"> | string
   addedAt?: Prisma.DateTimeFilter<"Watchlist"> | Date | string
+  removedAt?: Prisma.DateTimeNullableFilter<"Watchlist"> | Date | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   mediaItem?: Prisma.XOR<Prisma.MediaItemScalarRelationFilter, Prisma.MediaItemWhereInput>
 }
@@ -183,6 +191,7 @@ export type WatchlistOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   mediaItemId?: Prisma.SortOrder
   addedAt?: Prisma.SortOrder
+  removedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   mediaItem?: Prisma.MediaItemOrderByWithRelationInput
 }
@@ -196,6 +205,7 @@ export type WatchlistWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.UuidFilter<"Watchlist"> | string
   mediaItemId?: Prisma.UuidFilter<"Watchlist"> | string
   addedAt?: Prisma.DateTimeFilter<"Watchlist"> | Date | string
+  removedAt?: Prisma.DateTimeNullableFilter<"Watchlist"> | Date | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   mediaItem?: Prisma.XOR<Prisma.MediaItemScalarRelationFilter, Prisma.MediaItemWhereInput>
 }, "id" | "userId_mediaItemId">
@@ -205,6 +215,7 @@ export type WatchlistOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   mediaItemId?: Prisma.SortOrder
   addedAt?: Prisma.SortOrder
+  removedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.WatchlistCountOrderByAggregateInput
   _max?: Prisma.WatchlistMaxOrderByAggregateInput
   _min?: Prisma.WatchlistMinOrderByAggregateInput
@@ -218,11 +229,13 @@ export type WatchlistScalarWhereWithAggregatesInput = {
   userId?: Prisma.UuidWithAggregatesFilter<"Watchlist"> | string
   mediaItemId?: Prisma.UuidWithAggregatesFilter<"Watchlist"> | string
   addedAt?: Prisma.DateTimeWithAggregatesFilter<"Watchlist"> | Date | string
+  removedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Watchlist"> | Date | string | null
 }
 
 export type WatchlistCreateInput = {
   id?: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
   user: Prisma.UserCreateNestedOneWithoutWatchlistInput
   mediaItem: Prisma.MediaItemCreateNestedOneWithoutWatchlistInput
 }
@@ -232,11 +245,13 @@ export type WatchlistUncheckedCreateInput = {
   userId: string
   mediaItemId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutWatchlistNestedInput
   mediaItem?: Prisma.MediaItemUpdateOneRequiredWithoutWatchlistNestedInput
 }
@@ -246,6 +261,7 @@ export type WatchlistUncheckedUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   mediaItemId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistCreateManyInput = {
@@ -253,11 +269,13 @@ export type WatchlistCreateManyInput = {
   userId: string
   mediaItemId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistUncheckedUpdateManyInput = {
@@ -265,6 +283,7 @@ export type WatchlistUncheckedUpdateManyInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   mediaItemId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistListRelationFilter = {
@@ -287,6 +306,7 @@ export type WatchlistCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   mediaItemId?: Prisma.SortOrder
   addedAt?: Prisma.SortOrder
+  removedAt?: Prisma.SortOrder
 }
 
 export type WatchlistMaxOrderByAggregateInput = {
@@ -294,6 +314,7 @@ export type WatchlistMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   mediaItemId?: Prisma.SortOrder
   addedAt?: Prisma.SortOrder
+  removedAt?: Prisma.SortOrder
 }
 
 export type WatchlistMinOrderByAggregateInput = {
@@ -301,6 +322,7 @@ export type WatchlistMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   mediaItemId?: Prisma.SortOrder
   addedAt?: Prisma.SortOrder
+  removedAt?: Prisma.SortOrder
 }
 
 export type WatchlistCreateNestedManyWithoutUserInput = {
@@ -390,6 +412,7 @@ export type WatchlistUncheckedUpdateManyWithoutMediaItemNestedInput = {
 export type WatchlistCreateWithoutUserInput = {
   id?: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
   mediaItem: Prisma.MediaItemCreateNestedOneWithoutWatchlistInput
 }
 
@@ -397,6 +420,7 @@ export type WatchlistUncheckedCreateWithoutUserInput = {
   id?: string
   mediaItemId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistCreateOrConnectWithoutUserInput = {
@@ -433,11 +457,13 @@ export type WatchlistScalarWhereInput = {
   userId?: Prisma.UuidFilter<"Watchlist"> | string
   mediaItemId?: Prisma.UuidFilter<"Watchlist"> | string
   addedAt?: Prisma.DateTimeFilter<"Watchlist"> | Date | string
+  removedAt?: Prisma.DateTimeNullableFilter<"Watchlist"> | Date | string | null
 }
 
 export type WatchlistCreateWithoutMediaItemInput = {
   id?: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
   user: Prisma.UserCreateNestedOneWithoutWatchlistInput
 }
 
@@ -445,6 +471,7 @@ export type WatchlistUncheckedCreateWithoutMediaItemInput = {
   id?: string
   userId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistCreateOrConnectWithoutMediaItemInput = {
@@ -477,11 +504,13 @@ export type WatchlistCreateManyUserInput = {
   id?: string
   mediaItemId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   mediaItem?: Prisma.MediaItemUpdateOneRequiredWithoutWatchlistNestedInput
 }
 
@@ -489,23 +518,27 @@ export type WatchlistUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   mediaItemId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   mediaItemId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistCreateManyMediaItemInput = {
   id?: string
   userId: string
   addedAt?: Date | string
+  removedAt?: Date | string | null
 }
 
 export type WatchlistUpdateWithoutMediaItemInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutWatchlistNestedInput
 }
 
@@ -513,12 +546,14 @@ export type WatchlistUncheckedUpdateWithoutMediaItemInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type WatchlistUncheckedUpdateManyWithoutMediaItemInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   addedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  removedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -528,6 +563,7 @@ export type WatchlistSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   userId?: boolean
   mediaItemId?: boolean
   addedAt?: boolean
+  removedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   mediaItem?: boolean | Prisma.MediaItemDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["watchlist"]>
@@ -537,6 +573,7 @@ export type WatchlistSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   userId?: boolean
   mediaItemId?: boolean
   addedAt?: boolean
+  removedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   mediaItem?: boolean | Prisma.MediaItemDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["watchlist"]>
@@ -546,6 +583,7 @@ export type WatchlistSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   userId?: boolean
   mediaItemId?: boolean
   addedAt?: boolean
+  removedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   mediaItem?: boolean | Prisma.MediaItemDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["watchlist"]>
@@ -555,9 +593,10 @@ export type WatchlistSelectScalar = {
   userId?: boolean
   mediaItemId?: boolean
   addedAt?: boolean
+  removedAt?: boolean
 }
 
-export type WatchlistOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "mediaItemId" | "addedAt", ExtArgs["result"]["watchlist"]>
+export type WatchlistOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "mediaItemId" | "addedAt" | "removedAt", ExtArgs["result"]["watchlist"]>
 export type WatchlistInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   mediaItem?: boolean | Prisma.MediaItemDefaultArgs<ExtArgs>
@@ -582,6 +621,7 @@ export type $WatchlistPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     userId: string
     mediaItemId: string
     addedAt: Date
+    removedAt: Date | null
   }, ExtArgs["result"]["watchlist"]>
   composites: {}
 }
@@ -1011,6 +1051,7 @@ export interface WatchlistFieldRefs {
   readonly userId: Prisma.FieldRef<"Watchlist", 'String'>
   readonly mediaItemId: Prisma.FieldRef<"Watchlist", 'String'>
   readonly addedAt: Prisma.FieldRef<"Watchlist", 'DateTime'>
+  readonly removedAt: Prisma.FieldRef<"Watchlist", 'DateTime'>
 }
     
 

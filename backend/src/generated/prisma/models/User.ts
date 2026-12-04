@@ -209,6 +209,7 @@ export type UserWhereInput = {
   watchlist?: Prisma.WatchlistListRelationFilter
   ratings?: Prisma.RatingListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
+  reviewLikes?: Prisma.ReviewLikeListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
   friendshipsAsUserA?: Prisma.FriendshipListRelationFilter
   friendshipsAsUserB?: Prisma.FriendshipListRelationFilter
@@ -227,6 +228,7 @@ export type UserOrderByWithRelationInput = {
   watchlist?: Prisma.WatchlistOrderByRelationAggregateInput
   ratings?: Prisma.RatingOrderByRelationAggregateInput
   reviews?: Prisma.ReviewOrderByRelationAggregateInput
+  reviewLikes?: Prisma.ReviewLikeOrderByRelationAggregateInput
   watchHistory?: Prisma.WatchHistoryOrderByRelationAggregateInput
   friendshipsAsUserA?: Prisma.FriendshipOrderByRelationAggregateInput
   friendshipsAsUserB?: Prisma.FriendshipOrderByRelationAggregateInput
@@ -248,6 +250,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   watchlist?: Prisma.WatchlistListRelationFilter
   ratings?: Prisma.RatingListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
+  reviewLikes?: Prisma.ReviewLikeListRelationFilter
   watchHistory?: Prisma.WatchHistoryListRelationFilter
   friendshipsAsUserA?: Prisma.FriendshipListRelationFilter
   friendshipsAsUserB?: Prisma.FriendshipListRelationFilter
@@ -294,6 +297,7 @@ export type UserCreateInput = {
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
@@ -312,6 +316,7 @@ export type UserUncheckedCreateInput = {
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
@@ -330,6 +335,7 @@ export type UserUpdateInput = {
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
@@ -348,6 +354,7 @@ export type UserUncheckedUpdateInput = {
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
@@ -479,6 +486,20 @@ export type UserUpdateOneRequiredWithoutReviewsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReviewsInput, Prisma.UserUpdateWithoutReviewsInput>, Prisma.UserUncheckedUpdateWithoutReviewsInput>
 }
 
+export type UserCreateNestedOneWithoutReviewLikesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewLikesInput, Prisma.UserUncheckedCreateWithoutReviewLikesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewLikesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReviewLikesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewLikesInput, Prisma.UserUncheckedCreateWithoutReviewLikesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewLikesInput
+  upsert?: Prisma.UserUpsertWithoutReviewLikesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReviewLikesInput, Prisma.UserUpdateWithoutReviewLikesInput>, Prisma.UserUncheckedUpdateWithoutReviewLikesInput>
+}
+
 export type UserCreateNestedOneWithoutWatchHistoryInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutWatchHistoryInput, Prisma.UserUncheckedCreateWithoutWatchHistoryInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutWatchHistoryInput
@@ -546,6 +567,7 @@ export type UserCreateWithoutWatchlistInput = {
   updatedAt?: Date | string
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
@@ -563,6 +585,7 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   updatedAt?: Date | string
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
@@ -596,6 +619,7 @@ export type UserUpdateWithoutWatchlistInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
@@ -613,6 +637,7 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
@@ -630,6 +655,7 @@ export type UserCreateWithoutRatingsInput = {
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
@@ -647,6 +673,7 @@ export type UserUncheckedCreateWithoutRatingsInput = {
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
@@ -680,6 +707,7 @@ export type UserUpdateWithoutRatingsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
@@ -697,6 +725,7 @@ export type UserUncheckedUpdateWithoutRatingsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
@@ -714,6 +743,7 @@ export type UserCreateWithoutReviewsInput = {
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
@@ -731,6 +761,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
@@ -764,6 +795,7 @@ export type UserUpdateWithoutReviewsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
@@ -781,6 +813,95 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutReviewLikesInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutReviewLikesInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutReviewLikesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewLikesInput, Prisma.UserUncheckedCreateWithoutReviewLikesInput>
+}
+
+export type UserUpsertWithoutReviewLikesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReviewLikesInput, Prisma.UserUncheckedUpdateWithoutReviewLikesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewLikesInput, Prisma.UserUncheckedCreateWithoutReviewLikesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReviewLikesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReviewLikesInput, Prisma.UserUncheckedUpdateWithoutReviewLikesInput>
+}
+
+export type UserUpdateWithoutReviewLikesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReviewLikesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
@@ -799,6 +920,7 @@ export type UserCreateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
@@ -816,6 +938,7 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
@@ -849,6 +972,7 @@ export type UserUpdateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
@@ -866,6 +990,7 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
@@ -883,6 +1008,7 @@ export type UserCreateWithoutFriendshipsAsUserAInput = {
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
@@ -900,6 +1026,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserAInput = {
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
@@ -922,6 +1049,7 @@ export type UserCreateWithoutFriendshipsAsUserBInput = {
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
@@ -939,6 +1067,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserBInput = {
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
@@ -961,6 +1090,7 @@ export type UserCreateWithoutFriendshipRequestsInput = {
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
@@ -978,6 +1108,7 @@ export type UserUncheckedCreateWithoutFriendshipRequestsInput = {
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
@@ -1011,6 +1142,7 @@ export type UserUpdateWithoutFriendshipsAsUserAInput = {
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
@@ -1028,6 +1160,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserAInput = {
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
@@ -1056,6 +1189,7 @@ export type UserUpdateWithoutFriendshipsAsUserBInput = {
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
@@ -1073,6 +1207,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserBInput = {
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
@@ -1101,6 +1236,7 @@ export type UserUpdateWithoutFriendshipRequestsInput = {
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
@@ -1118,6 +1254,7 @@ export type UserUncheckedUpdateWithoutFriendshipRequestsInput = {
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
@@ -1132,6 +1269,7 @@ export type UserCountOutputType = {
   watchlist: number
   ratings: number
   reviews: number
+  reviewLikes: number
   watchHistory: number
   friendshipsAsUserA: number
   friendshipsAsUserB: number
@@ -1142,6 +1280,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   watchlist?: boolean | UserCountOutputTypeCountWatchlistArgs
   ratings?: boolean | UserCountOutputTypeCountRatingsArgs
   reviews?: boolean | UserCountOutputTypeCountReviewsArgs
+  reviewLikes?: boolean | UserCountOutputTypeCountReviewLikesArgs
   watchHistory?: boolean | UserCountOutputTypeCountWatchHistoryArgs
   friendshipsAsUserA?: boolean | UserCountOutputTypeCountFriendshipsAsUserAArgs
   friendshipsAsUserB?: boolean | UserCountOutputTypeCountFriendshipsAsUserBArgs
@@ -1177,6 +1316,13 @@ export type UserCountOutputTypeCountRatingsArgs<ExtArgs extends runtime.Types.Ex
  */
 export type UserCountOutputTypeCountReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ReviewWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReviewLikesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewLikeWhereInput
 }
 
 /**
@@ -1220,6 +1366,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
   ratings?: boolean | Prisma.User$ratingsArgs<ExtArgs>
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
+  reviewLikes?: boolean | Prisma.User$reviewLikesArgs<ExtArgs>
   watchHistory?: boolean | Prisma.User$watchHistoryArgs<ExtArgs>
   friendshipsAsUserA?: boolean | Prisma.User$friendshipsAsUserAArgs<ExtArgs>
   friendshipsAsUserB?: boolean | Prisma.User$friendshipsAsUserBArgs<ExtArgs>
@@ -1265,6 +1412,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
   ratings?: boolean | Prisma.User$ratingsArgs<ExtArgs>
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
+  reviewLikes?: boolean | Prisma.User$reviewLikesArgs<ExtArgs>
   watchHistory?: boolean | Prisma.User$watchHistoryArgs<ExtArgs>
   friendshipsAsUserA?: boolean | Prisma.User$friendshipsAsUserAArgs<ExtArgs>
   friendshipsAsUserB?: boolean | Prisma.User$friendshipsAsUserBArgs<ExtArgs>
@@ -1280,6 +1428,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     watchlist: Prisma.$WatchlistPayload<ExtArgs>[]
     ratings: Prisma.$RatingPayload<ExtArgs>[]
     reviews: Prisma.$ReviewPayload<ExtArgs>[]
+    reviewLikes: Prisma.$ReviewLikePayload<ExtArgs>[]
     watchHistory: Prisma.$WatchHistoryPayload<ExtArgs>[]
     friendshipsAsUserA: Prisma.$FriendshipPayload<ExtArgs>[]
     friendshipsAsUserB: Prisma.$FriendshipPayload<ExtArgs>[]
@@ -1691,6 +1840,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   watchlist<T extends Prisma.User$watchlistArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$watchlistArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WatchlistPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ratings<T extends Prisma.User$ratingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ratingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RatingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reviews<T extends Prisma.User$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviewLikes<T extends Prisma.User$reviewLikesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewLikesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewLikePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   watchHistory<T extends Prisma.User$watchHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$watchHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WatchHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   friendshipsAsUserA<T extends Prisma.User$friendshipsAsUserAArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendshipsAsUserAArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   friendshipsAsUserB<T extends Prisma.User$friendshipsAsUserBArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendshipsAsUserBArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2194,6 +2344,30 @@ export type User$reviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.ReviewScalarFieldEnum | Prisma.ReviewScalarFieldEnum[]
+}
+
+/**
+ * User.reviewLikes
+ */
+export type User$reviewLikesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReviewLike
+   */
+  select?: Prisma.ReviewLikeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReviewLike
+   */
+  omit?: Prisma.ReviewLikeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewLikeInclude<ExtArgs> | null
+  where?: Prisma.ReviewLikeWhereInput
+  orderBy?: Prisma.ReviewLikeOrderByWithRelationInput | Prisma.ReviewLikeOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewLikeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewLikeScalarFieldEnum | Prisma.ReviewLikeScalarFieldEnum[]
 }
 
 /**

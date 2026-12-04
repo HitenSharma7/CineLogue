@@ -18,7 +18,15 @@ describe("Trakt discovery service", () => {
     mockedTraktGet.mockResolvedValue({
       found: true,
       response: {
-        data: [{ watchers: 123, movie: { title: "Example" } }],
+        data: [
+          {
+            watchers: 123,
+            movie: {
+              title: "Example",
+              ids: { trakt: 123 },
+            },
+          },
+        ],
         headers: new Headers({
           "X-Pagination-Page": "2",
           "X-Pagination-Limit": "25",
@@ -36,7 +44,11 @@ describe("Trakt discovery service", () => {
     expect(mockedTraktGet).toHaveBeenCalledWith("/movies/trending", {
       page: 2,
       limit: 25,
+      extended: "images",
+      languages: undefined,
+      genres: undefined,
     });
+
     expect(result.items).toHaveLength(1);
     expect(result.pagination).toEqual({
       page: 2,
@@ -46,7 +58,18 @@ describe("Trakt discovery service", () => {
     });
   });
 
-  it("defaults invalid pagination and caps limit at 100", async () => {
+  it("rejects an invalid page number", async () => {
+    await expect(
+      traktDiscoveryService.popularShows({ page: 0, limit: 999 }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_PAGE",
+    });
+
+    expect(mockedTraktGet).not.toHaveBeenCalled();
+  });
+
+  it("caps the requested limit at 100", async () => {
     mockedTraktGet.mockResolvedValue({
       found: true,
       response: {
@@ -55,11 +78,14 @@ describe("Trakt discovery service", () => {
       },
     } as never);
 
-    await traktDiscoveryService.popularShows({ page: 0, limit: 999 });
+    await traktDiscoveryService.popularShows({ page: 1, limit: 999 });
 
     expect(mockedTraktGet).toHaveBeenCalledWith("/shows/popular", {
       page: 1,
       limit: 100,
+      extended: "images",
+      languages: undefined,
+      genres: undefined,
     });
   });
 
@@ -87,17 +113,28 @@ describe("Trakt discovery service", () => {
     await traktDiscoveryService.popularMovies();
     await traktDiscoveryService.anticipatedShows();
 
-    expect(mockedTraktGet).toHaveBeenNthCalledWith(1, "/shows/trending", {
+    const expectedParams = {
       page: 1,
       limit: 20,
-    });
-    expect(mockedTraktGet).toHaveBeenNthCalledWith(2, "/movies/popular", {
-      page: 1,
-      limit: 20,
-    });
-    expect(mockedTraktGet).toHaveBeenNthCalledWith(3, "/shows/anticipated", {
-      page: 1,
-      limit: 20,
-    });
+      extended: "images",
+      languages: undefined,
+      genres: undefined,
+    };
+
+    expect(mockedTraktGet).toHaveBeenNthCalledWith(
+      1,
+      "/shows/trending",
+      expectedParams,
+    );
+    expect(mockedTraktGet).toHaveBeenNthCalledWith(
+      2,
+      "/movies/popular",
+      expectedParams,
+    );
+    expect(mockedTraktGet).toHaveBeenNthCalledWith(
+      3,
+      "/shows/anticipated",
+      expectedParams,
+    );
   });
 });

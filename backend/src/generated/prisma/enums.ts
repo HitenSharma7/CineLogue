@@ -19,6 +19,7 @@ export type MediaType = (typeof MediaType)[keyof typeof MediaType]
 
 export const MediaProvider = {
   REELDB: 'REELDB',
+  TRAKT: 'TRAKT',
   IMDB: 'IMDB',
   TMDB: 'TMDB',
   ANILIST: 'ANILIST'

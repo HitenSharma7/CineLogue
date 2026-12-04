@@ -14,7 +14,8 @@ enum MediaType {
 }
 
 enum MediaProvider {
-  REELDB
+  REELDB // Retained for historical/existing identifiers; active discovery uses Trakt.
+  TRAKT
   IMDB
   TMDB
   ANILIST
@@ -40,6 +41,7 @@ model User {
   watchlist    Watchlist[]
   ratings      Rating[]
   reviews      Review[]
+  reviewLikes  ReviewLike[]
   watchHistory WatchHistory[]
 
   friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
@@ -52,16 +54,20 @@ model MediaItem {
   title     String
   mediaType MediaType
   isAnime   Boolean   @default(false)
+  year      Int?
+  runtime   Int?
 
   overview    String?
   posterUrl   String?
   backdropUrl String?
   releaseDate DateTime? @db.Date
+  archivedAt  DateTime? @db.Timestamptz(3)
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   externalIds  ExternalMediaId[]
+  genres       MediaItemGenre[]
   watchlist    Watchlist[]
   ratings      Rating[]
   reviews      Review[]
@@ -69,6 +75,7 @@ model MediaItem {
 
   @@index([title])
   @@index([mediaType, isAnime])
+  @@index([archivedAt])
 }
 
 model ExternalMediaId {
@@ -85,18 +92,39 @@ model ExternalMediaId {
   @@index([mediaItemId])
 }
 
+model Genre {
+  id        String @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  mediaItems MediaItemGenre[]
+}
+
+model MediaItemGenre {
+  mediaItemId String @db.Uuid
+  genreId     String @db.Uuid
+  mediaItem   MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  genre       Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([mediaItemId, genreId])
+  @@index([genreId, mediaItemId])
+}
+
 model Watchlist {
   id          String @id @default(uuid()) @db.Uuid
   userId      String @db.Uuid
   mediaItemId String @db.Uuid
 
-  addedAt DateTime @default(now()) @db.Timestamptz(3)
+  addedAt   DateTime @default(now()) @db.Timestamptz(3)
+  removedAt DateTime? @db.Timestamptz(3)
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
 
   @@unique([userId, mediaItemId])
-  @@index([userId, addedAt])
+  @@index([userId, removedAt, addedAt])
 }
 
 model Rating {
@@ -126,21 +154,38 @@ model Review {
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  likes     ReviewLike[]
 
   @@unique([userId, mediaItemId])
   @@index([mediaItemId, createdAt])
 }
 
+model ReviewLike {
+  id        String @id @default(uuid()) @db.Uuid
+  reviewId  String @db.Uuid
+  userId    String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, userId])
+  @@index([userId, createdAt])
+}
+
 model WatchHistory {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @db.Uuid
-  mediaItemId String   @db.Uuid
-  watchedAt   DateTime @default(now()) @db.Timestamptz(3)
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  mediaItemId    String   @db.Uuid
+  watchCount     Int      @default(1)
+  firstWatchedAt DateTime @default(now()) @db.Timestamptz(3)
+  lastWatchedAt  DateTime @default(now()) @db.Timestamptz(3)
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
 
-  @@index([userId, watchedAt])
+  @@unique([userId, mediaItemId])
+  @@index([userId, lastWatchedAt])
   @@index([mediaItemId])
 }
 
@@ -161,4 +206,16 @@ model Friendship {
   @@unique([userAId, userBId])
   @@index([userBId, status])
   @@index([requestedById])
+}
+
+model CatalogueCheckpoint {
+  key       String    @id
+  query     String
+  mediaType MediaType
+  nextPage  Int?
+  completed Boolean   @default(false)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([mediaType, completed])
 }

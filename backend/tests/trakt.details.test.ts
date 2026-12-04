@@ -1,50 +1,106 @@
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/integrations/trakt/trakt.client", () => ({
+const { traktGet } = vi.hoisted(() => ({
   traktGet: vi.fn(),
 }));
 
-import { traktGet } from "../src/integrations/trakt/trakt.client";
+vi.mock("../src/integrations/trakt/trakt.client", () => ({
+  traktGet,
+}));
+
 import { traktDetailsService } from "../src/integrations/trakt/trakt.details";
 
-const mockedTraktGet = vi.mocked(traktGet);
-
 describe("Trakt details service", () => {
-  beforeEach(() => mockedTraktGet.mockReset());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it("fetches movie details with full extended data", async () => {
-    mockedTraktGet.mockResolvedValue({ found: true } as never);
-    await traktDetailsService.movie("123");
+  it("fetches movie details with full extended data and images", async () => {
+    const movie = {
+      title: "The Matrix",
+      year: 1999,
+      ids: {
+        trakt: 123,
+        slug: "the-matrix-1999",
+      },
+    };
 
-    expect(mockedTraktGet).toHaveBeenCalledWith("/movies/123", {
-      extended: "full",
+    traktGet.mockResolvedValue({
+      found: true,
+      response: {
+        data: movie,
+        headers: {},
+      },
+    });
+
+    const result = await traktDetailsService.movie("the-matrix-1999");
+
+    expect(traktGet).toHaveBeenCalledWith(
+      "/movies/the-matrix-1999",
+      {
+        extended: "full,images",
+      },
+    );
+
+    expect(result).toEqual({
+      found: true,
+      response: {
+        data: movie,
+        headers: {},
+      },
     });
   });
 
   it("fetches show credits from the people endpoint", async () => {
-    mockedTraktGet.mockResolvedValue({ found: true } as never);
-    await traktDetailsService.showCredits("some-show");
+    const credits = {
+      cast: [],
+      crew: {},
+    };
 
-    expect(mockedTraktGet).toHaveBeenCalledWith(
-      "/shows/some-show/people",
-      { extended: "full" },
+    traktGet.mockResolvedValue({
+      found: true,
+      response: {
+        data: credits,
+        headers: {},
+      },
+    });
+
+    const result = await traktDetailsService.showCredits("game-of-thrones");
+
+    expect(traktGet).toHaveBeenCalledWith(
+      "/shows/game-of-thrones/people",
+      {
+        extended: "full",
+      },
     );
+
+    expect(result).toEqual({
+      found: true,
+      response: {
+        data: credits,
+        headers: {},
+      },
+    });
   });
 
-  it("URL-encodes title identifiers", async () => {
-    mockedTraktGet.mockResolvedValue({ found: true } as never);
-    await traktDetailsService.movie("slug with spaces");
-
-    expect(mockedTraktGet).toHaveBeenCalledWith(
-      "/movies/slug%20with%20spaces",
-      { extended: "full" },
+  it("rejects identifiers containing spaces", () => {
+    expect(() =>
+      traktDetailsService.movie("slug with spaces"),
+    ).toThrow(
+      "A valid movie or show identifier is required.",
     );
+
+    expect(traktGet).not.toHaveBeenCalled();
   });
 
-  it("rejects empty identifiers", async () => {
-    await expect(traktDetailsService.show("  ")).rejects.toThrow(
-      "Invalid Trakt title identifier.",
+  it("rejects empty identifiers", () => {
+    expect(() =>
+      traktDetailsService.show(""),
+    ).toThrow(
+      "A valid movie or show identifier is required.",
     );
-    expect(mockedTraktGet).not.toHaveBeenCalled();
+
+    expect(traktGet).not.toHaveBeenCalled();
   });
 });
