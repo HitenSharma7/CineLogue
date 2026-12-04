@@ -26,6 +26,7 @@ import {
   MILITARY_MIGHT_MOVIES,
 } from '@/data/militaryMight';
 import { HomeLanguageShelf } from '@/components/home/HomeLanguageShelf';
+import { PunjabiCinemaShelf } from '@/components/home/PunjabiCinemaShelf';
 
 import { HindiHitsShelf } from '@/components/home/HindiHitsShelf';
 import { VaultHomeBanner } from '@/components/home/VaultHomeBanner';
@@ -560,7 +561,6 @@ export function HomeScreen() {
           { code: 'ta', label: 'Tamil', subtitle: 'Standout films from Tamil cinema.' },
           { code: 'te', label: 'Telugu', subtitle: 'Big-screen storytelling from Telugu cinema.' },
           { code: 'ml', label: 'Malayalam', subtitle: 'Character-led stories and fresh voices.' },
-          { code: 'pa', label: 'Punjabi', subtitle: 'Punjabi films worth discovering.' },
           { code: 'bn', label: 'Bengali', subtitle: 'Distinctive stories from Bengali cinema.' },
           { code: 'kn', label: 'Kannada', subtitle: 'New-wave and essential Kannada films.' },
           { code: 'mr', label: 'Marathi', subtitle: 'A handpicked window into Marathi cinema.' },
@@ -572,6 +572,10 @@ export function HomeScreen() {
             <HomeLanguageShelf language={language} />
           </Animated.View>
         ))}
+
+        <Animated.View entering={enter(shelves.length + 4)}>
+          <PunjabiCinemaShelf />
+        </Animated.View>
 
         {/* HINDI HITS */}
         <Animated.View entering={enter(shelves.length + 12)}>
