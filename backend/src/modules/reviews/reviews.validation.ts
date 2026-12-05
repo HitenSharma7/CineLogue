@@ -41,6 +41,10 @@ export const reviewIdParamsSchema = z.object({
 export const mediaResolveQuerySchema = z.object({
   imdb: z.string().regex(/^tt\\d{7,10}$/).optional(),
   tmdb: z.coerce.number().int().positive().safe().optional(),
+  title: z.string().trim().min(1).max(300),
+  type: z.enum(["movie", "series"]),
+  year: z.coerce.number().int().min(1888).max(2100).optional(),
+  poster: z.string().url().max(2000).optional(),
 }).refine((value) => Boolean(value.imdb || value.tmdb), {
   message: "At least one IMDb or TMDb identifier is required.",
 });
