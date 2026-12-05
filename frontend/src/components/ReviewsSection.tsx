@@ -184,7 +184,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         <View style={styles.ratingOverview}>
           <AppText style={styles.averageRating}>{averageRating}</AppText>
           <StarRating rating={averageRating === '—' ? 0 : Math.round(Number(averageRating))} size={16} />
-          <AppText variant="caption" muted style={styles.communityLabel}>Member ratings</AppText>
+          <AppText variant="caption" muted style={styles.communityLabel}>Latest 50 ratings</AppText>
         </View>
         <View style={[styles.summaryDivider, { backgroundColor: border }]} />
         <View style={styles.ratingBreakdown}>
@@ -216,7 +216,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
             const active = sortMode === mode;
             return (
               <Pressable key={mode} onPress={() => setSortMode(mode)} style={[styles.sortButton, { backgroundColor: active ? `${accent}18` : surface, borderColor: active ? accent : border }]}>
-                <AppText variant="caption" style={[styles.sortText, active && { color: accent }]}>{mode === 'recent' ? 'Recent' : 'Top Rated'}</AppText>
+                <AppText variant="caption" style={[styles.sortText, active && { color: accent }]}>{mode === 'recent' ? 'Recent' : 'Top rated · latest 50'}</AppText>
               </Pressable>
             );
           })}
