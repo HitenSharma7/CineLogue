@@ -148,3 +148,23 @@ export async function apiPatch(path: string, body: unknown, token: string): Prom
   if (!response.ok) throw new ApiError('http', messageFromBody(payload) ?? `Request failed (${response.status}).`, response.status);
   return payload;
 }
+
+
+/** Authenticated JSON DELETE. */
+export async function apiDelete(path: string, token: string): Promise<void> {
+  if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'DELETE',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new ApiError('network', `Could not reach the server at ${ENV.apiBaseUrl}.`);
+  }
+  if (response.status === 204) return;
+  let payload: unknown;
+  try { payload = await response.json(); }
+  catch { if (response.ok) throw new ApiError('invalid-response', 'The server returned a non-JSON response.', response.status); }
+  if (!response.ok) throw new ApiError('http', messageFromBody(payload) ?? `Request failed (${response.status}).`, response.status);
+}
