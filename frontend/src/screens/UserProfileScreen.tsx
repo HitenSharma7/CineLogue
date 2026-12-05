@@ -104,11 +104,10 @@ export function UserProfileScreen() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    // loadProfile deduplicates the same username. A new username increments
+    // requestIdRef, so an older route response cannot overwrite the new one.
+    // Avoid invalidating during Strict Mode's development effect replay.
     void loadProfile();
-    return () => {
-      requestIdRef.current += 1;
-      inFlightRef.current = null;
-    };
   }, [isLoaded, loadProfile]);
 
   const runRelationshipAction = async (action: 'request' | 'accept' | 'reject' | 'cancel' | 'remove') => {
