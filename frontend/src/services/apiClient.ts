@@ -49,7 +49,7 @@ function messageFromBody(body: unknown): string | undefined {
 
 export async function apiGet(
   path: string,
-  opts: { query?: Query; signal?: AbortSignal } = {},
+  opts: { query?: Query; signal?: AbortSignal; token?: string } = {},
 ): Promise<unknown> {
   const controller = new AbortController();
   let timedOut = false;
@@ -68,7 +68,7 @@ export async function apiGet(
     try {
       res = await fetch(buildUrl(path, opts.query), {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
         signal: controller.signal,
       });
     } catch {
