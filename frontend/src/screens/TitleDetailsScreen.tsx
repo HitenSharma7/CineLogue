@@ -656,7 +656,7 @@ export function TitleDetailsScreen() {
                   label="＋ Add to Watchlist"
                   variant="primary"
                   style={{ height: 56, borderRadius: RADII.lg }}
-                  disabled
+                 
                 />
                 <AppButton
                   label="★  Rate this title"
