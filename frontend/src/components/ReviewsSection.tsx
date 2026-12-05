@@ -73,6 +73,8 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
@@ -98,7 +100,6 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         if (!title.ids.imdb && title.ids.tmdb == null) {
           throw new Error('This title has no supported IMDb or TMDb identifier.');
         }
-        const token = isSignedIn ? await getToken() : null;
         const resolvedId = await resolveReviewMediaId(title);
         if (!resolvedId) {
           if (!active) return;
@@ -119,7 +120,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
     })();
 
     return () => { active = false; };
-  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, isSignedIn, getToken]);
+  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews]);
 
   const averageRating = useMemo(() => {
     const rated = reviews.filter((review) => review.rating != null);
@@ -150,7 +151,8 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
     const text = reviewText.trim();
     if (!selectedRating || !text || submitting) return;
     setSubmitting(true);
-    setError(null);
+    setSubmitError(null);
+    setNotice(null);
     try {
       const token = await getToken();
       if (!token) throw new ApiError('http', 'Please sign in to publish a review.', 401);
@@ -160,7 +162,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       closeModal();
       await loadReviews(resolvedId);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not publish your review.');
+      setSubmitError(cause instanceof Error ? cause.message : 'Could not publish your review.');
     } finally {
       setSubmitting(false);
     }
@@ -199,12 +201,13 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       </View>
 
       <Pressable
-        onPress={() => isSignedIn ? setModalVisible(true) : setError('Sign in to publish a review.')}
+        onPress={() => isSignedIn ? setModalVisible(true) : setNotice('Sign in to publish a review.')}
         disabled={loading}
         style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading ? 0.45 : pressed ? 0.82 : 1 }]}
       >
         <AppText style={styles.writeButtonText}>{isSignedIn ? 'Write a Review' : 'Sign in to Review'}</AppText>
       </Pressable>
+      {notice ? <AppText variant="caption" muted>{notice}</AppText> : null}
 
       <View style={styles.listHeader}>
         <AppText variant="heading" style={styles.listTitle}>What people are saying</AppText>
@@ -278,7 +281,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
                 style={[styles.reviewInput, { backgroundColor: surface, borderColor: border, color: theme.colors.text }]}
               />
             </View>
-            {error ? <AppText variant="caption" color={accent}>{error}</AppText> : null}
+            {submitError ? <AppText variant="caption" color={accent}>{submitError}</AppText> : null}
             <Pressable onPress={submitReview} disabled={!selectedRating || !reviewText.trim() || submitting} style={({ pressed }) => [styles.submitButton, { backgroundColor: accent, opacity: !selectedRating || !reviewText.trim() || submitting ? 0.4 : pressed ? 0.82 : 1 }]}>
               {submitting ? <ActivityIndicator color="#FFFFFF" /> : <AppText style={styles.submitButtonText}>Publish Review</AppText>}
             </Pressable>
