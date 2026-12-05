@@ -13,6 +13,7 @@ import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
 import reviewsRoutes from "./modules/reviews/reviews.routes";
 import usersRoutes from "./modules/users/users.routes";
+import tasteDnaRoutes from "./modules/taste-dna/taste-dna.routes";
 
 const app = express();
 
@@ -88,6 +89,7 @@ app.use(`${API_VERSION}/vault`, vaultRoutes);
 app.use(`${API_VERSION}/images`, imagesRoutes);
 app.use(`${API_VERSION}/reviews`, reviewsRoutes);
 app.use(`${API_VERSION}/users`, usersRoutes);
+app.use(`${API_VERSION}/taste-dna`, tasteDnaRoutes);
 
 // Error handling
 app.use(notFoundHandler);
