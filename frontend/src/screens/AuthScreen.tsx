@@ -419,6 +419,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               router.replace(decorateUrl('/complete-profile') as never);
             },
           });
+        } else if (signIn.status === 'needs_first_factor') {
+          const sent = await signIn.emailCode.sendCode();
+          if (sent.error) throw new Error(sent.error.message || 'Could not send the sign-in verification code.');
+          setVerificationMode('login');
         } else {
           throw new Error('Sign-in requires an additional verification step that is not yet supported in this form.');
         }
@@ -445,7 +449,15 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
         await signUp.finalize();
       } else {
-        throw new Error('This sign-in verification method is not supported yet. Please sign in using your account password and configured verification method.');
+        const result = await signIn.emailCode.verifyCode({ code: verificationCode.trim() });
+        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
+        if (signIn.status !== 'complete') throw new Error('Sign-in verification is not complete yet.');
+        await signIn.finalize({
+          navigate: ({ session, decorateUrl }) => {
+            if (session?.currentTask) return;
+            router.replace(decorateUrl('/complete-profile') as never);
+          },
+        });
       }
       router.replace('/complete-profile');
     } catch (err) {
@@ -460,10 +472,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setLoading(true);
     setFormError(null);
     try {
-      if (verificationMode !== 'signup') {
-        throw new Error('Resending sign-in verification codes is not supported in this form.');
-      }
-      const result = await signUp.verifications.sendEmailCode();
+      const result = verificationMode === 'signup'
+        ? await signUp.verifications.sendEmailCode()
+        : await signIn.emailCode.sendCode();
       if (result.error) throw new Error(result.error.message || 'Could not resend the code.');
       setFormError('A new verification code has been sent.');
     } catch (err) {
