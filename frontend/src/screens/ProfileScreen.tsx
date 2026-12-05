@@ -17,7 +17,7 @@ import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
 
 import { SPACING, RADII } from "@/constants/layout";
-import { ApiError } from "@/services/apiClient";
+import { ApiError, apiPost } from "@/services/apiClient";
 import {
   getMyProfile,
   updateMyProfile,
@@ -187,7 +187,8 @@ export function ProfileScreen() {
       await user.reload();
       const token = await getTokenRef.current();
       if (!token) throw new ApiError("http", "Your session expired. Please sign in again.", 401);
-      const updated = await updateMyProfile(token, { avatarUrl: user.imageUrl });
+      const response = await apiPost("/api/v1/auth/profile/avatar/sync", {}, token) as { success: boolean; data: { profile: UserProfile } };
+      const updated = response.data.profile;
       setProfile(updated);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update your profile picture.");
