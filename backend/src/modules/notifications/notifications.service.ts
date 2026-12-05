@@ -18,9 +18,7 @@ export const notificationsService = {
 
   async markRead(userId: string, notificationId: string) {
     const result = await notificationsRepository.markRead(userId, notificationId);
-    if (result.count !== 1) {
-      const exists = await notificationsRepository.list(userId, 1, 1);
-      void exists;
+    if (!result.found) {
       throw new AppError(404, "NOTIFICATION_NOT_FOUND", "Notification not found.");
     }
     return { notificationId, read: true };
