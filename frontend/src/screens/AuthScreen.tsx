@@ -30,7 +30,7 @@ import { Screen } from '@/components/Screen';
 import { BRAND } from '@/config/brand';
 import { MIN_TOUCH_TARGET, RADII, SPACING } from '@/constants/layout';
 import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
-import { signIn, signUp } from '@/services/authService';
+import { useSignIn, useSignUp } from '@clerk/expo';
 import { useTheme } from '@/styles/ThemeProvider';
 
 type Mode = 'login' | 'signup';
@@ -364,6 +364,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationMode, setVerificationMode] = useState<Mode | null>(null);
+  const { signIn, isLoaded: signInLoaded } = useSignIn();
+  const { signUp, isLoaded: signUpLoaded } = useSignUp();
   const [errors, setErrors] = useState<ReturnType<typeof validate>>({});
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -371,6 +375,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const passRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const confirmRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const isSignup = mode === 'signup';
+  const isVerifying = verificationMode !== null;
 
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
@@ -391,14 +396,82 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       shake();
       return;
     }
+    if (!signInLoaded || !signUpLoaded) return;
     setLoading(true);
     try {
-      if (isSignup) await signUp({ name: name.trim(), email: email.trim(), password });
-      else await signIn({ email: email.trim(), password });
-      router.replace('/(tabs)/home'); // unreachable until a real auth service exists
+      if (isSignup) {
+        const result = await signUp.password({
+          emailAddress: email.trim(),
+          password,
+          firstName: name.trim(),
+        });
+        if (result.error) throw new Error(result.error.message || 'Could not create your account.');
+        const sent = await signUp.verifications.sendEmailCode();
+        if (sent.error) throw new Error(sent.error.message || 'Could not send the verification code.');
+        setVerificationMode('signup');
+      } else {
+        const result = await signIn.password({ emailAddress: email.trim(), password });
+        if (result.error) throw new Error(result.error.message || 'Could not sign in.');
+        if (signIn.status === 'complete') {
+          await signIn.finalize();
+          router.replace('/complete-profile');
+        } else if (signIn.status === 'needs_client_trust') {
+          const sent = await signIn.mfa.sendEmailCode();
+          if (sent.error) throw new Error(sent.error.message || 'Could not send the verification code.');
+          setVerificationMode('login');
+        } else if (signIn.status === 'needs_second_factor') {
+          throw new Error('Your account requires an additional verification method that is not configured in this app yet.');
+        } else {
+          throw new Error('Sign-in needs another step. Please check your account settings.');
+        }
+      }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Something went wrong.');
       shake();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyEmail = async () => {
+    if (!verificationMode || !verificationCode.trim()) {
+      setFormError('Enter the verification code sent to your email.');
+      return;
+    }
+    setLoading(true);
+    setFormError(null);
+    try {
+      if (verificationMode === 'signup') {
+        const result = await signUp.verifications.verifyEmailCode({ code: verificationCode.trim() });
+        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
+        if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
+        await signUp.finalize();
+      } else {
+        const result = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
+        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
+        if (signIn.status !== 'complete') throw new Error('Sign-in verification is not complete yet.');
+        await signIn.finalize();
+      }
+      router.replace('/complete-profile');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Verification failed.');
+      shake();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setLoading(true);
+    setFormError(null);
+    try {
+      const result = verificationMode === 'signup'
+        ? await signUp.verifications.sendEmailCode()
+        : await signIn.mfa.sendEmailCode();
+      if (result.error) throw new Error(result.error.message || 'Could not resend the code.');
+      setFormError('A new verification code has been sent.');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not resend the code.');
     } finally {
       setLoading(false);
     }
@@ -494,7 +567,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                 returnKeyType={isSignup ? 'next' : 'done'}
                 onSubmitEditing={isSignup ? () => confirmRef.current?.focus() : submit}
               />
-              {isSignup ? <StrengthMeter password={password} /> : null}
+              {!isVerifying && isSignup ? <StrengthMeter password={password} /> : null}
               {isSignup ? (
                 <Field
                   label="Confirm password"
@@ -508,6 +581,24 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                   returnKeyType="done"
                   onSubmitEditing={submit}
                 />
+              ) : null}
+
+              {isVerifying ? (
+                <View style={{ gap: SPACING.md }}>
+                  <AppText muted variant="caption">We sent a verification code to {email.trim()}. Enter it below to finish {verificationMode === 'signup' ? 'creating your account' : 'signing in'}.</AppText>
+                  <Field
+                    label="Email verification code"
+                    icon="shield-checkmark-outline"
+                    value={verificationCode}
+                    onChangeText={setVerificationCode}
+                    keyboardType="default"
+                    returnKeyType="done"
+                    onSubmitEditing={verifyEmail}
+                  />
+                  <AppButton label="Verify email" loading={loading} disabled={loading} onPress={verifyEmail} />
+                  <AppButton label="Resend code" variant="ghost" loading={loading} disabled={loading} onPress={resendCode} />
+                  <AppButton label="Back" variant="ghost" disabled={loading} onPress={() => { setVerificationMode(null); setVerificationCode(''); setFormError(null); }} />
+                </View>
               ) : null}
 
               {formError ? (
