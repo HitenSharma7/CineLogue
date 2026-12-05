@@ -28,7 +28,11 @@ export function ClerkAuthScreen({ mode }: { mode: Mode }) {
     setBusy(true);
     setError(null);
     try {
-      await startHostedAuth({ mode: mode === "signup" ? "sign-up" : "sign-in" });
+      const result = await startHostedAuth({ mode: mode === "signup" ? "sign-up" : "sign-in" });
+      if (!result.createdSessionId) {
+        setBusy(false);
+        return;
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication could not be started.");
     } finally {
