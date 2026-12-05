@@ -1,5 +1,6 @@
-import React from 'react';
-import { AuthScreen } from '@/screens/AuthScreen';
+import React from "react";
+import { ClerkAuthScreen } from "@/screens/ClerkAuthScreen";
+
 export default function Login() {
-  return <AuthScreen mode="login" />;
+  return <ClerkAuthScreen mode="login" />;
 }
