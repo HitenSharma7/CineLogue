@@ -65,25 +65,43 @@ export function UserProfileScreen() {
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Keep auth values current without recreating the profile-loading callbacks.
+  const getTokenRef = React.useRef(getToken);
+  const isSignedInRef = React.useRef(isSignedIn);
+  const inFlightRef = React.useRef<{ username: string; requestId: number } | null>(null);
+  const requestIdRef = React.useRef(0);
+
+  getTokenRef.current = getToken;
+  isSignedInRef.current = isSignedIn;
+
   const loadRelationship = useCallback(async (userId: string) => {
-    if (!isSignedIn) {
+    if (!isSignedInRef.current) {
       setRelationship(null);
+      setIsOwnProfile(false);
       return;
     }
-    const token = await getToken();
+
+    const token = await getTokenRef.current();
     if (!token) {
       setRelationship(null);
       setIsOwnProfile(false);
       return;
     }
-    const [me, result] = await Promise.all([
-      getMyProfile(token),
-      getRelationship(token, userId),
-    ]);
+
+    // Check ownership before calling the relationship endpoint.
+    const me = await getMyProfile(token);
     const ownProfile = me.id === userId;
+
     setIsOwnProfile(ownProfile);
-    setRelationship(ownProfile ? null : result);
-  }, [getToken, isSignedIn]);
+
+    if (ownProfile) {
+      setRelationship(null);
+      return;
+    }
+
+    const result = await getRelationship(token, userId);
+    setRelationship(result);
+  }, []);
 
   const loadProfile = useCallback(async () => {
     if (!username) {
@@ -92,14 +110,27 @@ export function UserProfileScreen() {
       return;
     }
 
+    // Prevent duplicate requests for the same username (including dev effect replay).
+    if (inFlightRef.current?.username === username) {
+      return;
+    }
+
+    const requestId = ++requestIdRef.current;
+    inFlightRef.current = { username, requestId };
+
     setLoading(true);
     setError(null);
+
     try {
       const [publicProfile, recentReviews, recentRatings] = await Promise.all([
         getUserProfile(username),
         getUserReviews(username),
         getUserRatings(username),
       ]);
+
+      // Ignore responses from an older route/request.
+      if (requestIdRef.current !== requestId) return;
+
       setProfile(publicProfile);
       setReviews(recentReviews);
       setRatings(recentRatings);
@@ -108,17 +139,30 @@ export function UserProfileScreen() {
         await loadRelationship(publicProfile.id);
       } catch {
         // Public profile content remains available if social state cannot load.
-        setRelationship(null);
+        if (requestIdRef.current === requestId) {
+          setRelationship(null);
+        }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load this profile.');
+      if (requestIdRef.current === requestId) {
+        setError(e instanceof Error ? e.message : 'Could not load this profile.');
+      }
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        inFlightRef.current = null;
+        setLoading(false);
+      }
     }
   }, [loadRelationship, username]);
 
   useEffect(() => {
     void loadProfile();
+
+    return () => {
+      // Invalidate an older request when the route username changes/unmounts.
+      requestIdRef.current += 1;
+      inFlightRef.current = null;
+    };
   }, [loadProfile]);
 
   const runRelationshipAction = async (action: 'request' | 'accept' | 'reject' | 'cancel' | 'remove') => {

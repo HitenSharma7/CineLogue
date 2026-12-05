@@ -57,18 +57,38 @@ export function ProfileScreen() {
   // --------------------------------------------------
 
   const getTokenRef = useRef(getToken);
+  const routerRef = useRef(router);
   const requestedUserRef = useRef<string | null>(null);
   const requestIdRef = useRef(0);
 
   // Keep the latest Clerk function without making the
   // profile-loading effect depend on its reference.
   getTokenRef.current = getToken;
+  routerRef.current = router;
+
+  // --------------------------------------------------
+  // DEBUG: PROFILE SCREEN LIFECYCLE
+  // --------------------------------------------------
+
+  useEffect(() => {
+    console.log("[Profile] MOUNT");
+
+    return () => {
+      console.log("[Profile] UNMOUNT");
+    };
+  }, []);
 
   // --------------------------------------------------
   // LOAD PROFILE
   // --------------------------------------------------
 
   useEffect(() => {
+    console.log("[Profile] LOAD EFFECT", {
+      isLoaded,
+      isSignedIn,
+      userId: user?.id,
+    });
+
     if (!isLoaded) return;
 
     // User signed out.
@@ -110,7 +130,11 @@ export function ProfileScreen() {
           );
         }
 
+        console.log("[Profile] API REQUEST START");
         const result = await getMyProfile(token);
+        console.log("[Profile] API REQUEST SUCCESS", {
+          username: result.username,
+        });
 
         // Ignore outdated responses.
         if (requestIdRef.current !== currentRequestId) {
@@ -122,12 +146,14 @@ export function ProfileScreen() {
         setUsername(result.username);
         setBio(result.bio ?? "");
       } catch (e) {
+        console.log("[Profile] API REQUEST FAILED", e);
+
         if (requestIdRef.current !== currentRequestId) {
           return;
         }
 
         if (e instanceof ApiError && e.status === 409) {
-          router.replace("/complete-profile");
+          routerRef.current.replace("/complete-profile");
           return;
         }
 
@@ -137,6 +163,8 @@ export function ProfileScreen() {
             : "Could not load your profile."
         );
       } finally {
+        console.log("[Profile] API REQUEST FINISHED");
+
         if (requestIdRef.current === currentRequestId) {
           setLoading(false);
         }
@@ -144,7 +172,7 @@ export function ProfileScreen() {
     };
 
     void loadProfile();
-  }, [isLoaded, isSignedIn, user?.id, router]);
+  }, [isLoaded, isSignedIn, user?.id]);
 
   // --------------------------------------------------
   // AVATAR UPLOAD
@@ -295,11 +323,10 @@ export function ProfileScreen() {
   // LOADING STATE
   // --------------------------------------------------
 
-  if (!isLoaded || loading) {
+  if (!isLoaded) {
     return (
       <Screen>
         <ScreenHeader title="Profile" />
-
         <View
           style={{
             flex: 1,
@@ -386,6 +413,24 @@ export function ProfileScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {loading ? (
+          <View
+            style={{
+              flex: 1,
+              minHeight: 260,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: SPACING.md,
+            }}
+          >
+            <ActivityIndicator
+              size="large"
+              color={theme.colors.accent}
+            />
+            <AppText muted>Loading your profile...</AppText>
+          </View>
+        ) : (
+          <>
         {/* PROFILE HEADER */}
 
         <View
@@ -519,9 +564,10 @@ export function ProfileScreen() {
         ) : (
           <>
             {/* BIO */}
-
+            
             {profile?.bio ? (
               <AppText>{profile.bio}</AppText>
+              
             ) : (
               <AppText muted>
                 Add a bio so people know what kind of films you love.
@@ -564,7 +610,7 @@ export function ProfileScreen() {
             />
           </>
         )}
-
+                
         {/* ERROR */}
 
         {error ? (
@@ -572,6 +618,8 @@ export function ProfileScreen() {
             {error}
           </AppText>
         ) : null}
+          </>
+        )}
       </ScrollView>
     </Screen>
   );
