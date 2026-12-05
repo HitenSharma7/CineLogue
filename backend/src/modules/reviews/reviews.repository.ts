@@ -347,7 +347,7 @@ export const reviewsRepository: ReviewsRepository = {
     ]);
 
     return {
-      items: items.map((item) => toMapperInput(item)),
+      items: await attachRatings(items),
       total,
     };
   },
