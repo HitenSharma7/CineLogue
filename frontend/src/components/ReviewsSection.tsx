@@ -97,7 +97,15 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         if (!title.ids.imdb && title.ids.tmdb == null) {
           throw new Error('This title has no supported IMDb or TMDb identifier.');
         }
-        const resolvedId = await resolveReviewMediaId(title);
+        const token = isSignedIn ? await getToken() : null;
+        const resolvedId = await resolveReviewMediaId(title, token);
+        if (!resolvedId) {
+          if (!active) return;
+          setMediaItemId(null);
+          setReviews([]);
+          setTotal(0);
+          return;
+        }
         if (!active) return;
         setMediaItemId(resolvedId);
         await loadReviews(resolvedId, sortMode);
@@ -110,7 +118,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
     })();
 
     return () => { active = false; };
-  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, sortMode]);
+  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, sortMode, isSignedIn, getToken]);
 
   const averageRating = useMemo(() => {
     const rated = reviews.filter((review) => review.rating != null);
