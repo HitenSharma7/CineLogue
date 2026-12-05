@@ -418,12 +418,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               router.replace(decorateUrl('/complete-profile') as never);
             },
           });
-        } else if (signIn.status === 'needs_first_factor') {
-          const sent = await signIn.emailCode.sendCode();
-          if (sent.error) throw new Error(sent.error.message || 'Could not send the sign-in verification code.');
-          setVerificationMode('login');
         } else {
-          throw new Error('Sign-in requires an additional verification step that is not yet supported in this form.');
+          throw new Error('Your account requires an additional verification step. Configure password sign-in or contact support.');
         }
       }
     } catch (err) {
@@ -447,16 +443,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
         if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
         await signUp.finalize();
-      } else {
-        const result = await signIn.emailCode.verifyCode({ code: verificationCode.trim() });
-        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
-        if (signIn.status !== 'complete') throw new Error('Sign-in verification is not complete yet.');
-        await signIn.finalize({
-          navigate: ({ session, decorateUrl }) => {
-            if (session?.currentTask) return;
-            router.replace(decorateUrl('/complete-profile') as never);
-          },
-        });
       }
       router.replace('/complete-profile');
     } catch (err) {
@@ -471,9 +457,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setLoading(true);
     setFormError(null);
     try {
-      const result = verificationMode === 'signup'
-        ? await signUp.verifications.sendEmailCode()
-        : await signIn.emailCode.sendCode();
+      if (verificationMode !== 'signup') return;
+      const result = await signUp.verifications.sendEmailCode();
       if (result.error) throw new Error(result.error.message || 'Could not resend the code.');
       setFormError('A new verification code has been sent.');
     } catch (err) {
@@ -537,7 +522,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                 </AppText>
               </View>
 
-              {isSignup ? (
+              {!isVerifying && isSignup ? (
                 <Field
                   label="Name"
                   icon="person-outline"
@@ -549,7 +534,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                   onSubmitEditing={() => emailRef.current?.focus()}
                 />
               ) : null}
-              <Field
+              {!isVerifying ? <Field
                 label="Email"
                 icon="mail-outline"
                 value={email}
@@ -560,8 +545,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                 inputRef={emailRef}
                 returnKeyType="next"
                 onSubmitEditing={() => passRef.current?.focus()}
-              />
-              <Field
+              /> : null}
+              {!isVerifying ? <Field
                 label="Password"
                 icon="lock-closed-outline"
                 value={password}
@@ -572,9 +557,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                 inputRef={passRef}
                 returnKeyType={isSignup ? 'next' : 'done'}
                 onSubmitEditing={isSignup ? () => confirmRef.current?.focus() : submit}
-              />
+              /> : null}
               {!isVerifying && isSignup ? <StrengthMeter password={password} /> : null}
-              {isSignup ? (
+              {!isVerifying && isSignup ? (
                 <Field
                   label="Confirm password"
                   icon="shield-checkmark-outline"
@@ -627,9 +612,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                 </Animated.View>
               ) : null}
 
-              <View style={{ marginTop: SPACING.xs }}>
-                <AppButton label={isSignup ? 'Create account' : 'Sign in'} loading={loading} onPress={submit} />
-              </View>
+              {!isVerifying ? <View style={{ marginTop: SPACING.xs }}>
+                <AppButton label={isSignup ? 'Create account' : 'Sign in'} loading={loading} disabled={loading} onPress={submit} />
+              </View> : null}
             </View>
           </Animated.View>
 
