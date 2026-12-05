@@ -1,4 +1,4 @@
-import { apiGet, apiPost, ApiError } from '@/services/apiClient';
+import { apiGet, apiPost, apiPostPublic, ApiError } from '@/services/apiClient';
 
 export type ReviewAuthor = {
   id: string;
@@ -30,10 +30,21 @@ function unwrap<T>(value: unknown): T {
 }
 
 export async function resolveReviewMediaId(
-  ids: { imdb: string | null; tmdb: number | null },
+  title: {
+    ids: { imdb: string | null; tmdb: number | null };
+    title: string;
+    type: string | null;
+    year: number | null;
+    poster: string | null;
+  },
 ): Promise<string> {
-  const response = await apiGet('/api/v1/reviews/media/resolve', {
-    query: { imdb: ids.imdb ?? undefined, tmdb: ids.tmdb ?? undefined },
+  const response = await apiPostPublic('/api/v1/reviews/media/resolve', {
+    imdb: title.ids.imdb ?? undefined,
+    tmdb: title.ids.tmdb ?? undefined,
+    title: title.title,
+    type: title.type === 'series' ? 'series' : 'movie',
+    year: title.year ?? undefined,
+    poster: title.poster ?? undefined,
   });
   const data = unwrap<{ mediaItemId: string }>(response);
   if (!data.mediaItemId) throw new ApiError('invalid-response', 'The server did not return a catalogue media ID.');
