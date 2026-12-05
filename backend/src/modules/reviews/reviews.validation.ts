@@ -38,7 +38,7 @@ export const reviewIdParamsSchema = z.object({
   reviewId: uuidSchema,
 });
 
-export const mediaResolveQuerySchema = z.object({
+export const mediaResolveBodySchema = z.object({
   imdb: z.string().regex(/^tt\\d{7,10}$/).optional(),
   tmdb: z.coerce.number().int().positive().safe().optional(),
   title: z.string().trim().min(1).max(300),
@@ -142,4 +142,4 @@ export type UserReviewsQuery = z.infer<
   typeof userReviewsQuerySchema
 >;
 
-export type MediaResolveQuery = z.infer<typeof mediaResolveQuerySchema>;
+export type MediaResolveBody = z.infer<typeof mediaResolveBodySchema>;
