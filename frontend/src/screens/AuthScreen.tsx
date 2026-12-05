@@ -376,6 +376,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const confirmRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const isSignup = mode === 'signup';
   const isVerifying = verificationMode !== null;
+  const isBusy = loading || signInFetchStatus === 'fetching' || signUpFetchStatus === 'fetching';
 
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
@@ -443,6 +444,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       setFormError('Enter the verification code sent to your email.');
       return;
     }
+
     setLoading(true);
     setFormError(null);
     try {
@@ -450,7 +452,19 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         const result = await signUp.verifications.verifyEmailCode({ code: verificationCode.trim() });
         if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
         if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
+
         await signUp.finalize({
+          navigate: ({ session, decorateUrl }) => {
+            if (session?.currentTask) return;
+            router.replace(decorateUrl('/complete-profile') as never);
+          },
+        });
+      } else {
+        const result = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
+        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
+        if (signIn.status !== 'complete') throw new Error('Sign-in verification is not complete yet.');
+
+        await signIn.finalize({
           navigate: ({ session, decorateUrl }) => {
             if (session?.currentTask) return;
             router.replace(decorateUrl('/complete-profile') as never);
@@ -510,9 +524,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             </AppText>
           </Animated.View>
 
-          <Animated.View entering={enter(80)}>
+          {!isVerifying ? <Animated.View entering={enter(80)}>
             <ModeSwitch mode={mode} accent={accent} onChange={(m) => router.replace(m === 'login' ? '/login' : '/signup')} />
-          </Animated.View>
+          </Animated.View> : null}
 
           {/* Form card */}
           <Animated.View entering={enter(160)} style={shakeStyle}>
@@ -528,10 +542,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             >
               <View style={{ gap: 4, marginBottom: SPACING.xs }}>
                 <AppText variant="title" accessibilityRole="header">
-                  {isSignup ? 'Create your account' : 'Welcome back'}
+                  {isVerifying ? 'Verify your email' : isSignup ? 'Create your account' : 'Welcome back'}
                 </AppText>
                 <AppText muted variant="caption">
-                  {isSignup ? 'Build your watchlist and discover your Taste DNA.' : 'Sign in to pick up right where you left off.'}
+                  {isVerifying ? 'Enter the one-time code we sent to your email.' : isSignup ? 'Build your watchlist and discover your Taste DNA.' : 'Sign in to pick up right where you left off.'}
                 </AppText>
               </View>
 
@@ -599,7 +613,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
                     returnKeyType="done"
                     onSubmitEditing={verifyEmail}
                   />
-                  <AppButton label="Verify email" loading={loading} disabled={loading} onPress={verifyEmail} />
+                  <AppButton label="Verify email" loading={isBusy} disabled={isBusy} onPress={verifyEmail} />
                   <AppButton label="Resend code" variant="ghost" loading={loading} disabled={loading} onPress={resendCode} />
                   <AppButton label="Back" variant="ghost" disabled={loading} onPress={() => { setVerificationMode(null); setVerificationCode(''); setFormError(null); }} />
                 </View>
@@ -626,20 +640,21 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               ) : null}
 
               {!isVerifying ? <View style={{ marginTop: SPACING.xs }}>
-                <AppButton label={isSignup ? 'Create account' : 'Sign in'} loading={loading} disabled={loading} onPress={submit} />
+                <AppButton label={isSignup ? 'Create account' : 'Sign in'} loading={isBusy} disabled={isBusy} onPress={submit} />
               </View> : null}
             </View>
           </Animated.View>
 
           {/* Divider + guest */}
-          <Animated.View entering={enter(260)} style={{ gap: SPACING.md }}>
+          {!isVerifying ? <Animated.View entering={enter(260)} style={{ gap: SPACING.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
               <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' }} />
               <AppText muted variant="caption">or</AppText>
               <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.18)' }} />
             </View>
             <AppButton label="Continue as guest" variant="ghost" onPress={() => router.replace('/(tabs)/home')} />
-          </Animated.View>
+          </Animated.View> : null}
+          <View nativeID="clerk-captcha" />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
