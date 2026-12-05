@@ -10,7 +10,7 @@ export const watchHistoryQuerySchema = z.object({
 });
 
 export const markWatchedBodySchema = z.object({
-  id: z.string().trim().min(1).max(32).regex(/^(tt\\d{7,10}|\\d+)$/, "A valid IMDb or TMDb ID is required."),
+  id: z.string().trim().min(1).max(32).regex(/^(tt\d{7,10}|\d+)$/, "A valid IMDb or TMDb ID is required."),
   type: z.enum(["movie", "series"]),
 }).strict();
 
