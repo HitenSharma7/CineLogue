@@ -646,7 +646,7 @@ export function TitleDetailsScreen() {
             )}
             {/* Reviews */}
 <FadeIn delay={460}>
-  <ReviewsSection />
+  <ReviewsSection title={data} />
 </FadeIn>
 
             {/* Actions (placeholders until watchlist / rating integration) */}
