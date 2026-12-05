@@ -71,6 +71,7 @@ export interface UserReviewsResponse {
  */
 export interface CreateReviewInput {
   text: string;
+  rating: number;
 }
 
 /**
