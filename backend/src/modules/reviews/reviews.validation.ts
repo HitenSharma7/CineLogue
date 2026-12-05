@@ -39,7 +39,7 @@ export const reviewIdParamsSchema = z.object({
 });
 
 export const mediaResolveBodySchema = z.object({
-  imdb: z.string().regex(/^tt\\d{7,10}$/).optional(),
+  imdb: z.string().regex(/^tt\d{7,10}$/).optional(),
   tmdb: z.coerce.number().int().positive().safe().optional(),
   title: z.string().trim().min(1).max(300),
   type: z.enum(["movie", "series"]),
