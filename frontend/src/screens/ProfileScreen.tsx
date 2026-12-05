@@ -596,6 +596,12 @@ export function ProfileScreen() {
             />
 
             <AppButton
+              label="Watch history"
+              variant="secondary"
+              onPress={() => router.push("/watch-history")}
+            />
+
+            <AppButton
               label="Settings"
               variant="ghost"
               onPress={() => router.push("/settings")}
