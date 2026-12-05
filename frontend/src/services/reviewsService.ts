@@ -29,30 +29,40 @@ function unwrap<T>(value: unknown): T {
   return (value as ApiEnvelope<T>).data;
 }
 
-export async function resolveReviewMediaId(
-  title: {
-    ids: { imdb: string | null; tmdb: number | null };
-    title: string;
-    type: string | null;
-    year: number | null;
-    poster: string | null;
-  },
-  token?: string | null,
-): Promise<string | null> {
-  const query = { imdb: title.ids.imdb ?? undefined, tmdb: title.ids.tmdb ?? undefined };
-  const lookup = await apiGet('/api/v1/reviews/media/resolve', { query });
-  const existing = unwrap<{ mediaItemId: string | null }>(lookup);
-  if (existing.mediaItemId) return existing.mediaItemId;
-  if (!token) return null;
+export type ReviewTitleMetadata = {
+  ids: { imdb: string | null; tmdb: number | null };
+  title: string;
+  type: string | null;
+  year: number | null;
+  poster: string | null;
+};
 
-  const created = await apiPost('/api/v1/reviews/media/resolve', {
-    ...query,
+function externalTitleIds(title: ReviewTitleMetadata) {
+  return { imdb: title.ids.imdb ?? undefined, tmdb: title.ids.tmdb ?? undefined };
+}
+
+export async function resolveReviewMediaId(
+  title: ReviewTitleMetadata,
+): Promise<string | null> {
+  const lookup = await apiGet('/api/v1/reviews/media/resolve', {
+    query: externalTitleIds(title),
+  });
+  const existing = unwrap<{ mediaItemId: string | null }>(lookup);
+  return existing.mediaItemId ?? null;
+}
+
+export async function createReviewMediaItem(
+  title: ReviewTitleMetadata,
+  token: string,
+): Promise<string> {
+  const response = await apiPost('/api/v1/reviews/media/resolve', {
+    ...externalTitleIds(title),
     title: title.title,
     type: title.type === 'series' ? 'series' : 'movie',
     year: title.year ?? undefined,
     poster: title.poster ?? undefined,
   }, token);
-  const data = unwrap<{ mediaItemId: string }>(created);
+  const data = unwrap<{ mediaItemId: string }>(response);
   if (!data.mediaItemId) throw new ApiError('invalid-response', 'The server did not return a catalogue media ID.');
   return data.mediaItemId;
 }
