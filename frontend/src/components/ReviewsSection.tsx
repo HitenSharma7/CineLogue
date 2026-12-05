@@ -11,7 +11,7 @@ import {
 
 import { AppText } from '@/components/AppText';
 import { RADII, SPACING } from '@/constants/layout';
-import { createReviewMediaItem, getMediaReviews, publishMediaReview, resolveReviewMediaId, type Review } from '@/services/reviewsService';
+import { createReviewMediaItem, getMediaReviews, likeReview, publishMediaReview, resolveReviewMediaId, unlikeReview, type Review } from '@/services/reviewsService';
 import type { TitleDetails } from '@/type/movie';
 import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/styles/ThemeProvider';
@@ -38,7 +38,23 @@ function UserAvatar({ name, accent }: { name: string; accent: string }) {
   );
 }
 
-function ReviewCard({ review, accent, surface, border }: { review: Review; accent: string; surface: string; border: string }) {
+function ReviewCard({
+  review,
+  accent,
+  surface,
+  border,
+  isSignedIn,
+  isLikePending,
+  onToggleLike,
+}: {
+  review: Review;
+  accent: string;
+  surface: string;
+  border: string;
+  isSignedIn: boolean;
+  isLikePending: boolean;
+  onToggleLike: (review: Review) => void;
+}) {
   const name = review.author.displayName?.trim() || review.author.username;
   const date = new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   return (
@@ -54,6 +70,32 @@ function ReviewCard({ review, accent, surface, border }: { review: Review; accen
         {review.rating != null ? <StarRating rating={review.rating} size={13} /> : null}
       </View>
       <AppText muted style={styles.reviewText}>{review.text}</AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={review.likedByMe ? `Unlike review, ${review.likeCount} likes` : `Like review, ${review.likeCount} likes`}
+        accessibilityState={{ disabled: isLikePending, selected: review.likedByMe }}
+        disabled={isLikePending}
+        onPress={() => onToggleLike(review)}
+        hitSlop={6}
+        style={({ pressed }) => [
+          styles.likeButton,
+          {
+            backgroundColor: review.likedByMe ? `${accent}18` : 'transparent',
+            borderColor: review.likedByMe ? `${accent}55` : border,
+            opacity: isLikePending ? 0.55 : pressed ? 0.7 : 1,
+          },
+        ]}
+      >
+        <AppText style={[styles.likeIcon, { color: review.likedByMe ? accent : 'rgba(128,128,128,0.9)' }]}>
+          {review.likedByMe ? '♥' : '♡'}
+        </AppText>
+        <AppText variant="caption" style={[styles.likeLabel, review.likedByMe && { color: accent }]}>
+          {review.likedByMe ? 'Liked' : 'Like'}
+        </AppText>
+        <AppText variant="caption" muted style={styles.likeCount}>
+          {review.likeCount}
+        </AppText>
+      </Pressable>
     </View>
   );
 }
@@ -87,6 +129,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
+  const [pendingLikeIds, setPendingLikeIds] = useState<Set<string>>(() => new Set());
 
   const loadReviews = useCallback(
     async (resolvedId: string, isCurrent: () => boolean = () => true) => {
@@ -154,6 +197,47 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       ? copy.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
       : copy.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }, [reviews, sortMode]);
+
+  const toggleReviewLike = async (review: Review) => {
+    if (!isSignedIn) {
+      setNotice('Sign in to like reviews.');
+      return;
+    }
+    if (pendingLikeIds.has(review.id)) return;
+
+    const wasLiked = review.likedByMe;
+    setNotice(null);
+    setPendingLikeIds((current) => new Set(current).add(review.id));
+    setReviews((current) => current.map((item) => item.id === review.id
+      ? { ...item, likedByMe: !wasLiked, likeCount: Math.max(0, item.likeCount + (wasLiked ? -1 : 1)) }
+      : item));
+
+    try {
+      const token = await getTokenRef.current();
+      if (!token) throw new ApiError('http', 'Please sign in to like a review.', 401);
+
+      if (wasLiked) {
+        await unlikeReview(review.id, token);
+      } else {
+        const result = await likeReview(review.id, token);
+        setReviews((current) => current.map((item) => item.id === review.id
+          ? { ...item, likeCount: result.likeCount, likedByMe: result.likedByMe }
+          : item));
+      }
+    } catch (cause) {
+      // Roll back the optimistic state when the request fails.
+      setReviews((current) => current.map((item) => item.id === review.id
+        ? { ...item, likedByMe: wasLiked, likeCount: Math.max(0, item.likeCount + (wasLiked ? 1 : -1)) }
+        : item));
+      setNotice(cause instanceof Error ? cause.message : 'Could not update your like. Please try again.');
+    } finally {
+      setPendingLikeIds((current) => {
+        const next = new Set(current);
+        next.delete(review.id);
+        return next;
+      });
+    }
+  };
 
   const closeModal = () => {
     setModalVisible(false);
@@ -247,7 +331,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         </View>
       ) : sortedReviews.length ? (
         <View style={styles.reviewList}>
-          {sortedReviews.map((review) => <ReviewCard key={review.id} review={review} accent={accent} surface={surface} border={border} />)}
+          {sortedReviews.map((review) => <ReviewCard key={review.id} review={review} accent={accent} surface={surface} border={border} isSignedIn={Boolean(isSignedIn)} isLikePending={pendingLikeIds.has(review.id)} onToggleLike={toggleReviewLike} />)}
         </View>
       ) : (
         <View style={[styles.emptyState, { backgroundColor: surface, borderColor: border }]}>
@@ -342,6 +426,10 @@ const styles = StyleSheet.create({
   userDetails: { flex: 1, gap: 3 },
   userName: { fontSize: 14, fontWeight: '800' },
   reviewText: { fontSize: 14, lineHeight: 22 },
+  likeButton: { alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, borderRadius: RADII.pill, borderWidth: 1 },
+  likeIcon: { fontSize: 17, lineHeight: 20, fontWeight: '800' },
+  likeLabel: { fontWeight: '800' },
+  likeCount: { fontVariant: ['tabular-nums'] },
   emptyState: { padding: SPACING.xl, borderRadius: RADII.lg, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: SPACING.sm },
   emptyTitle: { fontSize: 18, fontWeight: '800' },
   emptyDescription: { textAlign: 'center', lineHeight: 20 },
