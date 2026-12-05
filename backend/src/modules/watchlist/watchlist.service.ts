@@ -1,3 +1,4 @@
+import { AppError } from "../../utils/AppError";
 import { getTitleDetails } from "../movies/movies.service";
 import { watchlistRepository } from "./watchlist.repository";
 
@@ -17,7 +18,11 @@ export async function addTitleToWatchlist(userId: string, input: AddWatchlistBod
   const externalId = details.ids.imdb ?? (details.ids.tmdb !== null ? String(details.ids.tmdb) : null);
 
   if (!provider || !externalId) {
-    throw new Error("The movie provider did not return a supported external ID.");
+    throw new AppError(
+      502,
+      "PROVIDER_ERROR",
+      "The movie data service did not return a supported external ID.",
+    );
   }
 
   const releaseDate = details.releaseDate ? new Date(details.releaseDate) : null;
