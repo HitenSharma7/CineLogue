@@ -49,6 +49,8 @@ export function WatchHistoryScreen() {
     if (nextPage > 1 && loadingMoreRef.current) return;
     const requestId = ++requestIdRef.current;
     if (nextPage === 1) {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
       if (refresh) setRefreshing(true);
       else setLoading(true);
     } else {
