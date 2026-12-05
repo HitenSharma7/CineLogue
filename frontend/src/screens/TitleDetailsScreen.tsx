@@ -26,6 +26,7 @@ import { resolveImageUrl } from '@/services/imageService';
 import { useTheme } from '@/styles/ThemeProvider';
 import { ReviewsSection } from '@/components/ReviewsSection';
 import { TrailerCard } from '@/components/TrailerCard';
+import { WatchlistAction } from '@/components/WatchlistAction';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const HERO_HEIGHT = SCREEN_HEIGHT * 0.55;
@@ -649,15 +650,10 @@ export function TitleDetailsScreen() {
   <ReviewsSection title={data} />
 </FadeIn>
 
-            {/* Actions (placeholders until watchlist / rating integration) */}
+            {/* Watchlist */}
             <FadeIn delay={500}>
               <View style={styles.actions}>
-                <AppButton
-                  label="＋ Add to Watchlist"
-                  variant="primary"
-                  style={{ height: 56, borderRadius: RADII.lg }}
-                 
-                />
+                <WatchlistAction title={data} />
                 <AppButton
                   label="★  Rate this title"
                   variant="ghost"

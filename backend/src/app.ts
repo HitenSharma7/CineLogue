@@ -13,6 +13,7 @@ import reviewsRoutes from "./modules/reviews/reviews.routes";
 import authRoutes from "./modules/auth/auth.routes";
 import usersRoutes from "./modules/users/users.routes";
 import socialRoutes from "./modules/social/social.routes";
+import watchlistRoutes from "./modules/watchlist/watchlist.routes";
 
 const app = express();
 
@@ -123,6 +124,7 @@ app.use(`${API_VERSION}/reviews`, reviewsRoutes);
 app.use(`${API_VERSION}/auth`, authRoutes);
 app.use(`${API_VERSION}/users`, usersRoutes);
 app.use(`${API_VERSION}/social`, socialRoutes);
+app.use(`${API_VERSION}/watchlist`, watchlistRoutes);
 
 /* =========================================================
    Error handling
