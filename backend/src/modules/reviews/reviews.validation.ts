@@ -38,6 +38,13 @@ export const reviewIdParamsSchema = z.object({
   reviewId: uuidSchema,
 });
 
+export const mediaResolveQuerySchema = z.object({
+  imdb: z.string().regex(/^tt\\d{7,10}$/).optional(),
+  tmdb: z.coerce.number().int().positive().safe().optional(),
+}).refine((value) => Boolean(value.imdb || value.tmdb), {
+  message: "At least one IMDb or TMDb identifier is required.",
+});
+
 export const mediaResolveBodySchema = z.object({
   imdb: z.string().regex(/^tt\d{7,10}$/).optional(),
   tmdb: z.coerce.number().int().positive().safe().optional(),
