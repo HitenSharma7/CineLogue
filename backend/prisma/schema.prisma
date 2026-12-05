@@ -236,6 +236,7 @@ model Notification {
   actorId     String           @db.Uuid
   type        NotificationType
   entityId    String?          @db.Uuid
+  dedupeKey   String           @unique
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
   readAt      DateTime?        @db.Timestamptz(3)
 
