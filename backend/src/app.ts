@@ -14,10 +14,6 @@ import authRoutes from "./modules/auth/auth.routes";
 
 const app = express();
 
-// Clerk must run before CORS, parsing, and every other middleware.
-app.use(clerkSession);
-
-
 /* =========================================================
    Application configuration
 ========================================================= */
@@ -61,6 +57,9 @@ app.use(
     exposedHeaders: ["X-Request-ID"],
   }),
 );
+
+// Run Clerk after CORS so browser preflight requests are handled correctly.
+app.use(clerkSession);
 
 /* =========================================================
    Request identification
