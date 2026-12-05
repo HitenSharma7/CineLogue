@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   displayName: string | null
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,6 +43,7 @@ export type UserMaxAggregateOutputType = {
   displayName: string | null
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -53,6 +55,7 @@ export type UserCountAggregateOutputType = {
   displayName: number
   avatarUrl: number
   bio: number
+  tasteDnaPublic: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -66,6 +69,7 @@ export type UserMinAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -77,6 +81,7 @@ export type UserMaxAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -88,6 +93,7 @@ export type UserCountAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -172,6 +178,7 @@ export type UserGroupByOutputType = {
   displayName: string
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -204,6 +211,7 @@ export type UserWhereInput = {
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   watchlist?: Prisma.WatchlistListRelationFilter
@@ -223,6 +231,7 @@ export type UserOrderByWithRelationInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   watchlist?: Prisma.WatchlistOrderByRelationAggregateInput
@@ -245,6 +254,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   watchlist?: Prisma.WatchlistListRelationFilter
@@ -264,6 +274,7 @@ export type UserOrderByWithAggregationInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -281,6 +292,7 @@ export type UserScalarWhereWithAggregatesInput = {
   displayName?: Prisma.StringWithAggregatesFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -292,6 +304,7 @@ export type UserCreateInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -311,6 +324,7 @@ export type UserUncheckedCreateInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -330,6 +344,7 @@ export type UserUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -349,6 +364,7 @@ export type UserUncheckedUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -368,6 +384,7 @@ export type UserCreateManyInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -379,6 +396,7 @@ export type UserUpdateManyMutationInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -390,6 +408,7 @@ export type UserUncheckedUpdateManyInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -401,6 +420,7 @@ export type UserCountOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -412,6 +432,7 @@ export type UserMaxOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,6 +444,7 @@ export type UserMinOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -438,6 +460,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -563,6 +589,7 @@ export type UserCreateWithoutWatchlistInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
@@ -581,6 +608,7 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
@@ -615,6 +643,7 @@ export type UserUpdateWithoutWatchlistInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
@@ -633,6 +662,7 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
@@ -651,6 +681,7 @@ export type UserCreateWithoutRatingsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -669,6 +700,7 @@ export type UserUncheckedCreateWithoutRatingsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -703,6 +735,7 @@ export type UserUpdateWithoutRatingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -721,6 +754,7 @@ export type UserUncheckedUpdateWithoutRatingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -739,6 +773,7 @@ export type UserCreateWithoutReviewsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -757,6 +792,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -791,6 +827,7 @@ export type UserUpdateWithoutReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -809,6 +846,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -827,6 +865,7 @@ export type UserCreateWithoutReviewLikesInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -845,6 +884,7 @@ export type UserUncheckedCreateWithoutReviewLikesInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -879,6 +919,7 @@ export type UserUpdateWithoutReviewLikesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -897,6 +938,7 @@ export type UserUncheckedUpdateWithoutReviewLikesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -915,6 +957,7 @@ export type UserCreateWithoutWatchHistoryInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -933,6 +976,7 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -967,6 +1011,7 @@ export type UserUpdateWithoutWatchHistoryInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -985,6 +1030,7 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1003,6 +1049,7 @@ export type UserCreateWithoutFriendshipsAsUserAInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1021,6 +1068,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserAInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1044,6 +1092,7 @@ export type UserCreateWithoutFriendshipsAsUserBInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1062,6 +1111,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserBInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1085,6 +1135,7 @@ export type UserCreateWithoutFriendshipRequestsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1103,6 +1154,7 @@ export type UserUncheckedCreateWithoutFriendshipRequestsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1137,6 +1189,7 @@ export type UserUpdateWithoutFriendshipsAsUserAInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1155,6 +1208,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserAInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1184,6 +1238,7 @@ export type UserUpdateWithoutFriendshipsAsUserBInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1202,6 +1257,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserBInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1231,6 +1287,7 @@ export type UserUpdateWithoutFriendshipRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1249,6 +1306,7 @@ export type UserUncheckedUpdateWithoutFriendshipRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1361,6 +1419,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
@@ -1381,6 +1440,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1392,6 +1452,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1403,11 +1464,12 @@ export type UserSelectScalar = {
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clerkId" | "username" | "displayName" | "avatarUrl" | "bio" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clerkId" | "username" | "displayName" | "avatarUrl" | "bio" | "tasteDnaPublic" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
   ratings?: boolean | Prisma.User$ratingsArgs<ExtArgs>
@@ -1441,6 +1503,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     displayName: string
     avatarUrl: string | null
     bio: string | null
+    tasteDnaPublic: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -1880,6 +1943,7 @@ export interface UserFieldRefs {
   readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly avatarUrl: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>
+  readonly tasteDnaPublic: Prisma.FieldRef<"User", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
