@@ -22,12 +22,12 @@ function otherUser(record: {
   return record.userAId === userId ? record.userB : record.userA;
 }
 
-function requestSender(record: {
+function requestCounterparty(record: {
   requestedById: string;
   userA: { id: string; username: string; displayName: string; avatarUrl: string | null };
   userB: { id: string; username: string; displayName: string; avatarUrl: string | null };
 }) {
-  return record.requestedById === record.userA.id ? record.userA : record.userB;
+  return record.requestedById === record.userA.id ? record.userB : record.userA;
 }
 
 export const socialService = {
@@ -125,7 +125,7 @@ export const socialService = {
     return {
       requests: result.items.map((item) => ({
         requestId: item.id,
-        user: requestSender(item),
+        user: requestCounterparty(item),
         createdAt: item.createdAt.toISOString(),
       })),
       pagination: pagination(page, limit, result.total),
