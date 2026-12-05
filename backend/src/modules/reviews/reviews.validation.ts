@@ -148,5 +148,7 @@ export type MediaReviewsQuery = z.infer<
 export type UserReviewsQuery = z.infer<
   typeof userReviewsQuerySchema
 >;
-
+export type MediaResolveQuery = z.infer<
+  typeof mediaResolveQuerySchema
+>;
 export type MediaResolveBody = z.infer<typeof mediaResolveBodySchema>;
