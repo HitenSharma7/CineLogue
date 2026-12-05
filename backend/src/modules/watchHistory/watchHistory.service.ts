@@ -18,7 +18,6 @@ export async function markTitleWatched(userId: string, input: MarkWatchedBody) {
 
   const releaseDate = details.releaseDate ? new Date(details.releaseDate) : null;
   const mediaItemId = await watchHistoryRepository.ensureMediaItem({
-    userId,
     provider,
     externalId,
     title: details.title,
