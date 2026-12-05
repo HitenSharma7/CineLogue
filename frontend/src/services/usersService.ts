@@ -30,3 +30,9 @@ export async function getUserRatings(id: string) {
   const r = await apiGet(`/api/v1/users/${encodeURIComponent(id)}/ratings`, { query: { page: 1, limit: 10 } }) as Envelope<{ ratings: UserRating[] }>;
   return r.data.ratings;
 }
+
+export type UserSearchResult = Pick<UserProfile, 'id' | 'username' | 'displayName' | 'avatarUrl' | 'bio'>;
+export async function searchUsers(q: string) {
+  const r = await apiGet('/api/v1/users/search', { query: { q, page: 1, limit: 30 } }) as Envelope<{ users: UserSearchResult[] }>;
+  return r.data.users;
+}
