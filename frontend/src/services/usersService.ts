@@ -14,7 +14,7 @@ export async function getMyProfile(token: string) {
   const r = await apiGet('/api/v1/users/me', { token }) as Envelope<{ profile: UserProfile }>;
   return r.data.profile;
 }
-export async function updateMyProfile(token: string, patch: Partial<Pick<UserProfile, 'username'|'displayName'|'avatarUrl'|'bio'>>) {
+export async function updateMyProfile(token: string, patch: Partial<Pick<UserProfile, 'username'|'displayName'|'bio'>>) {
   const r = await apiPatch('/api/v1/users/me', patch, token) as Envelope<{ profile: UserProfile }>;
   return r.data.profile;
 }
