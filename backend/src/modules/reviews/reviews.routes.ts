@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { requireCineLogueUser } from "../../middleware/clerkAuth";
+import { clerkSession, requireCineLogueUser } from "../../middleware/clerkAuth";
 
 import { validate } from "../../middleware/validate";
 
@@ -44,6 +44,7 @@ router.get(
 // Create a review for a movie or series.
 router.post(
   "/media/:mediaItemId",
+  clerkSession,
   requireCineLogueUser,
   validate({
     params: mediaReviewParamsSchema,
