@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { getPrismaClient } from "../../lib/prisma";
-import { requireClerkIdentity } from "../../middleware/clerkAuth";
+import { clerkSession, requireClerkIdentity } from "../../middleware/clerkAuth";
 import { validate, getValidated } from "../../middleware/validate";
 import { AppError } from "../../utils/AppError";
 
@@ -14,7 +14,7 @@ const profileSchema = z.object({
 
 type ProfileInput = z.infer<typeof profileSchema>;
 
-router.use(requireClerkIdentity);
+router.use(clerkSession, requireClerkIdentity);
 
 router.get("/me", async (_req, res) => {
   const clerkId = res.locals.clerkId as string;
