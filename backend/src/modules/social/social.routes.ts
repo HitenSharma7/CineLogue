@@ -1,0 +1,17 @@
+import { Router } from "express";
+import { requireCineLogueUser } from "../../middleware/clerkAuth";
+import { validate } from "../../middleware/validate";
+import { acceptRequest, cancelRequest, getFriends, getIncomingRequests, getOutgoingRequests, getRelationship, rejectRequest, removeFriend, sendRequest } from "./social.controller";
+import { listQuerySchema, requestIdParamsSchema, userIdParamsSchema } from "./social.validation";
+const router = Router();
+router.use(requireCineLogueUser);
+router.get("/friends", validate({ query: listQuerySchema }), getFriends);
+router.get("/requests/incoming", validate({ query: listQuerySchema }), getIncomingRequests);
+router.get("/requests/outgoing", validate({ query: listQuerySchema }), getOutgoingRequests);
+router.post("/requests/:userId", validate({ params: userIdParamsSchema }), sendRequest);
+router.post("/requests/:requestId/accept", validate({ params: requestIdParamsSchema }), acceptRequest);
+router.post("/requests/:requestId/reject", validate({ params: requestIdParamsSchema }), rejectRequest);
+router.delete("/requests/:requestId", validate({ params: requestIdParamsSchema }), cancelRequest);
+router.delete("/friends/:userId", validate({ params: userIdParamsSchema }), removeFriend);
+router.get("/users/:userId/relationship", validate({ params: userIdParamsSchema }), getRelationship);
+export default router;
