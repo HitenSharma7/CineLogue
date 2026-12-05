@@ -366,8 +366,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [confirm, setConfirm] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationMode, setVerificationMode] = useState<Mode | null>(null);
-  const { signIn, isLoaded: signInLoaded } = useSignIn();
-  const { signUp, isLoaded: signUpLoaded } = useSignUp();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
   const [errors, setErrors] = useState<ReturnType<typeof validate>>({});
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -396,7 +396,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       shake();
       return;
     }
-    if (!signInLoaded || !signUpLoaded) return;
     setLoading(true);
     try {
       if (isSignup) {
@@ -419,12 +418,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               router.replace(decorateUrl('/complete-profile') as never);
             },
           });
-        } else if (signIn.status === 'needs_client_trust') {
-          const emailCodeFactor = signIn.supportedSecondFactors?.find(
-            (factor) => factor.strategy === 'email_code',
-          );
-          if (!emailCodeFactor) throw new Error('Your account requires an additional verification method that is not available.');
-          const sent = await signIn.mfa.sendEmailCode();
+        } else if (signIn.status === 'needs_first_factor') {
+          const sent = await signIn.emailCode.sendCode();
           if (sent.error) throw new Error(sent.error.message || 'Could not send the sign-in verification code.');
           setVerificationMode('login');
         } else {
