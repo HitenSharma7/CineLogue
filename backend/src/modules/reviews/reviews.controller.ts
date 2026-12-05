@@ -24,7 +24,7 @@ import type {
   UpdateReviewBody,
   MediaReviewsQuery,
   UserReviewsQuery,
-  MediaResolveQuery,
+  MediaResolveBody,
 } from "./reviews.validation";
 
 /* =========================================================
@@ -63,7 +63,7 @@ function getAuthenticatedUserId(
 ========================================================= */
 
 export const resolveMediaItem: RequestHandler = async (_req, res) => {
-  const query = getValidated<MediaResolveQuery>(res, "query");
+  const query = getValidated<MediaResolveBody>(res, "body");
   const mediaItemId = await resolveMediaItemId(query);
 
   res.status(200).json({
