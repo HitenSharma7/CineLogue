@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPostPublic, ApiError } from '@/services/apiClient';
+import { apiGet, apiPost, ApiError } from '@/services/apiClient';
 
 export type ReviewAuthor = {
   id: string;
