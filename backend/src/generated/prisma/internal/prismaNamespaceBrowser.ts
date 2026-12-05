@@ -62,7 +62,8 @@ export const ModelName = {
   ReviewLike: 'ReviewLike',
   WatchHistory: 'WatchHistory',
   Friendship: 'Friendship',
-  CatalogueCheckpoint: 'CatalogueCheckpoint'
+  CatalogueCheckpoint: 'CatalogueCheckpoint',
+  Notification: 'Notification'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -88,6 +89,7 @@ export const UserScalarFieldEnum = {
   displayName: 'displayName',
   avatarUrl: 'avatarUrl',
   bio: 'bio',
+  tasteDnaPublic: 'tasteDnaPublic',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -225,6 +227,20 @@ export const CatalogueCheckpointScalarFieldEnum = {
 } as const
 
 export type CatalogueCheckpointScalarFieldEnum = (typeof CatalogueCheckpointScalarFieldEnum)[keyof typeof CatalogueCheckpointScalarFieldEnum]
+
+
+export const NotificationScalarFieldEnum = {
+  id: 'id',
+  recipientId: 'recipientId',
+  actorId: 'actorId',
+  type: 'type',
+  entityId: 'entityId',
+  dedupeKey: 'dedupeKey',
+  createdAt: 'createdAt',
+  readAt: 'readAt'
+} as const
+
+export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
 
 
 export const SortOrder = {

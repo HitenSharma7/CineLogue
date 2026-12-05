@@ -35,3 +35,12 @@ export const FriendshipStatus = {
 } as const
 
 export type FriendshipStatus = (typeof FriendshipStatus)[keyof typeof FriendshipStatus]
+
+
+export const NotificationType = {
+  FRIEND_REQUEST: 'FRIEND_REQUEST',
+  FRIEND_REQUEST_ACCEPTED: 'FRIEND_REQUEST_ACCEPTED',
+  REVIEW_LIKED: 'REVIEW_LIKED'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

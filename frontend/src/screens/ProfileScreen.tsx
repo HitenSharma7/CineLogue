@@ -1,9 +1,16 @@
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
+
+import { useMyTasteDna } from '@/hooks/useMyTasteDna';
+import { TasteDnaArchetypeCard } from '@/components/TasteDnaArchetypeCard';
+import { TasteDnaInsightsCard } from '@/components/TasteDnaInsightsCard';
+import { TasteDnaGenreCard } from '@/components/TasteDnaGenreCard';
+import { TasteDnaPrivacyCard } from '@/components/TasteDnaPrivacyCard';
 
 import { AppButton } from '@/components/AppButton';
 import { AppText } from '@/components/AppText';
@@ -22,6 +29,9 @@ export function ProfileScreen() {
   const { signOut } = useClerk();
   const { user } = useUser();
 
+  // Taste DNA
+  const tasteDna = useMyTasteDna();
+
   const [data, setData] = useState<ProfilePresentationData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +47,7 @@ export function ProfileScreen() {
   const routerRef = useRef(router);
   const requestIdRef = useRef(0);
   const loadedUserRef = useRef<string | null>(null);
+
   getTokenRef.current = getToken;
   routerRef.current = router;
 
@@ -44,10 +55,16 @@ export function ProfileScreen() {
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
+
     try {
       const token = await getTokenRef.current();
-      if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+
+      if (!token) {
+        throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+      }
+
       const ownProfile = await getMyProfile(token);
+
       if (requestIdRef.current !== requestId) return;
 
       const [profile, reviews, ratings] = await Promise.all([
@@ -55,6 +72,7 @@ export function ProfileScreen() {
         getUserReviews(ownProfile.username),
         getUserRatings(ownProfile.username),
       ]);
+
       if (requestIdRef.current !== requestId) return;
 
       setData({ profile, reviews, ratings });
@@ -63,18 +81,23 @@ export function ProfileScreen() {
       setBio(ownProfile.bio ?? '');
     } catch (e) {
       if (requestIdRef.current !== requestId) return;
+
       if (e instanceof ApiError && e.status === 409) {
         routerRef.current.replace('/complete-profile');
         return;
       }
+
       setError(e instanceof Error ? e.message : 'Could not load your profile.');
     } finally {
-      if (requestIdRef.current === requestId) setLoading(false);
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (!isLoaded) return;
+
     if (!isSignedIn || !user?.id) {
       requestIdRef.current += 1;
       loadedUserRef.current = null;
@@ -84,20 +107,26 @@ export function ProfileScreen() {
       setError(null);
       return;
     }
+
     if (loadedUserRef.current === user.id) return;
+
     loadedUserRef.current = user.id;
     void loadOwnProfile();
   }, [isLoaded, isSignedIn, user?.id, loadOwnProfile]);
 
   const handleAvatarChange = async () => {
     if (uploadingAvatar || !user) return;
+
     setError(null);
+
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
       if (!permission.granted) {
         setError('Allow photo library access to choose a profile picture.');
         return;
       }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
@@ -106,26 +135,49 @@ export function ProfileScreen() {
         base64: true,
         selectionLimit: 1,
       });
+
       if (result.canceled || !result.assets[0]) return;
+
       const asset = result.assets[0];
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
       if (!asset.mimeType || !allowedTypes.includes(asset.mimeType) || !asset.base64) {
         setError('Choose a JPG, PNG, or WebP image.');
         return;
       }
+
       if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
         setError('Choose an image smaller than 5 MB.');
         return;
       }
 
       setUploadingAvatar(true);
-      await user.setProfileImage({ file: `data:${asset.mimeType};base64,${asset.base64}` });
+
+      await user.setProfileImage({
+        file: `data:${asset.mimeType};base64,${asset.base64}`,
+      });
+
       await user.reload();
+
       const token = await getTokenRef.current();
-      if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
-      const response = await apiPost('/api/v1/auth/profile/avatar/sync', {}, token) as { success: boolean; data: { profile: UserProfile } };
+
+      if (!token) {
+        throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+      }
+
+      const response = await apiPost(
+        '/api/v1/auth/profile/avatar/sync',
+        {},
+        token,
+      ) as { success: boolean; data: { profile: UserProfile } };
+
       const updated = response.data.profile;
-      setData(current => current ? { ...current, profile: { ...current.profile, ...updated } } : current);
+
+      setData(current =>
+        current
+          ? { ...current, profile: { ...current.profile, ...updated } }
+          : current,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update your profile picture.');
     } finally {
@@ -135,9 +187,11 @@ export function ProfileScreen() {
 
   const handleSave = async () => {
     if (saving) return;
+
     const cleanDisplayName = displayName.trim();
     const cleanUsername = username.trim().toLowerCase();
     const cleanBio = bio.trim();
+
     if (!cleanDisplayName || !cleanUsername) {
       setError('Display name and username are required.');
       return;
@@ -145,19 +199,26 @@ export function ProfileScreen() {
 
     setSaving(true);
     setError(null);
+
     try {
       const token = await getTokenRef.current();
-      if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+
+      if (!token) {
+        throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+      }
+
       const updated = await updateMyProfile(token, {
         displayName: cleanDisplayName,
         username: cleanUsername,
         bio: cleanBio || null,
       });
+
       const [profile, reviews, ratings] = await Promise.all([
         getUserProfile(updated.username),
         getUserReviews(updated.username),
         getUserRatings(updated.username),
       ]);
+
       setData({ profile, reviews, ratings });
       setDisplayName(updated.displayName);
       setUsername(updated.username);
@@ -180,8 +241,10 @@ export function ProfileScreen() {
 
   const handleSignOut = async () => {
     if (signingOut) return;
+
     setSigningOut(true);
     setError(null);
+
     try {
       requestIdRef.current += 1;
       await signOut();
@@ -195,9 +258,64 @@ export function ProfileScreen() {
     }
   };
 
+  // Taste DNA section content
+  const tasteDnaContent = (
+    <View style={{ gap: SPACING.lg }}>
+      {tasteDna.status === 'loading' ? (
+        <View style={{ alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
+          <ActivityIndicator size="small" color={theme.colors.accent} />
+          <AppText muted>Analysing your cinematic preferences...</AppText>
+        </View>
+      ) : tasteDna.status === 'error' ? (
+        <View style={{ padding: SPACING.md, gap: SPACING.md }}>
+          <AppText color={theme.colors.danger}>
+            {tasteDna.message}
+          </AppText>
+          <AppButton
+            label="Retry Taste DNA"
+            variant="secondary"
+            onPress={tasteDna.retry}
+          />
+        </View>
+      ) : tasteDna.status === 'unauthenticated' ? (
+        <AppText muted>
+          Sign in to discover your Taste DNA.
+        </AppText>
+      ) : (
+        <>
+          <TasteDnaArchetypeCard
+            status={tasteDna.data.status}
+            archetype={tasteDna.data.archetype}
+          />
+
+          <TasteDnaInsightsCard
+            personality={tasteDna.data.ratingPersonality}
+            statistics={tasteDna.data.statistics}
+          />
+
+          <TasteDnaGenreCard
+            genres={tasteDna.data.genrePreferences}
+          />
+
+          <TasteDnaPrivacyCard
+            initialIsPublic={tasteDna.data.profile.tasteDnaPublic}
+          />
+        </>
+      )}
+    </View>
+  );
+
   if (!isLoaded || loading) {
-    return <Screen><ScreenHeader title="Profile" /><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={theme.colors.accent} /></View></Screen>;
+    return (
+      <Screen>
+        <ScreenHeader title="Profile" />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="large" color={theme.colors.accent} />
+        </View>
+      </Screen>
+    );
   }
+
   if (!isSignedIn) {
     return (
       <Screen>
@@ -211,12 +329,15 @@ export function ProfileScreen() {
       </Screen>
     );
   }
+
   if (!data) {
     return (
       <Screen>
         <ScreenHeader title="Profile" />
         <View style={{ flex: 1, padding: SPACING.xl, justifyContent: 'center', gap: SPACING.md }}>
-          <AppText color={theme.colors.danger}>{error ?? 'Could not load your profile.'}</AppText>
+          <AppText color={theme.colors.danger}>
+            {error ?? 'Could not load your profile.'}
+          </AppText>
           <AppButton label="Try again" onPress={() => void loadOwnProfile()} />
         </View>
       </Screen>
@@ -226,6 +347,7 @@ export function ProfileScreen() {
   return (
     <ProfileContent
       data={data}
+      tasteDnaContent={tasteDnaContent}
       headerActions={
         <Pressable
           accessibilityRole="button"
@@ -255,22 +377,98 @@ export function ProfileScreen() {
           {editing ? (
             <>
               <AppText muted>Display name</AppText>
-              <TextInput value={displayName} onChangeText={setDisplayName} maxLength={40} placeholder="Your name" placeholderTextColor={theme.colors.textMuted} style={{ color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADII.md, padding: SPACING.md }} />
+              <TextInput
+                value={displayName}
+                onChangeText={setDisplayName}
+                maxLength={40}
+                placeholder="Your name"
+                placeholderTextColor={theme.colors.textMuted}
+                style={{
+                  color: theme.colors.text,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderWidth: 1,
+                  borderRadius: RADII.md,
+                  padding: SPACING.md,
+                }}
+              />
+
               <AppText muted>Username</AppText>
-              <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} placeholder="username" placeholderTextColor={theme.colors.textMuted} style={{ color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADII.md, padding: SPACING.md }} />
+              <TextInput
+                value={username}
+                onChangeText={setUsername}
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={24}
+                placeholder="username"
+                placeholderTextColor={theme.colors.textMuted}
+                style={{
+                  color: theme.colors.text,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderWidth: 1,
+                  borderRadius: RADII.md,
+                  padding: SPACING.md,
+                }}
+              />
+
               <AppText muted>Bio</AppText>
-              <TextInput value={bio} onChangeText={setBio} multiline maxLength={300} placeholder="A little about your taste in cinema" placeholderTextColor={theme.colors.textMuted} style={{ minHeight: 100, textAlignVertical: 'top', color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADII.md, padding: SPACING.md }} />
-              <AppButton label="Save changes" loading={saving} disabled={saving} onPress={() => void handleSave()} />
-              <AppButton label="Cancel" variant="ghost" disabled={saving} onPress={handleCancelEdit} />
+              <TextInput
+                value={bio}
+                onChangeText={setBio}
+                multiline
+                maxLength={300}
+                placeholder="A little about your taste in cinema"
+                placeholderTextColor={theme.colors.textMuted}
+                style={{
+                  minHeight: 100,
+                  textAlignVertical: 'top',
+                  color: theme.colors.text,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  borderWidth: 1,
+                  borderRadius: RADII.md,
+                  padding: SPACING.md,
+                }}
+              />
+
+              <AppButton
+                label="Save changes"
+                loading={saving}
+                disabled={saving}
+                onPress={() => void handleSave()}
+              />
+              <AppButton
+                label="Cancel"
+                variant="ghost"
+                disabled={saving}
+                onPress={handleCancelEdit}
+              />
             </>
           ) : (
             <>
               <AppButton label="Edit profile" onPress={() => setEditing(true)} />
-              <AppButton label="Preview public profile" variant="secondary" onPress={() => router.push({ pathname: '/user/[id]', params: { id: data.profile.username } })} />
+              <AppButton
+                label="Preview public profile"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/user/[id]',
+                    params: { id: data.profile.username },
+                  })
+                }
+              />
               <AppButton label="Settings" variant="ghost" onPress={() => router.push('/settings')} />
-              <AppButton label="Sign out" variant="ghost" loading={signingOut} disabled={signingOut} onPress={() => void handleSignOut()} />
+              <AppButton
+                label="Sign out"
+                variant="ghost"
+                loading={signingOut}
+                disabled={signingOut}
+                onPress={() => void handleSignOut()}
+              />
             </>
           )}
+
           {error ? <AppText color={theme.colors.danger}>{error}</AppText> : null}
         </View>
       }

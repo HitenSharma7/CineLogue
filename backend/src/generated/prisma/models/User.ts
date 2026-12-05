@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   displayName: string | null
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,6 +43,7 @@ export type UserMaxAggregateOutputType = {
   displayName: string | null
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -53,6 +55,7 @@ export type UserCountAggregateOutputType = {
   displayName: number
   avatarUrl: number
   bio: number
+  tasteDnaPublic: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -66,6 +69,7 @@ export type UserMinAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -77,6 +81,7 @@ export type UserMaxAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -88,6 +93,7 @@ export type UserCountAggregateInputType = {
   displayName?: true
   avatarUrl?: true
   bio?: true
+  tasteDnaPublic?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -172,6 +178,7 @@ export type UserGroupByOutputType = {
   displayName: string
   avatarUrl: string | null
   bio: string | null
+  tasteDnaPublic: boolean
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -204,6 +211,7 @@ export type UserWhereInput = {
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   watchlist?: Prisma.WatchlistListRelationFilter
@@ -214,6 +222,8 @@ export type UserWhereInput = {
   friendshipsAsUserA?: Prisma.FriendshipListRelationFilter
   friendshipsAsUserB?: Prisma.FriendshipListRelationFilter
   friendshipRequests?: Prisma.FriendshipListRelationFilter
+  notificationsReceived?: Prisma.NotificationListRelationFilter
+  notificationsSent?: Prisma.NotificationListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -223,6 +233,7 @@ export type UserOrderByWithRelationInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   watchlist?: Prisma.WatchlistOrderByRelationAggregateInput
@@ -233,6 +244,8 @@ export type UserOrderByWithRelationInput = {
   friendshipsAsUserA?: Prisma.FriendshipOrderByRelationAggregateInput
   friendshipsAsUserB?: Prisma.FriendshipOrderByRelationAggregateInput
   friendshipRequests?: Prisma.FriendshipOrderByRelationAggregateInput
+  notificationsReceived?: Prisma.NotificationOrderByRelationAggregateInput
+  notificationsSent?: Prisma.NotificationOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -245,6 +258,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   watchlist?: Prisma.WatchlistListRelationFilter
@@ -255,6 +269,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   friendshipsAsUserA?: Prisma.FriendshipListRelationFilter
   friendshipsAsUserB?: Prisma.FriendshipListRelationFilter
   friendshipRequests?: Prisma.FriendshipListRelationFilter
+  notificationsReceived?: Prisma.NotificationListRelationFilter
+  notificationsSent?: Prisma.NotificationListRelationFilter
 }, "id" | "clerkId" | "username">
 
 export type UserOrderByWithAggregationInput = {
@@ -264,6 +280,7 @@ export type UserOrderByWithAggregationInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -281,6 +298,7 @@ export type UserScalarWhereWithAggregatesInput = {
   displayName?: Prisma.StringWithAggregatesFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  tasteDnaPublic?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -292,6 +310,7 @@ export type UserCreateInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -302,6 +321,8 @@ export type UserCreateInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -311,6 +332,7 @@ export type UserUncheckedCreateInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -321,6 +343,8 @@ export type UserUncheckedCreateInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserUpdateInput = {
@@ -330,6 +354,7 @@ export type UserUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -340,6 +365,8 @@ export type UserUpdateInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -349,6 +376,7 @@ export type UserUncheckedUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -359,6 +387,8 @@ export type UserUncheckedUpdateInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -368,6 +398,7 @@ export type UserCreateManyInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -379,6 +410,7 @@ export type UserUpdateManyMutationInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -390,6 +422,7 @@ export type UserUncheckedUpdateManyInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -401,6 +434,7 @@ export type UserCountOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -412,6 +446,7 @@ export type UserMaxOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,6 +458,7 @@ export type UserMinOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
+  tasteDnaPublic?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -438,6 +474,10 @@ export type StringFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -556,6 +596,34 @@ export type UserUpdateOneRequiredWithoutFriendshipRequestsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutFriendshipRequestsInput, Prisma.UserUpdateWithoutFriendshipRequestsInput>, Prisma.UserUncheckedUpdateWithoutFriendshipRequestsInput>
 }
 
+export type UserCreateNestedOneWithoutNotificationsReceivedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsReceivedInput, Prisma.UserUncheckedCreateWithoutNotificationsReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutNotificationsSentInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsSentInput, Prisma.UserUncheckedCreateWithoutNotificationsSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsSentInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationsReceivedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsReceivedInput, Prisma.UserUncheckedCreateWithoutNotificationsReceivedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsReceivedInput
+  upsert?: Prisma.UserUpsertWithoutNotificationsReceivedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsReceivedInput, Prisma.UserUpdateWithoutNotificationsReceivedInput>, Prisma.UserUncheckedUpdateWithoutNotificationsReceivedInput>
+}
+
+export type UserUpdateOneRequiredWithoutNotificationsSentNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsSentInput, Prisma.UserUncheckedCreateWithoutNotificationsSentInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsSentInput
+  upsert?: Prisma.UserUpsertWithoutNotificationsSentInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsSentInput, Prisma.UserUpdateWithoutNotificationsSentInput>, Prisma.UserUncheckedUpdateWithoutNotificationsSentInput>
+}
+
 export type UserCreateWithoutWatchlistInput = {
   id?: string
   clerkId: string
@@ -563,6 +631,7 @@ export type UserCreateWithoutWatchlistInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
@@ -572,6 +641,8 @@ export type UserCreateWithoutWatchlistInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutWatchlistInput = {
@@ -581,6 +652,7 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
@@ -590,6 +662,8 @@ export type UserUncheckedCreateWithoutWatchlistInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutWatchlistInput = {
@@ -615,6 +689,7 @@ export type UserUpdateWithoutWatchlistInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
@@ -624,6 +699,8 @@ export type UserUpdateWithoutWatchlistInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchlistInput = {
@@ -633,6 +710,7 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
@@ -642,6 +720,8 @@ export type UserUncheckedUpdateWithoutWatchlistInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutRatingsInput = {
@@ -651,6 +731,7 @@ export type UserCreateWithoutRatingsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -660,6 +741,8 @@ export type UserCreateWithoutRatingsInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutRatingsInput = {
@@ -669,6 +752,7 @@ export type UserUncheckedCreateWithoutRatingsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -678,6 +762,8 @@ export type UserUncheckedCreateWithoutRatingsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutRatingsInput = {
@@ -703,6 +789,7 @@ export type UserUpdateWithoutRatingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -712,6 +799,8 @@ export type UserUpdateWithoutRatingsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRatingsInput = {
@@ -721,6 +810,7 @@ export type UserUncheckedUpdateWithoutRatingsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -730,6 +820,8 @@ export type UserUncheckedUpdateWithoutRatingsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutReviewsInput = {
@@ -739,6 +831,7 @@ export type UserCreateWithoutReviewsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -748,6 +841,8 @@ export type UserCreateWithoutReviewsInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutReviewsInput = {
@@ -757,6 +852,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -766,6 +862,8 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutReviewsInput = {
@@ -791,6 +889,7 @@ export type UserUpdateWithoutReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -800,6 +899,8 @@ export type UserUpdateWithoutReviewsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewsInput = {
@@ -809,6 +910,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -818,6 +920,8 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutReviewLikesInput = {
@@ -827,6 +931,7 @@ export type UserCreateWithoutReviewLikesInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -836,6 +941,8 @@ export type UserCreateWithoutReviewLikesInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutReviewLikesInput = {
@@ -845,6 +952,7 @@ export type UserUncheckedCreateWithoutReviewLikesInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -854,6 +962,8 @@ export type UserUncheckedCreateWithoutReviewLikesInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutReviewLikesInput = {
@@ -879,6 +989,7 @@ export type UserUpdateWithoutReviewLikesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -888,6 +999,8 @@ export type UserUpdateWithoutReviewLikesInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReviewLikesInput = {
@@ -897,6 +1010,7 @@ export type UserUncheckedUpdateWithoutReviewLikesInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -906,6 +1020,8 @@ export type UserUncheckedUpdateWithoutReviewLikesInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutWatchHistoryInput = {
@@ -915,6 +1031,7 @@ export type UserCreateWithoutWatchHistoryInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -924,6 +1041,8 @@ export type UserCreateWithoutWatchHistoryInput = {
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutWatchHistoryInput = {
@@ -933,6 +1052,7 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -942,6 +1062,8 @@ export type UserUncheckedCreateWithoutWatchHistoryInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutWatchHistoryInput = {
@@ -967,6 +1089,7 @@ export type UserUpdateWithoutWatchHistoryInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -976,6 +1099,8 @@ export type UserUpdateWithoutWatchHistoryInput = {
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWatchHistoryInput = {
@@ -985,6 +1110,7 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -994,6 +1120,8 @@ export type UserUncheckedUpdateWithoutWatchHistoryInput = {
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserCreateWithoutFriendshipsAsUserAInput = {
@@ -1003,6 +1131,7 @@ export type UserCreateWithoutFriendshipsAsUserAInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1012,6 +1141,8 @@ export type UserCreateWithoutFriendshipsAsUserAInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsAsUserAInput = {
@@ -1021,6 +1152,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserAInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1030,6 +1162,8 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserAInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsAsUserAInput = {
@@ -1044,6 +1178,7 @@ export type UserCreateWithoutFriendshipsAsUserBInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1053,6 +1188,8 @@ export type UserCreateWithoutFriendshipsAsUserBInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipsAsUserBInput = {
@@ -1062,6 +1199,7 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserBInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1071,6 +1209,8 @@ export type UserUncheckedCreateWithoutFriendshipsAsUserBInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipsAsUserBInput = {
@@ -1085,6 +1225,7 @@ export type UserCreateWithoutFriendshipRequestsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
@@ -1094,6 +1235,8 @@ export type UserCreateWithoutFriendshipRequestsInput = {
   watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
 }
 
 export type UserUncheckedCreateWithoutFriendshipRequestsInput = {
@@ -1103,6 +1246,7 @@ export type UserUncheckedCreateWithoutFriendshipRequestsInput = {
   displayName: string
   avatarUrl?: string | null
   bio?: string | null
+  tasteDnaPublic?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
@@ -1112,6 +1256,8 @@ export type UserUncheckedCreateWithoutFriendshipRequestsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
 }
 
 export type UserCreateOrConnectWithoutFriendshipRequestsInput = {
@@ -1137,6 +1283,7 @@ export type UserUpdateWithoutFriendshipsAsUserAInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1146,6 +1293,8 @@ export type UserUpdateWithoutFriendshipsAsUserAInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsAsUserAInput = {
@@ -1155,6 +1304,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserAInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1164,6 +1314,8 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserAInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserUpsertWithoutFriendshipsAsUserBInput = {
@@ -1184,6 +1336,7 @@ export type UserUpdateWithoutFriendshipsAsUserBInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1193,6 +1346,8 @@ export type UserUpdateWithoutFriendshipsAsUserBInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipsAsUserBInput = {
@@ -1202,6 +1357,7 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserBInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1211,6 +1367,8 @@ export type UserUncheckedUpdateWithoutFriendshipsAsUserBInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
 }
 
 export type UserUpsertWithoutFriendshipRequestsInput = {
@@ -1231,6 +1389,7 @@ export type UserUpdateWithoutFriendshipRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
@@ -1240,6 +1399,8 @@ export type UserUpdateWithoutFriendshipRequestsInput = {
   watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFriendshipRequestsInput = {
@@ -1249,6 +1410,7 @@ export type UserUncheckedUpdateWithoutFriendshipRequestsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
@@ -1258,6 +1420,208 @@ export type UserUncheckedUpdateWithoutFriendshipRequestsInput = {
   watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
   friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
   friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type UserCreateWithoutNotificationsReceivedInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  tasteDnaPublic?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsSent?: Prisma.NotificationCreateNestedManyWithoutActorInput
+}
+
+export type UserUncheckedCreateWithoutNotificationsReceivedInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  tasteDnaPublic?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsSent?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type UserCreateOrConnectWithoutNotificationsReceivedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsReceivedInput, Prisma.UserUncheckedCreateWithoutNotificationsReceivedInput>
+}
+
+export type UserCreateWithoutNotificationsSentInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  tasteDnaPublic?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
+}
+
+export type UserUncheckedCreateWithoutNotificationsSentInput = {
+  id?: string
+  clerkId: string
+  username: string
+  displayName: string
+  avatarUrl?: string | null
+  bio?: string | null
+  tasteDnaPublic?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  watchlist?: Prisma.WatchlistUncheckedCreateNestedManyWithoutUserInput
+  ratings?: Prisma.RatingUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedCreateNestedManyWithoutUserInput
+  watchHistory?: Prisma.WatchHistoryUncheckedCreateNestedManyWithoutUserInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserAInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedCreateNestedManyWithoutUserBInput
+  friendshipRequests?: Prisma.FriendshipUncheckedCreateNestedManyWithoutRequestedByInput
+  notificationsReceived?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
+}
+
+export type UserCreateOrConnectWithoutNotificationsSentInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsSentInput, Prisma.UserUncheckedCreateWithoutNotificationsSentInput>
+}
+
+export type UserUpsertWithoutNotificationsReceivedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsReceivedInput, Prisma.UserUncheckedUpdateWithoutNotificationsReceivedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsReceivedInput, Prisma.UserUncheckedCreateWithoutNotificationsReceivedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationsReceivedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsReceivedInput, Prisma.UserUncheckedUpdateWithoutNotificationsReceivedInput>
+}
+
+export type UserUpdateWithoutNotificationsReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsSent?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationsReceivedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsSent?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+}
+
+export type UserUpsertWithoutNotificationsSentInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsSentInput, Prisma.UserUncheckedUpdateWithoutNotificationsSentInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsSentInput, Prisma.UserUncheckedCreateWithoutNotificationsSentInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationsSentInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsSentInput, Prisma.UserUncheckedUpdateWithoutNotificationsSentInput>
+}
+
+export type UserUpdateWithoutNotificationsSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationsSentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  clerkId?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasteDnaPublic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  watchlist?: Prisma.WatchlistUncheckedUpdateManyWithoutUserNestedInput
+  ratings?: Prisma.RatingUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  reviewLikes?: Prisma.ReviewLikeUncheckedUpdateManyWithoutUserNestedInput
+  watchHistory?: Prisma.WatchHistoryUncheckedUpdateManyWithoutUserNestedInput
+  friendshipsAsUserA?: Prisma.FriendshipUncheckedUpdateManyWithoutUserANestedInput
+  friendshipsAsUserB?: Prisma.FriendshipUncheckedUpdateManyWithoutUserBNestedInput
+  friendshipRequests?: Prisma.FriendshipUncheckedUpdateManyWithoutRequestedByNestedInput
+  notificationsReceived?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
 }
 
 
@@ -1274,6 +1638,8 @@ export type UserCountOutputType = {
   friendshipsAsUserA: number
   friendshipsAsUserB: number
   friendshipRequests: number
+  notificationsReceived: number
+  notificationsSent: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1285,6 +1651,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   friendshipsAsUserA?: boolean | UserCountOutputTypeCountFriendshipsAsUserAArgs
   friendshipsAsUserB?: boolean | UserCountOutputTypeCountFriendshipsAsUserBArgs
   friendshipRequests?: boolean | UserCountOutputTypeCountFriendshipRequestsArgs
+  notificationsReceived?: boolean | UserCountOutputTypeCountNotificationsReceivedArgs
+  notificationsSent?: boolean | UserCountOutputTypeCountNotificationsSentArgs
 }
 
 /**
@@ -1353,6 +1721,20 @@ export type UserCountOutputTypeCountFriendshipRequestsArgs<ExtArgs extends runti
   where?: Prisma.FriendshipWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationsSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1361,6 +1743,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
@@ -1371,6 +1754,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   friendshipsAsUserA?: boolean | Prisma.User$friendshipsAsUserAArgs<ExtArgs>
   friendshipsAsUserB?: boolean | Prisma.User$friendshipsAsUserBArgs<ExtArgs>
   friendshipRequests?: boolean | Prisma.User$friendshipRequestsArgs<ExtArgs>
+  notificationsReceived?: boolean | Prisma.User$notificationsReceivedArgs<ExtArgs>
+  notificationsSent?: boolean | Prisma.User$notificationsSentArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1381,6 +1766,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1392,6 +1778,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1403,11 +1790,12 @@ export type UserSelectScalar = {
   displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
+  tasteDnaPublic?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clerkId" | "username" | "displayName" | "avatarUrl" | "bio" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clerkId" | "username" | "displayName" | "avatarUrl" | "bio" | "tasteDnaPublic" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   watchlist?: boolean | Prisma.User$watchlistArgs<ExtArgs>
   ratings?: boolean | Prisma.User$ratingsArgs<ExtArgs>
@@ -1417,6 +1805,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   friendshipsAsUserA?: boolean | Prisma.User$friendshipsAsUserAArgs<ExtArgs>
   friendshipsAsUserB?: boolean | Prisma.User$friendshipsAsUserBArgs<ExtArgs>
   friendshipRequests?: boolean | Prisma.User$friendshipRequestsArgs<ExtArgs>
+  notificationsReceived?: boolean | Prisma.User$notificationsReceivedArgs<ExtArgs>
+  notificationsSent?: boolean | Prisma.User$notificationsSentArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1433,6 +1823,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     friendshipsAsUserA: Prisma.$FriendshipPayload<ExtArgs>[]
     friendshipsAsUserB: Prisma.$FriendshipPayload<ExtArgs>[]
     friendshipRequests: Prisma.$FriendshipPayload<ExtArgs>[]
+    notificationsReceived: Prisma.$NotificationPayload<ExtArgs>[]
+    notificationsSent: Prisma.$NotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1441,6 +1833,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     displayName: string
     avatarUrl: string | null
     bio: string | null
+    tasteDnaPublic: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -1845,6 +2238,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   friendshipsAsUserA<T extends Prisma.User$friendshipsAsUserAArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendshipsAsUserAArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   friendshipsAsUserB<T extends Prisma.User$friendshipsAsUserBArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendshipsAsUserBArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   friendshipRequests<T extends Prisma.User$friendshipRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$friendshipRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FriendshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notificationsReceived<T extends Prisma.User$notificationsReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notificationsSent<T extends Prisma.User$notificationsSentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsSentArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1880,6 +2275,7 @@ export interface UserFieldRefs {
   readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly avatarUrl: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>
+  readonly tasteDnaPublic: Prisma.FieldRef<"User", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
@@ -2464,6 +2860,54 @@ export type User$friendshipRequestsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.FriendshipScalarFieldEnum | Prisma.FriendshipScalarFieldEnum[]
+}
+
+/**
+ * User.notificationsReceived
+ */
+export type User$notificationsReceivedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * User.notificationsSent
+ */
+export type User$notificationsSentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
 }
 
 /**

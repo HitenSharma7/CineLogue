@@ -159,7 +159,14 @@ export function WatchlistScreen() {
             media.externalIds.find(value => value.provider === "TMDB");
 
           return (
-            <View style={{ flex: 1, maxWidth: columns === 1 ? "100%" : `${100 / columns}%`, gap: SPACING.sm, marginBottom: SPACING.md }}>
+           <View
+  style={{
+    flex: 1,
+    maxWidth: `${100 / columns}%`,
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  }}
+>
               <View style={{ position: "relative" }}>
                 <MoviePoster
                   uri={poster}

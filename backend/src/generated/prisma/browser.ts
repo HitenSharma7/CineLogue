@@ -77,3 +77,8 @@ export type Friendship = Prisma.FriendshipModel
  * 
  */
 export type CatalogueCheckpoint = Prisma.CatalogueCheckpointModel
+/**
+ * Model Notification
+ * 
+ */
+export type Notification = Prisma.NotificationModel

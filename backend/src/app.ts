@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { clerkSession } from "./middleware/clerkAuth";
+import tasteDnaRoutes from "./modules/taste-dna/taste-dna.routes";
 
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
@@ -129,6 +130,7 @@ app.use(`${API_VERSION}/social`, socialRoutes);
 app.use(`${API_VERSION}/watchlist`, watchlistRoutes);
 app.use(`${API_VERSION}/watch-history`, watchHistoryRoutes);
 app.use(`${API_VERSION}/notifications`, notificationsRoutes);
+app.use(`${API_VERSION}/taste-dna`, tasteDnaRoutes);
 
 /* =========================================================
    Error handling
