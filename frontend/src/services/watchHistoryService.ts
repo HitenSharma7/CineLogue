@@ -40,7 +40,7 @@ export async function getWatchHistory(
 
 export async function markTitleWatched(
   token: string,
-  title: { ids: { imdb?: string | null; tmdb?: number | null }; type: "movie" | "show" | "series" },
+  title: { ids: { imdb?: string | null; tmdb?: number | null }; type: string | null },
 ) {
   const id = title.ids.imdb ?? (title.ids.tmdb != null ? String(title.ids.tmdb) : null);
   const type = title.type === "show" ? "series" : title.type;
