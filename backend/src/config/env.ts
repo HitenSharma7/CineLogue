@@ -2,6 +2,8 @@ import "dotenv/config";
 import { z } from "zod";
 
 const envSchema = z.object({
+  CLERK_PUBLISHABLE_KEY: z.string().trim().min(1).optional(),
+  CLERK_SECRET_KEY: z.string().trim().min(1).optional(),
   REELDB_API_KEY: z.string().trim().min(1).optional(),
 
   REELDB_BASE_URL: z
