@@ -12,6 +12,7 @@ import {
   updateReviewBodySchema,
   mediaReviewsQuerySchema,
   userReviewsQuerySchema,
+  mediaResolveQuerySchema,
 } from "./reviews.validation";
 
 import {
@@ -23,6 +24,7 @@ import {
   getUserReviews,
   likeReview,
   unlikeReview,
+  resolveMediaItem,
 } from "./reviews.controller";
 
 const router = Router();
@@ -30,6 +32,13 @@ const router = Router();
 /* =========================================================
    Media reviews
 ========================================================= */
+
+// Resolve IMDb/TMDb IDs to the internal catalogue UUID.
+router.get(
+  "/media/resolve",
+  validate({ query: mediaResolveQuerySchema }),
+  resolveMediaItem,
+);
 
 // Fetch reviews for a movie or series.
 router.get(
