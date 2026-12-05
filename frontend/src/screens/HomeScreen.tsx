@@ -261,6 +261,10 @@ export function HomeScreen() {
     () => router.push('/(tabs)/profile'),
     [router],
   );
+  const goNotifications = useCallback(
+    () => router.push('/notifications'),
+    [router],
+  );
   const goVault = useCallback(
     () => router.push('/vault' as never),
     [router],
@@ -454,6 +458,10 @@ export function HomeScreen() {
 
           <GlassButton label="Search" onPress={goSearch}>
             <AppText style={{ fontSize: 22, fontWeight: "600" }}>⌕</AppText>
+          </GlassButton>
+
+          <GlassButton label="Notifications" onPress={goNotifications}>
+            <AppText style={{ fontSize: 20 }}>♧</AppText>
           </GlassButton>
 
           <GlassButton
