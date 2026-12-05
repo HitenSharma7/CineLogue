@@ -11,6 +11,7 @@ import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
 import reviewsRoutes from "./modules/reviews/reviews.routes";
 import authRoutes from "./modules/auth/auth.routes";
+import usersRoutes from "./modules/users/users.routes";
 
 const app = express();
 
@@ -119,6 +120,7 @@ app.use(`${API_VERSION}/vault`, vaultRoutes);
 app.use(`${API_VERSION}/images`, imagesRoutes);
 app.use(`${API_VERSION}/reviews`, reviewsRoutes);
 app.use(`${API_VERSION}/auth`, authRoutes);
+app.use(`${API_VERSION}/users`, usersRoutes);
 
 /* =========================================================
    Error handling
