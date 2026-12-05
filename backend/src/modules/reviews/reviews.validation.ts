@@ -38,6 +38,13 @@ export const reviewIdParamsSchema = z.object({
   reviewId: uuidSchema,
 });
 
+export const mediaResolveQuerySchema = z.object({
+  imdb: z.string().regex(/^tt\\d{7,10}$/).optional(),
+  tmdb: z.coerce.number().int().positive().safe().optional(),
+}).refine((value) => Boolean(value.imdb || value.tmdb), {
+  message: "At least one IMDb or TMDb identifier is required.",
+});
+
 export const userReviewParamsSchema = z.object({
   userId: uuidSchema,
 });
@@ -53,6 +60,7 @@ export const createReviewBodySchema = z
       .trim()
       .min(1, "Review cannot be empty.")
       .max(5000, "Review cannot exceed 5000 characters."),
+    rating: z.number().int().min(1).max(5),
   })
   .strict();
 
@@ -129,3 +137,5 @@ export type MediaReviewsQuery = z.infer<
 export type UserReviewsQuery = z.infer<
   typeof userReviewsQuerySchema
 >;
+
+export type MediaResolveQuery = z.infer<typeof mediaResolveQuerySchema>;
