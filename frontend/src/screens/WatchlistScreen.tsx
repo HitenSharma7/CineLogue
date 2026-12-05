@@ -9,7 +9,7 @@ import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { StateView } from "@/components/StateView";
 import { MoviePoster } from "@/components/MoviePoster";
-import { RADII, SPACING } from "@/constants/layout";
+import { SPACING } from "@/constants/layout";
 import { resolveImageUrl } from "@/services/imageService";
 import { getWatchlist, removeFromWatchlist, type WatchlistItem } from "@/services/watchlistService";
 import { useTheme } from "@/styles/ThemeProvider";
