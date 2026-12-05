@@ -23,6 +23,7 @@ const mediaSelect = {
   year: true,
   posterUrl: true,
   backdropUrl: true,
+  externalIds: { select: { provider: true, externalId: true } },
 } satisfies Prisma.MediaItemSelect;
 
 export const watchlistRepository = {
