@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@clerk/expo';
 import {
   ActivityIndicator,
@@ -61,6 +61,15 @@ function ReviewCard({ review, accent, surface, border }: { review: Review; accen
 export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 'title' | 'type' | 'year' | 'poster'> }) {
   const { theme } = useTheme();
   const { getToken, isSignedIn } = useAuth();
+
+  // Clerk may provide a new getToken function reference between renders.
+  // Keep the latest getter in a ref so review-loading callbacks stay stable.
+  const getTokenRef = useRef(getToken);
+
+  useEffect(() => {
+    getTokenRef.current = getToken;
+  }, [getToken]);
+
   const accent = theme.colors.accent;
   const background = theme.colors.background;
   const surface = theme.colors.surfaceElevated;
@@ -79,13 +88,18 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
 
-  const loadReviews = useCallback(async (resolvedId: string, isCurrent: () => boolean = () => true) => {
-    const token = await getToken();
-    const result = await getMediaReviews(resolvedId, token, 'latest');
-    if (!isCurrent()) return;
-    setReviews(result.reviews);
-    setTotal(result.pagination.total);
-  }, [getToken]);
+  const loadReviews = useCallback(
+    async (resolvedId: string, isCurrent: () => boolean = () => true) => {
+      const token = await getTokenRef.current();
+      const result = await getMediaReviews(resolvedId, token, 'latest');
+
+      if (!isCurrent()) return;
+
+      setReviews(result.reviews);
+      setTotal(result.pagination.total);
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
