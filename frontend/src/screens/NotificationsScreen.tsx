@@ -76,8 +76,7 @@ export default function NotificationsScreen() {
         setUnreadCount(count => Math.max(0, count - 1));
       } catch { /* Keep the notification visible even if read sync fails. */ }
     }
-    if (item.type === "REVIEW_LIKED" && item.entityId) router.push("/title/" + item.entityId);
-    else if (item.actor?.username) router.push({ pathname: "/user/[id]", params: { id: item.actor.username } });
+    if (item.actor?.username) router.push({ pathname: "/user/[id]", params: { id: item.actor.username } });
   };
 
   if (!isLoaded || loading) return <Screen><ScreenHeader title="Notifications" /><View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}><ActivityIndicator color={theme.colors.accent} size="large" /></View></Screen>;
