@@ -218,7 +218,7 @@ export function WatchHistoryScreen() {
         }}
         onEndReached={() => { if (!loadingMoreRef.current && !loading && page < pages) void load(page + 1); }}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.colors.accent} style={{ padding: SPACING.lg }} /> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.colors.accent} style={{ padding: SPACING.lg }} /> : undefined}
       />
     </Screen>
   );
