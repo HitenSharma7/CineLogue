@@ -10,12 +10,9 @@ import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
 import reviewsRoutes from "./modules/reviews/reviews.routes";
 import authRoutes from "./modules/auth/auth.routes";
-import { clerkSession } from "./middleware/clerkAuth";
 
 const app = express();
 
-// Must run before other middleware so Clerk can verify bearer session tokens.
-app.use(clerkSession);
 
 /* =========================================================
    Application configuration
