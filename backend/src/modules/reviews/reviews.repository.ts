@@ -1,6 +1,7 @@
 import { Prisma } from "../../generated/prisma/client";
 import { getPrismaClient } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import { notificationsRepository } from "../notifications/notifications.repository";
 
 import type { ReviewMapperInput } from "./reviews.mapper";
 import type {
@@ -373,12 +374,17 @@ export const reviewsRepository: ReviewsRepository = {
 
     const review = await db.review.findUnique({
       where: { id: input.reviewId },
-      select: { id: true },
+      select: { id: true, userId: true },
     });
 
     if (!review) {
       throw new AppError(404, "REVIEW_NOT_FOUND", "Review not found.");
     }
+
+    const existingLike = await db.reviewLike.findUnique({
+      where: { reviewId_userId: { reviewId: input.reviewId, userId: input.userId } },
+      select: { id: true },
+    });
 
     try {
       await db.reviewLike.upsert({
@@ -404,6 +410,20 @@ export const reviewsRepository: ReviewsRepository = {
       }
 
       throw error;
+    }
+
+    if (!existingLike && review.userId !== input.userId) {
+      try {
+        await notificationsRepository.create({
+          recipientId: review.userId,
+          actorId: input.userId,
+          type: "REVIEW_LIKED",
+          entityId: input.reviewId,
+          dedupeKey: "review-like:" + input.reviewId + ":" + input.userId,
+        });
+      } catch {
+        // Notification persistence must never fail the review-like action.
+      }
     }
 
     return {
