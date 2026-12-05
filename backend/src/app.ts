@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
+import { clerkSession } from "./middleware/clerkAuth";
 
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
@@ -9,10 +10,12 @@ import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
 import reviewsRoutes from "./modules/reviews/reviews.routes";
-import { clerkSession } from "./middleware/clerkAuth";
 import authRoutes from "./modules/auth/auth.routes";
 
 const app = express();
+
+// Clerk must run before CORS, parsing, and every other middleware.
+app.use(clerkSession);
 
 // Clerk must run before body parsing and other middleware.
 app.use(clerkSession);
