@@ -366,8 +366,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [confirm, setConfirm] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationMode, setVerificationMode] = useState<Mode | null>(null);
-  const { signIn } = useSignIn();
-  const { signUp } = useSignUp();
+  const { signIn, fetchStatus: signInFetchStatus } = useSignIn();
+  const { signUp, fetchStatus: signUpFetchStatus } = useSignUp();
   const [errors, setErrors] = useState<ReturnType<typeof validate>>({});
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -418,8 +418,16 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               router.replace(decorateUrl('/complete-profile') as never);
             },
           });
+        } else if (signIn.status === 'needs_client_trust') {
+          const emailCodeFactor = signIn.supportedSecondFactors.find((factor) => factor.strategy === 'email_code');
+          if (!emailCodeFactor) throw new Error('This account requires a verification method that is not available in the app.');
+          const sent = await signIn.mfa.sendEmailCode();
+          if (sent.error) throw new Error(sent.error.message || 'Could not send the verification code.');
+          setVerificationMode('login');
+        } else if (signIn.status === 'needs_second_factor') {
+          throw new Error('This account has multi-factor authentication enabled. An additional factor needs to be configured.');
         } else {
-          throw new Error('Your account requires an additional verification step. Configure password sign-in or contact support.');
+          throw new Error('Sign-in could not be completed. Please check your Clerk authentication settings.');
         }
       }
     } catch (err) {
@@ -442,9 +450,13 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         const result = await signUp.verifications.verifyEmailCode({ code: verificationCode.trim() });
         if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
         if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
-        await signUp.finalize();
+        await signUp.finalize({
+          navigate: ({ session, decorateUrl }) => {
+            if (session?.currentTask) return;
+            router.replace(decorateUrl('/complete-profile') as never);
+          },
+        });
       }
-      router.replace('/complete-profile');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Verification failed.');
       shake();
@@ -457,8 +469,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setLoading(true);
     setFormError(null);
     try {
-      if (verificationMode !== 'signup') return;
-      const result = await signUp.verifications.sendEmailCode();
+      const result = verificationMode === 'signup'
+        ? await signUp.verifications.sendEmailCode()
+        : await signIn.mfa.sendEmailCode();
       if (result.error) throw new Error(result.error.message || 'Could not resend the code.');
       setFormError('A new verification code has been sent.');
     } catch (err) {
