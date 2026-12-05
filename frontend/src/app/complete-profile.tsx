@@ -78,7 +78,6 @@ export default function CompleteProfileScreen() {
       await apiPost("/api/v1/auth/profile", {
         username: cleanUsername,
         displayName: cleanName,
-        avatarUrl: user?.imageUrl ?? null,
       }, token);
       router.replace("/(tabs)/home");
     } catch (e) {
