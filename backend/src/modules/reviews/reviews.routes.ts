@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { requireCineLogueUser } from "../../middleware/clerkAuth";
 
 import { validate } from "../../middleware/validate";
 
@@ -43,6 +44,7 @@ router.get(
 // Create a review for a movie or series.
 router.post(
   "/media/:mediaItemId",
+  requireCineLogueUser,
   validate({
     params: mediaReviewParamsSchema,
     body: createReviewBodySchema,
@@ -78,6 +80,7 @@ router.get(
 
 router.patch(
   "/:reviewId",
+  requireCineLogueUser,
   validate({
     params: reviewIdParamsSchema,
     body: updateReviewBodySchema,
@@ -87,6 +90,7 @@ router.patch(
 
 router.delete(
   "/:reviewId",
+  requireCineLogueUser,
   validate({
     params: reviewIdParamsSchema,
   }),
@@ -99,6 +103,7 @@ router.delete(
 
 router.post(
   "/:reviewId/like",
+  requireCineLogueUser,
   validate({
     params: reviewIdParamsSchema,
   }),
@@ -107,6 +112,7 @@ router.post(
 
 router.delete(
   "/:reviewId/like",
+  requireCineLogueUser,
   validate({
     params: reviewIdParamsSchema,
   }),

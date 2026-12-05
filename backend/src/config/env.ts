@@ -2,6 +2,8 @@ import "dotenv/config";
 import { z } from "zod";
 
 const envSchema = z.object({
+  CLERK_PUBLISHABLE_KEY: z.string().trim().min(1).optional(),
+  CLERK_SECRET_KEY: z.string().trim().min(1).optional(),
   REELDB_API_KEY: z.string().trim().min(1).optional(),
 
   REELDB_BASE_URL: z
@@ -39,7 +41,26 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.superRefine((value, context) => {
+  const hasPublishableKey = Boolean(value.CLERK_PUBLISHABLE_KEY);
+  const hasSecretKey = Boolean(value.CLERK_SECRET_KEY);
+
+  if (hasPublishableKey !== hasSecretKey) {
+    context.addIssue({
+      code: "custom",
+      path: [hasPublishableKey ? "CLERK_SECRET_KEY" : "CLERK_PUBLISHABLE_KEY"],
+      message: "Both Clerk publishable and secret keys must be configured together.",
+    });
+  }
+
+  if (value.NODE_ENV === "production" && !hasPublishableKey) {
+    context.addIssue({
+      code: "custom",
+      path: ["CLERK_SECRET_KEY"],
+      message: "Clerk keys are required in production.",
+    });
+  }
+}).safeParse(process.env);
 
 if (!parsed.success) {
   console.error("Invalid environment configuration:");

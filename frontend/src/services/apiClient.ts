@@ -49,7 +49,7 @@ function messageFromBody(body: unknown): string | undefined {
 
 export async function apiGet(
   path: string,
-  opts: { query?: Query; signal?: AbortSignal } = {},
+  opts: { query?: Query; signal?: AbortSignal; token?: string } = {},
 ): Promise<unknown> {
   const controller = new AbortController();
   let timedOut = false;
@@ -68,7 +68,7 @@ export async function apiGet(
     try {
       res = await fetch(buildUrl(path, opts.query), {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
         signal: controller.signal,
       });
     } catch {
@@ -92,4 +92,59 @@ export async function apiGet(
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onExternalAbort);
   }
+}
+
+
+/** Authenticated JSON POST. Pass a short-lived Clerk session token; never a Clerk secret. */
+export async function apiPost(
+  path: string,
+  body: unknown,
+  token: string,
+): Promise<unknown> {
+  if (!token) throw new ApiError("http", "Your session expired. Please sign in again.", 401);
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("network", `Could not reach the server at ${ENV.apiBaseUrl}.`);
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    if (response.ok) throw new ApiError("invalid-response", "The server returned a non-JSON response.", response.status);
+  }
+  if (!response.ok) {
+    throw new ApiError("http", messageFromBody(payload) ?? `Request failed (${response.status}).`, response.status);
+  }
+  return payload;
+}
+
+/** Authenticated JSON PATCH. */
+export async function apiPatch(path: string, body: unknown, token: string): Promise<unknown> {
+  if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'PATCH',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('network', `Could not reach the server at ${ENV.apiBaseUrl}.`);
+  }
+  let payload: unknown;
+  try { payload = await response.json(); }
+  catch { if (response.ok) throw new ApiError('invalid-response', 'The server returned a non-JSON response.', response.status); }
+  if (!response.ok) throw new ApiError('http', messageFromBody(payload) ?? `Request failed (${response.status}).`, response.status);
+  return payload;
 }

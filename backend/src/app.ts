@@ -1,14 +1,17 @@
-
 import express, { type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
+import { clerkSession } from "./middleware/clerkAuth";
 
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
 import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
+import reviewsRoutes from "./modules/reviews/reviews.routes";
+import authRoutes from "./modules/auth/auth.routes";
+import usersRoutes from "./modules/users/users.routes";
 
 const app = express();
 
@@ -56,6 +59,9 @@ app.use(
   }),
 );
 
+// Run Clerk after CORS so browser preflight requests are handled correctly.
+app.use(clerkSession);
+
 /* =========================================================
    Request identification
 ========================================================= */
@@ -85,11 +91,6 @@ app.use(
    Health checks
 ========================================================= */
 
-/*
-  Liveness check:
-  Confirms that the application process is alive.
-*/
-
 app.get("/health", (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
@@ -98,14 +99,6 @@ app.get("/health", (_req: Request, res: Response) => {
     timestamp: new Date().toISOString(),
   });
 });
-
-/*
-  Readiness check:
-  Confirms that the API is ready to receive requests.
-
-  Database/provider readiness checks can be added here
-  when required.
-*/
 
 app.get("/ready", (_req: Request, res: Response) => {
   res.status(200).json({
@@ -125,6 +118,9 @@ const API_VERSION = "/api/v1";
 app.use(`${API_VERSION}/movies`, moviesRoutes);
 app.use(`${API_VERSION}/vault`, vaultRoutes);
 app.use(`${API_VERSION}/images`, imagesRoutes);
+app.use(`${API_VERSION}/reviews`, reviewsRoutes);
+app.use(`${API_VERSION}/auth`, authRoutes);
+app.use(`${API_VERSION}/users`, usersRoutes);
 
 /* =========================================================
    Error handling
