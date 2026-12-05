@@ -12,6 +12,7 @@ import {
   FlatList,
   Pressable,
   TextInput,
+  Image,
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -27,6 +28,7 @@ import { MIN_TOUCH_TARGET, RADII, SPACING } from '@/constants/layout';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTitleSearch } from '@/hooks/useTitleSearch';
+import { searchUsers, type UserSearchResult } from '@/services/usersService';
 
 import {
   detailsRouteParams,
@@ -313,8 +315,45 @@ export function DiscoverScreen() {
 
   const [text, setText] = useState('');
   const [scope, setScope] = useState<Scope>('all');
+  const [peopleResults, setPeopleResults] = useState<UserSearchResult[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleError, setPeopleError] = useState<string | null>(null);
 
   const debounced = useDebouncedValue(text, 400);
+  useEffect(() => {
+    if (scope !== 'people') return;
+    const query = debounced.trim();
+    if (query.length < 2) {
+      setPeopleResults([]);
+      setPeopleError(null);
+      setPeopleLoading(false);
+      return;
+    }
+
+    let active = true;
+    setPeopleLoading(true);
+    searchUsers(query)
+      .then((users) => {
+        if (active) {
+          setPeopleResults(users);
+          setPeopleError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPeopleError(error instanceof Error ? error.message : 'Could not search members.');
+          setPeopleResults([]);
+        }
+      })
+      .finally(() => {
+        if (active) setPeopleLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [debounced, scope]);
+
 
   const type: TitleType | undefined =
     scope === 'movie' || scope === 'series'
@@ -639,12 +678,61 @@ export function DiscoverScreen() {
 
   const body = useMemo(() => {
     if (scope === 'people') {
+      if (trimmed.length < 2) {
+        return (
+          <StateView
+            kind="empty"
+            title="Find your people"
+            message="Search by a member's name or username. Enter at least 2 characters."
+          />
+        );
+      }
+
+      if (peopleLoading || waiting) {
+        return <ActivityIndicator color={theme.colors.accent} style={{ marginTop: SPACING.xl }} />;
+      }
+
+      if (peopleError) {
+        return <StateView kind="error" title="Couldn't search members" message={peopleError} />;
+      }
+
+      if (peopleResults.length === 0) {
+        return <StateView kind="empty" title="No members found" message={`No CineLogue members matched “${trimmed}”. Try their username.`} />;
+      }
+
       return (
-        <StateView
-          kind="pending"
-          title="People discovery is coming"
-          message="People search is not connected on this screen yet. Movie and series search is available now."
-        />
+        <View style={{ paddingHorizontal: r.gutter, gap: SPACING.sm }}>
+          {peopleResults.map((person) => (
+            <Pressable
+              key={person.id}
+              onPress={() => router.push({ pathname: '/user/[id]', params: { id: person.username } })}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACING.md,
+                padding: SPACING.md,
+                borderRadius: RADII.lg,
+                backgroundColor: theme.colors.surface,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              {person.avatarUrl ? (
+                <Image source={{ uri: person.avatarUrl }} style={{ width: 48, height: 48, borderRadius: 24 }} />
+              ) : (
+                <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surfaceElevated }}>
+                  <AppText variant="title">{person.displayName.charAt(0).toUpperCase()}</AppText>
+                </View>
+              )}
+              <View style={{ flex: 1, gap: 3 }}>
+                <AppText variant="button">{person.displayName}</AppText>
+                <AppText variant="caption" color={theme.colors.textMuted}>@{person.username}</AppText>
+              </View>
+              <AppText color={theme.colors.accent}>›</AppText>
+            </Pressable>
+          ))}
+        </View>
       );
     }
 
@@ -712,6 +800,10 @@ export function DiscoverScreen() {
     return null;
   }, [
     scope,
+    peopleResults,
+    peopleLoading,
+    peopleError,
+    router,
     validQuery,
     tooShort,
     r,
@@ -794,9 +886,9 @@ export function DiscoverScreen() {
             value={text}
             onChangeText={setText}
             maxLength={MAX_QUERY}
-            placeholder="Search movies, series..."
+            placeholder={scope === 'people' ? 'Search people by name or username...' : 'Search movies, series...'}
             placeholderTextColor={theme.colors.textMuted}
-            accessibilityLabel="Search movies and series"
+            accessibilityLabel={scope === 'people' ? 'Search people by name or username' : 'Search movies and series'}
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
