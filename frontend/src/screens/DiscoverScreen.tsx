@@ -883,6 +883,30 @@ export function DiscoverScreen() {
         })}
       </View>
 
+      <Pressable
+        onPress={() => router.push('/people')}
+        accessibilityRole="button"
+        style={{
+          marginHorizontal: r.gutter,
+          marginBottom: SPACING.md,
+          minHeight: MIN_TOUCH_TARGET,
+          paddingHorizontal: SPACING.lg,
+          borderRadius: RADII.md,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surface,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <View style={{ gap: 2 }}>
+          <AppText variant="button">Find CineLogue members</AppText>
+          <AppText variant="caption" muted>Discover people and explore their profiles</AppText>
+        </View>
+        <AppText color={theme.colors.accent}>Explore  ›</AppText>
+      </Pressable>
+
       {/* Moving cinematic title ribbon */}
       {!validQuery && scope !== 'people' ? (
         <PopularSearchTicker
