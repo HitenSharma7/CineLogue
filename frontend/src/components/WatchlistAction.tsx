@@ -24,12 +24,22 @@ export function WatchlistAction({ title }: { title: TitleDetails }) {
       try {
         const token = await getTokenRef.current();
         if (!token) return;
-        const result = await getWatchlist(token, 1, 50);
-        const saved = result.items.some(item =>
-          item.mediaItem.externalIds.some(external =>
-            external.provider === provider && external.externalId === providerId,
-          ),
-        );
+        let page = 1;
+        let saved = false;
+        let pages = 1;
+
+        // Search every page so an older saved title is not offered as a duplicate.
+        do {
+          const result = await getWatchlist(token, page, 50);
+          saved = result.items.some(item =>
+            item.mediaItem.externalIds.some(external =>
+              external.provider === provider && external.externalId === providerId,
+            ),
+          );
+          pages = result.pagination.pages;
+          page += 1;
+        } while (!saved && page <= pages);
+
         if (active) setAdded(saved);
       } catch {
         // Keep the save action available if this optional lookup fails.
