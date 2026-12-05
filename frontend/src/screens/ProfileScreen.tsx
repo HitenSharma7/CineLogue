@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
 import {
   ActivityIndicator,
   Image,
@@ -41,6 +42,7 @@ export function ProfileScreen() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [editing, setEditing] = useState(false);
 
@@ -143,6 +145,56 @@ export function ProfileScreen() {
 
     void loadProfile();
   }, [isLoaded, isSignedIn, user?.id, router]);
+
+  // --------------------------------------------------
+  // AVATAR UPLOAD
+  // --------------------------------------------------
+
+  const handleAvatarChange = async () => {
+    if (uploadingAvatar || !user) return;
+    setError(null);
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setError("Allow photo library access to choose a profile picture.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+      selectionLimit: 1,
+    });
+    if (result.canceled || !result.assets[0]) return;
+
+    const asset = result.assets[0];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!asset.mimeType || !allowedTypes.includes(asset.mimeType)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+      setError("Choose an image smaller than 5 MB.");
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      // Upload directly to Clerk; raw image bytes never pass through our API.
+      await user.setProfileImage({ file: asset.uri });
+      await user.reload();
+      const token = await getTokenRef.current();
+      if (!token) throw new ApiError("http", "Your session expired. Please sign in again.", 401);
+      const updated = await updateMyProfile(token, { avatarUrl: user.imageUrl });
+      setProfile(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update your profile picture.");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   // --------------------------------------------------
   // SAVE PROFILE
@@ -364,6 +416,14 @@ export function ProfileScreen() {
               </AppText>
             </View>
           )}
+
+          <AppButton
+            label="Change profile picture"
+            variant="secondary"
+            loading={uploadingAvatar}
+            disabled={uploadingAvatar}
+            onPress={handleAvatarChange}
+          />
 
           <AppText variant="title">
             {profileName}
