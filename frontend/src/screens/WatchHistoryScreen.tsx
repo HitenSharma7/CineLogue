@@ -153,7 +153,7 @@ export function WatchHistoryScreen() {
                 return (
                   <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setFilter(value)}
                     style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 22, backgroundColor: selected ? theme.colors.accent : theme.colors.surface, borderWidth: 1, borderColor: selected ? theme.colors.accent : theme.colors.border }}>
-                    <AppText color={selected ? theme.colors.onAccent : theme.colors.text}>{label}</AppText>
+                    <AppText color={selected ? theme.colors.accentText : theme.colors.text}>{label}</AppText>
                   </Pressable>
                 );
               })}
@@ -175,7 +175,7 @@ export function WatchHistoryScreen() {
           const poster = resolveImageUrl(media.posterUrl);
           const external = media.externalIds.find(value => value.provider === "IMDB") ?? media.externalIds.find(value => value.provider === "TMDB");
           return (
-            <View style={{ flex: 1, maxWidth: columns === 1 ? "100%" : \`${100 / columns}%\`, gap: SPACING.sm, marginBottom: SPACING.md }}>
+            <View style={{ flex: 1, maxWidth: columns === 1 ? "100%" : `${100 / columns}%`, gap: SPACING.sm, marginBottom: SPACING.md }}>
               <View style={{ position: "relative" }}>
                 <MoviePoster uri={poster} title={media.title} year={media.year} width={posterWidth}
                   onPress={() => {
@@ -185,7 +185,7 @@ export function WatchHistoryScreen() {
                     }
                     router.push({ pathname: "/title/[id]", params: { id: external.externalId, type: media.mediaType === "MOVIE" ? "movie" : "series" } });
                   }} />
-                <Pressable accessibilityRole="button" accessibilityLabel={\`Remove ${media.title} from watch history\`} onPress={() => removeItem(item)} disabled={removingId === media.id}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${media.title} from watch history`} onPress={() => removeItem(item)} disabled={removingId === media.id}
                   style={{ position: "absolute", top: 8, right: 8, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" }}>
                   <AppText color="#FFFFFF">{removingId === media.id ? "…" : "×"}</AppText>
                 </Pressable>
