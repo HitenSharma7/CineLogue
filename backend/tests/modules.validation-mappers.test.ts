@@ -89,7 +89,7 @@ describe("Genre normalization", () => {
   it("normalizes aliases, whitespace and case", () => {
     expect(normalizeGenreName("  SCI-FI  ")).toBe("science fiction");
     expect(normalizeGenreName("Rom-Com")).toBe("romance");
-    expect(normalizeGenres(["Drama", " drama ", "Sci-Fi", "Science Fiction", ""])).toEqual(["drama", "science fiction", ""]);
+    expect(normalizeGenres(["Drama", " drama ", "Sci-Fi", "Science Fiction", ""])).toEqual(["drama", "science fiction"]);
   });
   it("creates stable slugs and deduplicated catalogue records", () => {
     expect(genreToSlug("Science Fiction")).toBe("science-fiction");
