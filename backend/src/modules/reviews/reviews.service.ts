@@ -3,6 +3,7 @@ import { AppError } from "../../utils/AppError";
 
 import { mapReview, mapReviews } from "./reviews.mapper";
 import { reviewsRepository } from "./reviews.repository";
+import { getPrismaClient } from "../../lib/prisma";
 
 import type {
   MediaReviewParams,
@@ -34,6 +35,7 @@ type CreateMediaReviewInput = {
   userId: string;
   mediaItemId: string;
   text: string;
+  rating: number;
 };
 
 type FetchMediaReviewsInput = {
@@ -100,9 +102,50 @@ export async function createMediaReview(
     userId: input.userId,
     mediaItemId: input.mediaItemId,
     text: input.text,
+    rating: input.rating,
   });
 
   return mapReview(review);
+}
+
+/* =========================================================
+   Resolve external provider IDs to the internal catalogue UUID
+========================================================= */
+
+export async function resolveMediaItemId(input: {
+  imdb?: string;
+  tmdb?: number;
+}): Promise<string> {
+  const externalIds = [
+    ...(input.imdb ? [{ provider: "IMDB" as const, externalId: input.imdb }] : []),
+    ...(input.tmdb ? [{ provider: "TMDB" as const, externalId: String(input.tmdb) }] : []),
+  ];
+
+  const matches = await getPrismaClient().externalMediaId.findMany({
+    where: { OR: externalIds },
+    select: { mediaItemId: true },
+    take: 3,
+  });
+
+  const ids = [...new Set(matches.map((match) => match.mediaItemId))];
+
+  if (ids.length === 0) {
+    throw new AppError(
+      404,
+      "MEDIA_NOT_INDEXED",
+      "This title is not available in the CineLogue catalogue yet.",
+    );
+  }
+
+  if (ids.length > 1) {
+    throw new AppError(
+      409,
+      "MEDIA_ID_CONFLICT",
+      "The supplied external identifiers point to different catalogue titles.",
+    );
+  }
+
+  return ids[0];
 }
 
 /* =========================================================
