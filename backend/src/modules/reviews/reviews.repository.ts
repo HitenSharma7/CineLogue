@@ -231,6 +231,22 @@ export const reviewsRepository: ReviewsRepository = {
           update: { value: input.rating },
         });
 
+        // Review and rating imply the title was watched. Keep this in the
+        // same transaction so a failed write cannot create partial activity.
+        await tx.watchHistory.upsert({
+          where: {
+            userId_mediaItemId: {
+              userId: input.userId,
+              mediaItemId: input.mediaItemId,
+            },
+          },
+          create: {
+            userId: input.userId,
+            mediaItemId: input.mediaItemId,
+          },
+          update: {},
+        });
+
         return created;
       });
 
