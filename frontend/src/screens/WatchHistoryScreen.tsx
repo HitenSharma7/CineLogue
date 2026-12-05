@@ -34,6 +34,8 @@ export function WatchHistoryScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
+  const loadingMoreRef = useRef(false);
 
   const load = useCallback(async (nextPage = 1, refresh = false) => {
     if (!isLoaded) return;
@@ -44,10 +46,13 @@ export function WatchHistoryScreen() {
       setError(null);
       return;
     }
+    if (nextPage > 1 && loadingMoreRef.current) return;
+    const requestId = ++requestIdRef.current;
     if (nextPage === 1) {
       if (refresh) setRefreshing(true);
       else setLoading(true);
     } else {
+      loadingMoreRef.current = true;
       setLoadingMore(true);
     }
     setError(null);
@@ -55,20 +60,31 @@ export function WatchHistoryScreen() {
       const token = await getTokenRef.current();
       if (!token) throw new Error("Your session expired. Please sign in again.");
       const result = await getWatchHistory(token, nextPage, 20, filter === "all" ? undefined : filter);
-      setItems(current => nextPage === 1 ? result.items : [...current, ...result.items]);
+      if (requestId !== requestIdRef.current) return;
+      setItems(current => {
+        if (nextPage === 1) return result.items;
+        const seen = new Set(current.map(item => item.id));
+        return [...current, ...result.items.filter(item => !seen.has(item.id))];
+      });
       setPage(result.pagination.page);
       setPages(result.pagination.pages);
       setTotal(result.pagination.total);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load your watch history.");
+      if (requestId === requestIdRef.current) setError(cause instanceof Error ? cause.message : "Could not load your watch history.");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
+      }
+      if (nextPage > 1) loadingMoreRef.current = false;
     }
   }, [filter, isLoaded, isSignedIn]);
 
-  useEffect(() => { void load(1); }, [load]);
+  useEffect(() => {
+    void load(1);
+    return () => { requestIdRef.current += 1; };
+  }, [load]);
 
   const removeItem = (item: WatchHistoryItem) => {
     Alert.alert("Remove from watch history?", item.mediaItem.title, [
@@ -125,9 +141,8 @@ export function WatchHistoryScreen() {
   }
 
   const columns = responsive.isTablet ? 4 : 2;
-  const horizontalPadding = SPACING.lg * 2;
   const gap = SPACING.md;
-  const posterWidth = Math.floor((responsive.width - horizontalPadding - gap * (columns - 1)) / columns);
+  const posterWidth = responsive.posterWidth(columns, gap);
 
   return (
     <Screen>
@@ -175,7 +190,7 @@ export function WatchHistoryScreen() {
           const poster = resolveImageUrl(media.posterUrl);
           const external = media.externalIds.find(value => value.provider === "IMDB") ?? media.externalIds.find(value => value.provider === "TMDB");
           return (
-            <View style={{ flex: 1, maxWidth: columns === 1 ? "100%" : `${100 / columns}%`, gap: SPACING.sm, marginBottom: SPACING.md }}>
+            <View style={{ width: posterWidth, gap: SPACING.sm, marginBottom: SPACING.md }}>
               <View style={{ position: "relative" }}>
                 <MoviePoster uri={poster} title={media.title} year={media.year} width={posterWidth}
                   onPress={() => {
@@ -199,7 +214,7 @@ export function WatchHistoryScreen() {
             </View>
           );
         }}
-        onEndReached={() => { if (!loadingMore && !loading && page < pages) void load(page + 1); }}
+        onEndReached={() => { if (!loadingMoreRef.current && !loading && page < pages) void load(page + 1); }}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? <ActivityIndicator color={theme.colors.accent} style={{ padding: SPACING.lg }} /> : null}
       />
