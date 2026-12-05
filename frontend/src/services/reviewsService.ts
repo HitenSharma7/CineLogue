@@ -37,16 +37,22 @@ export async function resolveReviewMediaId(
     year: number | null;
     poster: string | null;
   },
-): Promise<string> {
-  const response = await apiPostPublic('/api/v1/reviews/media/resolve', {
-    imdb: title.ids.imdb ?? undefined,
-    tmdb: title.ids.tmdb ?? undefined,
+  token?: string | null,
+): Promise<string | null> {
+  const query = { imdb: title.ids.imdb ?? undefined, tmdb: title.ids.tmdb ?? undefined };
+  const lookup = await apiGet('/api/v1/reviews/media/resolve', { query });
+  const existing = unwrap<{ mediaItemId: string | null }>(lookup);
+  if (existing.mediaItemId) return existing.mediaItemId;
+  if (!token) return null;
+
+  const created = await apiPost('/api/v1/reviews/media/resolve', {
+    ...query,
     title: title.title,
     type: title.type === 'series' ? 'series' : 'movie',
     year: title.year ?? undefined,
     poster: title.poster ?? undefined,
-  });
-  const data = unwrap<{ mediaItemId: string }>(response);
+  }, token);
+  const data = unwrap<{ mediaItemId: string }>(created);
   if (!data.mediaItemId) throw new ApiError('invalid-response', 'The server did not return a catalogue media ID.');
   return data.mediaItemId;
 }
