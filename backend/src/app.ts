@@ -17,9 +17,6 @@ const app = express();
 // Clerk must run before CORS, parsing, and every other middleware.
 app.use(clerkSession);
 
-// Clerk must run before body parsing and other middleware.
-app.use(clerkSession);
-
 
 /* =========================================================
    Application configuration
