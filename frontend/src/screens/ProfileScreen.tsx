@@ -33,9 +33,11 @@ export function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const getTokenRef = useRef(getToken);
+  const routerRef = useRef(router);
   const requestIdRef = useRef(0);
   const loadedUserRef = useRef<string | null>(null);
   getTokenRef.current = getToken;
+  routerRef.current = router;
 
   const loadOwnProfile = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -61,14 +63,14 @@ export function ProfileScreen() {
     } catch (e) {
       if (requestIdRef.current !== requestId) return;
       if (e instanceof ApiError && e.status === 409) {
-        router.replace('/complete-profile');
+        routerRef.current.replace('/complete-profile');
         return;
       }
       setError(e instanceof Error ? e.message : 'Could not load your profile.');
     } finally {
       if (requestIdRef.current === requestId) setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     if (!isLoaded) return;
