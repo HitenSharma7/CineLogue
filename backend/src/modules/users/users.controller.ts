@@ -42,8 +42,3 @@ export const getUserRatings: RequestHandler = async (_req, res) => {
   const query = getValidated<PaginationQuery>(res, "query");
   res.json({ success: true, data: await usersService.activity("ratings", params.username, query.page, query.limit) });
 };
-export const getUserWatchlist: RequestHandler = async (_req, res) => {
-  const params = getValidated<UsernameParams>(res, "params");
-  const query = getValidated<PaginationQuery>(res, "query");
-  res.json({ success: true, data: await usersService.activity("watchlist", params.username, query.page, query.limit) });
-};
