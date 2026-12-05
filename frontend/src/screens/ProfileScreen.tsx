@@ -104,7 +104,6 @@ export function ProfileScreen() {
               {profile?.bio ? <AppText>{profile.bio}</AppText> : null}
             </View>
             {error ? <AppText color={theme.colors.danger}>{error}</AppText> : null}
-            <AppButton label="Edit profile" variant="secondary" onPress={() => router.push("/complete-profile")} />
             <AppButton label="Settings" variant="ghost" onPress={() => router.push("/settings")} />
             <AppButton label="Sign out" variant="ghost" loading={signingOut} disabled={signingOut} onPress={handleSignOut} />
           </>
