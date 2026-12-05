@@ -5,27 +5,25 @@ import { getPrismaClient } from "../lib/prisma";
 import { AppError } from "../utils/AppError";
 
 const clerkConfigured = Boolean(env.CLERK_PUBLISHABLE_KEY && env.CLERK_SECRET_KEY);
-const clerkVerifier = clerkConfigured
-  ? clerkMiddleware({
-      publishableKey: env.CLERK_PUBLISHABLE_KEY,
-      secretKey: env.CLERK_SECRET_KEY,
-    })
-  : null;
+const clerkVerifier = clerkConfigured ? clerkMiddleware() : null;
 
 /**
- * Runs before other Express middleware. Public API routes remain usable
- * without Clerk keys; protected routes fail closed with a clear 503.
+ * Attach verified Clerk auth state before the Express middleware stack.
+ * Public routes remain available if Clerk isn't configured; protected
+ * routes fail closed with AUTH_NOT_CONFIGURED.
  */
 export const clerkSession: RequestHandler = (req, res, next) => {
   res.locals.clerkConfigured = clerkConfigured;
+
   if (!clerkVerifier) {
     next();
     return;
   }
+
   clerkVerifier(req, res, next);
 };
 
-function getVerifiedClerkId(
+function verifiedClerkId(
   req: Parameters<RequestHandler>[0],
   res: Parameters<RequestHandler>[1],
 ): string {
@@ -38,15 +36,17 @@ function getVerifiedClerkId(
   }
 
   const { isAuthenticated, userId } = getAuth(req);
+
   if (!isAuthenticated || !userId) {
     throw new AppError(401, "UNAUTHORIZED", "A valid sign-in is required.");
   }
+
   return userId;
 }
 
-/** Resolves the verified Clerk subject to CineLogue's internal UUID. */
+/** Resolve verified Clerk subject to CineLogue's internal User UUID. */
 export const requireCineLogueUser: RequestHandler = async (req, res, next) => {
-  const clerkId = getVerifiedClerkId(req, res);
+  const clerkId = verifiedClerkId(req, res);
   const user = await getPrismaClient().user.findUnique({
     where: { clerkId },
     select: { id: true },
@@ -62,10 +62,10 @@ export const requireCineLogueUser: RequestHandler = async (req, res, next) => {
   next();
 };
 
-/** Authentication-only guard for profile bootstrap, before a DB User exists. */
+/** Authenticated identity guard for first-time profile bootstrap. */
 export const requireClerkIdentity: RequestHandler = (req, res, next) => {
   try {
-    res.locals.clerkId = getVerifiedClerkId(req, res);
+    res.locals.clerkId = verifiedClerkId(req, res);
     next();
   } catch (error) {
     next(error);
