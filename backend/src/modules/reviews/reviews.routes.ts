@@ -12,7 +12,7 @@ import {
   updateReviewBodySchema,
   mediaReviewsQuerySchema,
   userReviewsQuerySchema,
-  mediaResolveQuerySchema,
+  mediaResolveBodySchema,
 } from "./reviews.validation";
 
 import {
@@ -34,9 +34,9 @@ const router = Router();
 ========================================================= */
 
 // Resolve IMDb/TMDb IDs to the internal catalogue UUID.
-router.get(
+router.post(
   "/media/resolve",
-  validate({ query: mediaResolveQuerySchema }),
+  validate({ body: mediaResolveBodySchema }),
   resolveMediaItem,
 );
 
