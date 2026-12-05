@@ -99,8 +99,8 @@ describe("Trakt details integration", () => {
     await traktDetailsService.show("dark");
     expect(traktGet).toHaveBeenLastCalledWith("/shows/dark", { extended: "full,images" });
   });
-  it.each(["", "../users", "https://evil.test", "id with spaces", "x?y=1"])("rejects unsafe title identifier %j", async (id) => {
-    await expect(traktDetailsService.movie(id)).rejects.toMatchObject({ code: "INVALID_TITLE_ID" });
+  it.each(["", "../users", "https://evil.test", "id with spaces", "x?y=1"])("rejects unsafe title identifier %j", (id) => {
+    expect(() => traktDetailsService.movie(id)).toThrow(expect.objectContaining({ code: "INVALID_TITLE_ID" }));
   });
   it("uses the people endpoint for credits", async () => {
     traktGet.mockResolvedValueOnce(providerResult({ cast: [], crew: {} }));
