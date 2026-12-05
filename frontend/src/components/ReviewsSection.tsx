@@ -11,7 +11,7 @@ import {
 
 import { AppText } from '@/components/AppText';
 import { RADII, SPACING } from '@/constants/layout';
-import { getMediaReviews, publishMediaReview, resolveReviewMediaId, type Review } from '@/services/reviewsService';
+import { createReviewMediaItem, getMediaReviews, publishMediaReview, resolveReviewMediaId, type Review } from '@/services/reviewsService';
 import type { TitleDetails } from '@/type/movie';
 import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/styles/ThemeProvider';
@@ -99,7 +99,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
           throw new Error('This title has no supported IMDb or TMDb identifier.');
         }
         const token = isSignedIn ? await getToken() : null;
-        const resolvedId = await resolveReviewMediaId(title, token);
+        const resolvedId = await resolveReviewMediaId(title);
         if (!resolvedId) {
           if (!active) return;
           setMediaItemId(null);
@@ -148,15 +148,17 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
 
   const submitReview = async () => {
     const text = reviewText.trim();
-    if (!mediaItemId || !selectedRating || !text || submitting) return;
+    if (!selectedRating || !text || submitting) return;
     setSubmitting(true);
     setError(null);
     try {
       const token = await getToken();
       if (!token) throw new ApiError('http', 'Please sign in to publish a review.', 401);
-      await publishMediaReview(mediaItemId, { text, rating: selectedRating }, token);
+      const resolvedId = mediaItemId ?? await createReviewMediaItem(title, token);
+      if (!mediaItemId) setMediaItemId(resolvedId);
+      await publishMediaReview(resolvedId, { text, rating: selectedRating }, token);
       closeModal();
-      await loadReviews(mediaItemId);
+      await loadReviews(resolvedId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not publish your review.');
     } finally {
@@ -197,9 +199,9 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       </View>
 
       <Pressable
-        onPress={() => isSignedIn ? (mediaItemId ? setModalVisible(true) : setError('This title is not ready for reviews yet.')) : setError('Sign in to publish a review.')}
-        disabled={loading || (isSignedIn && !mediaItemId)}
-        style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading || (isSignedIn && !mediaItemId) ? 0.45 : pressed ? 0.82 : 1 }]}
+        onPress={() => isSignedIn ? setModalVisible(true) : setError('Sign in to publish a review.')}
+        disabled={loading}
+        style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading ? 0.45 : pressed ? 0.82 : 1 }]}
       >
         <AppText style={styles.writeButtonText}>{isSignedIn ? 'Write a Review' : 'Sign in to Review'}</AppText>
       </Pressable>
