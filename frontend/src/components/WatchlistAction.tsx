@@ -1,0 +1,69 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Alert } from "react-native";
+import { useAuth } from "@clerk/expo";
+import { AppButton } from "@/components/AppButton";
+import type { TitleDetails } from "@/type/movie";
+import { addToWatchlist, getWatchlist } from "@/services/watchlistService";
+
+export function WatchlistAction({ title }: { title: TitleDetails }) {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
+  const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState(false);
+  const providerId = title.ids.imdb ?? (title.ids.tmdb !== null ? String(title.ids.tmdb) : null);
+
+  useEffect(() => {
+    let active = true;
+    async function checkSaved() {
+      if (!isLoaded || !isSignedIn || !providerId) {
+        if (active) setAdded(false);
+        return;
+      }
+      try {
+        const token = await getTokenRef.current();
+        if (!token) return;
+        const result = await getWatchlist(token, 1, 50);
+        const saved = result.items.some(item =>
+          item.mediaItem.externalIds.some(external => external.externalId === providerId),
+        );
+        if (active) setAdded(saved);
+      } catch {
+        // Keep the save action available if this optional lookup fails.
+      }
+    }
+    void checkSaved();
+    return () => { active = false; };
+  }, [isLoaded, isSignedIn, providerId]);
+
+  const onAdd = async () => {
+    if (busy || added) return;
+    if (!isSignedIn) {
+      Alert.alert("Sign in required", "Sign in to save titles to your watchlist.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const token = await getTokenRef.current();
+      if (!token) throw new Error("Your session expired. Please sign in again.");
+      await addToWatchlist(token, title);
+      setAdded(true);
+      Alert.alert("Saved", "This title is now in your watchlist.");
+    } catch (error) {
+      Alert.alert("Couldn't save title", error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AppButton
+      label={added ? "✓ Added to Watchlist" : "＋ Add to Watchlist"}
+      variant="primary"
+      style={{ height: 56, borderRadius: 16 }}
+      loading={busy}
+      disabled={!isLoaded || busy || added}
+      onPress={() => void onAdd()}
+    />
+  );
+}
