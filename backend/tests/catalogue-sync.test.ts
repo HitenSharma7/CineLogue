@@ -74,13 +74,14 @@ describe("Catalogue synchronization", () => {
     await expect(syncCatalogue(repo, options)).rejects.toThrow("database unavailable");
     expect(repo.saveCheckpoint).not.toHaveBeenCalled();
   });
-  it("resumes from the stored page and marks the run incomplete at its page budget", async () => {
+  it("resumes from the stored page and advances the checkpoint when the page budget is reached", async () => {
     const repo = repository({ getCheckpoint: vi.fn().mockResolvedValue({ query: "Matrix", type: "movie", nextPage: 3, completed: false }) });
     searchCatalogueCandidates.mockResolvedValueOnce({
-      results: [], pagination: { page: 3, pages: 5, total: 10 },
+      results: [{ ...title, ids: { imdb: null, tmdb: null, mdblist: null } }], pagination: { page: 3, pages: 5, total: 10 },
     });
     const result = await syncCatalogue(repo, options);
     expect(searchCatalogueCandidates).toHaveBeenCalledWith({ q: "Matrix", page: 3, type: "movie" });
-    expect(result).toMatchObject({ pagesProcessed: 1, completed: true, nextPage: null });
+    expect(repo.saveCheckpoint).toHaveBeenCalledWith("trakt:movie:matrix", { query: "Matrix", type: "movie", nextPage: 4, completed: false });
+    expect(result).toMatchObject({ pagesProcessed: 1, titlesSkipped: 1, completed: false, nextPage: 4 });
   });
 });
