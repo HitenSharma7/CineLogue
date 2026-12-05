@@ -11,6 +11,7 @@ export function WatchlistAction({ title }: { title: TitleDetails }) {
   getTokenRef.current = getToken;
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
+  const provider = title.ids.imdb ? "IMDB" : "TMDB";
   const providerId = title.ids.imdb ?? (title.ids.tmdb !== null ? String(title.ids.tmdb) : null);
 
   useEffect(() => {
@@ -25,7 +26,9 @@ export function WatchlistAction({ title }: { title: TitleDetails }) {
         if (!token) return;
         const result = await getWatchlist(token, 1, 50);
         const saved = result.items.some(item =>
-          item.mediaItem.externalIds.some(external => external.externalId === providerId),
+          item.mediaItem.externalIds.some(external =>
+            external.provider === provider && external.externalId === providerId,
+          ),
         );
         if (active) setAdded(saved);
       } catch {
@@ -34,7 +37,7 @@ export function WatchlistAction({ title }: { title: TitleDetails }) {
     }
     void checkSaved();
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, providerId]);
+  }, [isLoaded, isSignedIn, provider, providerId]);
 
   const onAdd = async () => {
     if (busy || added) return;
