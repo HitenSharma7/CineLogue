@@ -42,31 +42,31 @@ export async function searchUsers(token: string, q: string, signal?: AbortSignal
 
 export async function sendFriendRequest(token: string, userId: string) {
   return post<{ status: RelationshipStatus; requestId: string }>(
-    \`/api/v1/social/requests/\${encodeURIComponent(userId)}\`,
+    `/api/v1/social/requests/${encodeURIComponent(userId)}`,
     token,
   );
 }
 
 export async function acceptFriendRequest(token: string, requestId: string) {
   return post<{ status: "ACCEPTED"; requestId: string }>(
-    \`/api/v1/social/requests/\${encodeURIComponent(requestId)}/accept\`,
+    `/api/v1/social/requests/${encodeURIComponent(requestId)}/accept`,
     token,
   );
 }
 
 export async function rejectFriendRequest(token: string, requestId: string) {
   return post<{ status: "REJECTED"; requestId: string }>(
-    \`/api/v1/social/requests/\${encodeURIComponent(requestId)}/reject\`,
+    `/api/v1/social/requests/${encodeURIComponent(requestId)}/reject`,
     token,
   );
 }
 
 export async function cancelFriendRequest(token: string, requestId: string) {
-  await apiDelete(\`/api/v1/social/requests/\${encodeURIComponent(requestId)}\`, token);
+  await apiDelete(`/api/v1/social/requests/${encodeURIComponent(requestId)}`, token);
 }
 
 export async function removeFriend(token: string, userId: string) {
-  await apiDelete(\`/api/v1/social/friends/\${encodeURIComponent(userId)}\`, token);
+  await apiDelete(`/api/v1/social/friends/${encodeURIComponent(userId)}`, token);
 }
 
 export async function getFriends(token: string, page = 1, limit = 20) {
@@ -78,7 +78,7 @@ export async function getFriends(token: string, page = 1, limit = 20) {
 }
 
 export async function getFriendRequests(token: string, direction: "incoming" | "outgoing", page = 1, limit = 20) {
-  const data = await apiGet(\`/api/v1/social/requests/\${direction}\`, {
+  const data = await apiGet(`/api/v1/social/requests/${direction}`, {
     token,
     query: { page, limit },
   }) as Envelope<{ requests: Array<{ requestId: string; user: SocialPerson; createdAt: string }>; pagination: Pagination }>;
@@ -87,7 +87,7 @@ export async function getFriendRequests(token: string, direction: "incoming" | "
 
 export async function getRelationship(token: string, userId: string) {
   return get<{ status: RelationshipStatus; requestId: string | null }>(
-    \`/api/v1/social/users/\${encodeURIComponent(userId)}/relationship\`,
+    `/api/v1/social/users/${encodeURIComponent(userId)}/relationship`,
     token,
   );
 }
