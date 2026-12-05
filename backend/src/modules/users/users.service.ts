@@ -45,7 +45,7 @@ export const usersService = {
     if (!user) throw new AppError(404, "USER_NOT_FOUND", "User not found.");
     return usersRepository.stats(user.id);
   },
-  async activity(kind: "reviews" | "ratings" | "watchlist", username: string, page: number, limit: number) {
+  async activity(kind: "reviews" | "ratings", username: string, page: number, limit: number) {
     const user = await usersRepository.findByUsername(username);
     if (!user) throw new AppError(404, "USER_NOT_FOUND", "User not found.");
     const result = await usersRepository[kind](user.id, page, limit);
