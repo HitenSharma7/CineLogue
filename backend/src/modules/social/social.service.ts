@@ -1,4 +1,9 @@
 import { AppError } from "../../utils/AppError";
+import { notificationsRepository } from "../notifications/notifications.repository";
+
+async function notify(input: Parameters<typeof notificationsRepository.create>[0]) {
+  try { await notificationsRepository.create(input); } catch { /* Notification delivery must not break the social action. */ }
+}
 import { socialRepository } from "./social.repository";
 import { mapRelationship } from "./social.mapper";
 import type { RelationshipRecord } from "./social.types";
@@ -68,6 +73,7 @@ export const socialService = {
 
     try {
       const created = await socialRepository.createRequest(fromId, toId);
+      await notify({ recipientId: toId, actorId: fromId, type: "FRIEND_REQUEST", entityId: created.id, dedupeKey: `friend-request:${created.id}` });
       return { status: "OUTGOING_PENDING" as const, requestId: created.id };
     } catch (error) {
       if (prismaCode(error) === "P2002") {
@@ -87,6 +93,10 @@ export const socialService = {
     const updated = await socialRepository.transitionPending(requestId, userId, decision);
     if (!updated) {
       throw new AppError(404, "REQUEST_NOT_FOUND", "Incoming friend request not found.");
+    }
+    if (decision === "ACCEPTED") {
+      const requesterId = updated.requestedById;
+      await notify({ recipientId: requesterId, actorId: userId, type: "FRIEND_REQUEST_ACCEPTED", entityId: updated.id, dedupeKey: `friend-request-accepted:${updated.id}` });
     }
     return { status: updated.status, requestId: updated.id };
   },
