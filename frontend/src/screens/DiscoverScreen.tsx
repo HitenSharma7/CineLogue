@@ -28,7 +28,6 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTitleSearch } from '@/hooks/useTitleSearch';
 
-import { SOCIAL } from '@/services/socialService';
 import {
   detailsRouteParams,
   isValidQuery,
@@ -644,11 +643,7 @@ export function DiscoverScreen() {
         <StateView
           kind="pending"
           title="People discovery is coming"
-          message={
-            SOCIAL.userSearchAvailable
-              ? 'People search will be available here.'
-              : 'Finding other cinephiles needs a user-search endpoint from the backend. Movie and series search is available now.'
-          }
+          message="People search is not connected on this screen yet. Movie and series search is available now."
         />
       );
     }
