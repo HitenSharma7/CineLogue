@@ -27,6 +27,12 @@ enum FriendshipStatus {
   REJECTED
 }
 
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_REQUEST_ACCEPTED
+  REVIEW_LIKED
+}
+
 model User {
   id          String  @id @default(uuid()) @db.Uuid
   clerkId     String  @unique
@@ -47,6 +53,9 @@ model User {
   friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
   friendshipsAsUserB Friendship[] @relation("FriendshipUserB")
   friendshipRequests Friendship[] @relation("FriendshipRequester")
+
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent     Notification[] @relation("NotificationActor")
 }
 
 model MediaItem {
@@ -218,4 +227,23 @@ model CatalogueCheckpoint {
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
   @@index([mediaType, completed])
+}
+
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @db.Uuid
+  actorId     String           @db.Uuid
+  type        NotificationType
+  entityId    String?          @db.Uuid
+  dedupeKey   String           @unique
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  readAt      DateTime?        @db.Timestamptz(3)
+
+  recipient User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([actorId, createdAt])
 }

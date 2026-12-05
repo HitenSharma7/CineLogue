@@ -15,6 +15,7 @@ import usersRoutes from "./modules/users/users.routes";
 import socialRoutes from "./modules/social/social.routes";
 import watchlistRoutes from "./modules/watchlist/watchlist.routes";
 import watchHistoryRoutes from "./modules/watchHistory/watchHistory.routes";
+import notificationsRoutes from "./modules/notifications/notifications.routes";
 
 const app = express();
 
@@ -127,6 +128,7 @@ app.use(`${API_VERSION}/users`, usersRoutes);
 app.use(`${API_VERSION}/social`, socialRoutes);
 app.use(`${API_VERSION}/watchlist`, watchlistRoutes);
 app.use(`${API_VERSION}/watch-history`, watchHistoryRoutes);
+app.use(`${API_VERSION}/notifications`, notificationsRoutes);
 
 /* =========================================================
    Error handling
