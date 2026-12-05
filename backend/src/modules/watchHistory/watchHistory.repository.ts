@@ -15,26 +15,6 @@ type PersistTitleInput = {
   releaseDate: Date | null;
 };
 
-const mediaSelect = {
-  id: true,
-  title: true,
-  mediaType: true,
-  year: true,
-  posterUrl: true,
-  backdropUrl: true,
-  externalIds: { select: { provider: true, externalId: true } },
-  ratings: {
-    select: { value: true },
-    where: {},
-    take: 1,
-  },
-  reviews: {
-    select: { id: true },
-    where: {},
-    take: 1,
-  },
-} satisfies Prisma.MediaItemSelect;
-
 export const watchHistoryRepository = {
   async ensureMediaItem(input: PersistTitleInput) {
     const db = getPrismaClient();
