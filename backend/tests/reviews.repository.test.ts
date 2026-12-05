@@ -132,6 +132,7 @@ describe("reviewsRepository", () => {
           userId: "user-1",
           mediaItemId: "missing-media",
           text: "Review",
+          rating: 4,
         }),
       ).rejects.toMatchObject({
         statusCode: 404,
