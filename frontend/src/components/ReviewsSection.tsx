@@ -12,7 +12,7 @@ import {
 import { AppText } from '@/components/AppText';
 import { RADII, SPACING } from '@/constants/layout';
 import { getMediaReviews, publishMediaReview, resolveReviewMediaId, type Review } from '@/services/reviewsService';
-import type { TitleIds } from '@/type/movie';
+import type { TitleDetails } from '@/type/movie';
 import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/styles/ThemeProvider';
 
@@ -58,7 +58,7 @@ function ReviewCard({ review, accent, surface, border }: { review: Review; accen
   );
 }
 
-export function ReviewsSection({ ids }: { ids: TitleIds }) {
+export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 'title' | 'type' | 'year' | 'poster'> }) {
   const { theme } = useTheme();
   const { getToken, isSignedIn } = useAuth();
   const accent = theme.colors.accent;
@@ -79,7 +79,7 @@ export function ReviewsSection({ ids }: { ids: TitleIds }) {
 
   const loadReviews = useCallback(async (resolvedId: string, sort: SortMode) => {
     const token = await getToken();
-    const result = await getMediaReviews(resolvedId, token, sort === 'highest' ? 'mostLiked' : 'latest');
+    const result = await getMediaReviews(resolvedId, token, 'latest');
     setReviews(result.reviews);
     setTotal(result.pagination.total);
   }, [getToken]);
@@ -94,10 +94,10 @@ export function ReviewsSection({ ids }: { ids: TitleIds }) {
 
     (async () => {
       try {
-        if (!ids.imdb && ids.tmdb == null) {
+        if (!title.ids.imdb && title.ids.tmdb == null) {
           throw new Error('This title has no supported IMDb or TMDb identifier.');
         }
-        const resolvedId = await resolveReviewMediaId(ids);
+        const resolvedId = await resolveReviewMediaId(title);
         if (!active) return;
         setMediaItemId(resolvedId);
         await loadReviews(resolvedId, sortMode);
@@ -110,7 +110,7 @@ export function ReviewsSection({ ids }: { ids: TitleIds }) {
     })();
 
     return () => { active = false; };
-  }, [ids.imdb, ids.tmdb, loadReviews, sortMode]);
+  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, sortMode]);
 
   const averageRating = useMemo(() => {
     const rated = reviews.filter((review) => review.rating != null);
