@@ -8,6 +8,7 @@ export type WatchlistMedia = {
   year: number | null;
   posterUrl: string | null;
   backdropUrl: string | null;
+  externalIds: Array<{ provider: string; externalId: string }>;
 };
 
 export type WatchlistItem = {
