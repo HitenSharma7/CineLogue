@@ -9,8 +9,13 @@ import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
 import reviewsRoutes from "./modules/reviews/reviews.routes";
+import authRoutes from "./modules/auth/auth.routes";
+import { clerkSession } from "./middleware/clerkAuth";
 
 const app = express();
+
+// Must run before other middleware so Clerk can verify bearer session tokens.
+app.use(clerkSession);
 
 /* =========================================================
    Application configuration
@@ -113,6 +118,7 @@ app.use(`${API_VERSION}/movies`, moviesRoutes);
 app.use(`${API_VERSION}/vault`, vaultRoutes);
 app.use(`${API_VERSION}/images`, imagesRoutes);
 app.use(`${API_VERSION}/reviews`, reviewsRoutes);
+app.use(`${API_VERSION}/auth`, authRoutes);
 
 /* =========================================================
    Error handling
