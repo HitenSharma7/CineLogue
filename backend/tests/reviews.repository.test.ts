@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const prisma = vi.hoisted(() => ({
+const prisma = vi.hoisted(() => {
+  const db: any = {
   user: {
     findUnique: vi.fn(),
   },
@@ -20,7 +21,16 @@ const prisma = vi.hoisted(() => ({
     deleteMany: vi.fn(),
     count: vi.fn(),
   },
-}));
+  rating: {
+    upsert: vi.fn(),
+    findMany: vi.fn(),
+    findUnique: vi.fn(),
+  },
+  $transaction: vi.fn(),
+  };
+  db.$transaction = vi.fn((callback: (tx: any) => unknown) => callback(db));
+  return db;
+});
 
 vi.mock("../src/lib/prisma", () => ({
   getPrismaClient: () => prisma,
@@ -50,6 +60,12 @@ function makeReview(overrides: Record<string, unknown> = {}) {
   };
 }
 
+beforeEach(() => {
+  prisma.rating.findMany.mockResolvedValue([]);
+  prisma.rating.findUnique.mockResolvedValue(null);
+  prisma.rating.upsert.mockResolvedValue({});
+});
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -65,8 +81,14 @@ describe("reviewsRepository", () => {
         userId: "user-1",
         mediaItemId: "media-1",
         text: "A thoughtful review.",
+        rating: 5,
       });
 
+      expect(prisma.rating.upsert).toHaveBeenCalledWith(expect.objectContaining({
+        create: { userId: "user-1", mediaItemId: "media-1", value: 5 },
+        update: { value: 5 },
+      }));
+      expect(result.rating).toBe(5);
       expect(prisma.review.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: {
@@ -91,6 +113,7 @@ describe("reviewsRepository", () => {
           userId: "missing-user",
           mediaItemId: "media-1",
           text: "Review",
+          rating: 4,
         }),
       ).rejects.toMatchObject({
         statusCode: 404,
@@ -109,6 +132,7 @@ describe("reviewsRepository", () => {
           userId: "user-1",
           mediaItemId: "missing-media",
           text: "Review",
+          rating: 4,
         }),
       ).rejects.toMatchObject({
         statusCode: 404,
@@ -128,6 +152,7 @@ describe("reviewsRepository", () => {
           userId: "user-1",
           mediaItemId: "media-1",
           text: "Duplicate review",
+          rating: 3,
         }),
       ).rejects.toMatchObject({
         statusCode: 409,

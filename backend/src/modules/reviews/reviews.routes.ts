@@ -12,6 +12,8 @@ import {
   updateReviewBodySchema,
   mediaReviewsQuerySchema,
   userReviewsQuerySchema,
+  mediaResolveBodySchema,
+  mediaResolveQuerySchema,
 } from "./reviews.validation";
 
 import {
@@ -23,6 +25,8 @@ import {
   getUserReviews,
   likeReview,
   unlikeReview,
+  resolveMediaItem,
+  getResolvedMediaItem,
 } from "./reviews.controller";
 
 const router = Router();
@@ -30,6 +34,21 @@ const router = Router();
 /* =========================================================
    Media reviews
 ========================================================= */
+
+// Public lookup is read-only; it never creates arbitrary catalogue rows.
+router.get(
+  "/media/resolve",
+  validate({ query: mediaResolveQuerySchema }),
+  getResolvedMediaItem,
+);
+
+// Only an authenticated CineLogue user may create a missing catalogue record.
+router.post(
+  "/media/resolve",
+  requireCineLogueUser,
+  validate({ body: mediaResolveBodySchema }),
+  resolveMediaItem,
+);
 
 // Fetch reviews for a movie or series.
 router.get(

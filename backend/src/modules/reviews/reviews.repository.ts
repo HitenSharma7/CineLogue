@@ -12,6 +12,7 @@ export interface CreateReviewRecord {
   userId: string;
   mediaItemId: string;
   text: string;
+  rating: number;
 }
 
 export interface FindMediaReviewsQuery {
@@ -101,7 +102,7 @@ type ReviewRecord = Prisma.ReviewGetPayload<{
   likes?: { id: string }[];
 };
 
-function toMapperInput(review: ReviewRecord): ReviewMapperInput {
+function toMapperInput(review: ReviewRecord, rating: number | null = null): ReviewMapperInput {
   return {
     id: review.id,
     userId: review.userId,
@@ -109,6 +110,7 @@ function toMapperInput(review: ReviewRecord): ReviewMapperInput {
 
     // The database column is Review.content; the public API calls it text.
     text: review.content,
+    rating,
 
     createdAt: review.createdAt,
     updatedAt: review.updatedAt,
@@ -122,6 +124,28 @@ function toMapperInput(review: ReviewRecord): ReviewMapperInput {
     likeCount: review._count.likes,
     likedByMe: (review.likes?.length ?? 0) > 0,
   };
+}
+
+async function attachRatings(items: ReviewRecord[]): Promise<ReviewMapperInput[]> {
+  if (items.length === 0) return [];
+  const mediaItemIds = [...new Set(items.map((item) => item.mediaItemId))];
+  const userIds = [...new Set(items.map((item) => item.userId))];
+  const ratings = await getPrismaClient().rating.findMany({
+    where: {
+      mediaItemId: { in: mediaItemIds },
+      userId: { in: userIds },
+    },
+    select: { mediaItemId: true, userId: true, value: true },
+  });
+  const ratingByPair = new Map(
+    ratings.map((rating) => [
+      `${rating.mediaItemId}:${rating.userId}`,
+      Number(rating.value),
+    ]),
+  );
+  return items.map((item) =>
+    toMapperInput(item, ratingByPair.get(`${item.mediaItemId}:${item.userId}`) ?? null),
+  );
 }
 
 function getOrderBy(
@@ -174,44 +198,47 @@ export const reviewsRepository: ReviewsRepository = {
     const db = getPrismaClient();
 
     const [user, mediaItem] = await Promise.all([
-      db.user.findUnique({
-        where: { id: input.userId },
-        select: { id: true },
-      }),
-      db.mediaItem.findUnique({
-        where: { id: input.mediaItemId },
-        select: { id: true },
-      }),
+      db.user.findUnique({ where: { id: input.userId }, select: { id: true } }),
+      db.mediaItem.findUnique({ where: { id: input.mediaItemId }, select: { id: true } }),
     ]);
 
-    if (!user) {
-      throw new AppError(404, "USER_NOT_FOUND", "User profile not found.");
-    }
-
-    if (!mediaItem) {
-      throw new AppError(404, "MEDIA_NOT_FOUND", "Media item not found.");
-    }
+    if (!user) throw new AppError(404, "USER_NOT_FOUND", "User profile not found.");
+    if (!mediaItem) throw new AppError(404, "MEDIA_NOT_FOUND", "Media item not found.");
 
     try {
-      const review = await db.review.create({
-        data: {
-          userId: input.userId,
-          mediaItemId: input.mediaItemId,
-          content: input.text,
-        },
-        include: reviewInclude,
+      const review = await db.$transaction(async (tx) => {
+        const created = await tx.review.create({
+          data: {
+            userId: input.userId,
+            mediaItemId: input.mediaItemId,
+            content: input.text,
+          },
+          include: reviewInclude,
+        });
+
+        await tx.rating.upsert({
+          where: {
+            userId_mediaItemId: {
+              userId: input.userId,
+              mediaItemId: input.mediaItemId,
+            },
+          },
+          create: {
+            userId: input.userId,
+            mediaItemId: input.mediaItemId,
+            value: input.rating,
+          },
+          update: { value: input.rating },
+        });
+
+        return created;
       });
 
-      return toMapperInput(review);
+      return toMapperInput(review, input.rating);
     } catch (error) {
       if (prismaErrorCode(error) === "P2002") {
-        throw new AppError(
-          409,
-          "REVIEW_ALREADY_EXISTS",
-          "You have already reviewed this title.",
-        );
+        throw new AppError(409, "REVIEW_ALREADY_EXISTS", "You have already reviewed this title.");
       }
-
       throw error;
     }
   },
@@ -238,7 +265,7 @@ export const reviewsRepository: ReviewsRepository = {
     ]);
 
     return {
-      items: items.map((item) => toMapperInput(item)),
+      items: await attachRatings(items),
       total,
     };
   },
@@ -253,7 +280,12 @@ export const reviewsRepository: ReviewsRepository = {
         : reviewInclude,
     });
 
-    return review ? toMapperInput(review) : null;
+    if (!review) return null;
+    const rating = await db.rating.findUnique({
+      where: { userId_mediaItemId: { userId: review.userId, mediaItemId: review.mediaItemId } },
+      select: { value: true },
+    });
+    return toMapperInput(review, rating ? Number(rating.value) : null);
   },
 
   async updateOwned(input) {
@@ -278,7 +310,12 @@ export const reviewsRepository: ReviewsRepository = {
       include: reviewInclude,
     });
 
-    return review ? toMapperInput(review) : null;
+    if (!review) return null;
+    const rating = await db.rating.findUnique({
+      where: { userId_mediaItemId: { userId: review.userId, mediaItemId: review.mediaItemId } },
+      select: { value: true },
+    });
+    return toMapperInput(review, rating ? Number(rating.value) : null);
   },
 
   async deleteOwned(input) {
@@ -310,7 +347,7 @@ export const reviewsRepository: ReviewsRepository = {
     ]);
 
     return {
-      items: items.map((item) => toMapperInput(item)),
+      items: await attachRatings(items),
       total,
     };
   },

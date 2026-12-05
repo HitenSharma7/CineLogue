@@ -1,9 +1,9 @@
-
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@clerk/expo';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -11,288 +11,135 @@ import {
 
 import { AppText } from '@/components/AppText';
 import { RADII, SPACING } from '@/constants/layout';
+import { createReviewMediaItem, getMediaReviews, publishMediaReview, resolveReviewMediaId, type Review } from '@/services/reviewsService';
+import type { TitleDetails } from '@/type/movie';
+import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/styles/ThemeProvider';
 
 type SortMode = 'recent' | 'highest';
-
-type Review = {
-  id: string;
-  name: string;
-  rating: number;
-  date: string;
-  text: string;
-};
-
-const INITIAL_REVIEWS: Review[] = [
-  {
-    id: '1',
-    name: 'Aarav Mehta',
-    rating: 5,
-    date: 'Dec 02, 2026',
-    text: 'An incredible cinematic experience. The storytelling, performances and music all come together beautifully.',
-  },
-  {
-    id: '2',
-    name: 'Riya Kapoor',
-    rating: 4,
-    date: 'Nov 28, 2026',
-    text: 'Really enjoyed the overall experience. The performances were excellent, although the pacing could have been better.',
-  },
-  {
-    id: '3',
-    name: 'Kabir Singh',
-    rating: 5,
-    date: 'Nov 24, 2026',
-    text: 'One of those titles that stays with you long after watching. Definitely worth your time.',
-  },
-  {
-    id: '4',
-    name: 'Ananya Sharma',
-    rating: 3,
-    date: 'Nov 19, 2026',
-    text: 'Decent watch with some memorable moments. I expected a little more from the second half.',
-  },
-];
-
 const STAR_COLOR = '#F5C55A';
 
-function StarRating({
-  rating,
-  size = 15,
-}: {
-  rating: number;
-  size?: number;
-}) {
+function StarRating({ rating, size = 15 }: { rating: number; size?: number }) {
   return (
     <View style={styles.stars}>
-      {Array.from({ length: 5 }, (_, index) => {
-        const filled = index < rating;
-
-        return (
-          <AppText
-            key={index}
-            style={{
-              fontSize: size,
-              color: filled ? STAR_COLOR : 'rgba(128,128,128,0.35)',
-            }}
-          >
-            ★
-          </AppText>
-        );
-      })}
-    </View>
-  );
-}
-
-function UserAvatar({
-  name,
-  accent,
-}: {
-  name: string;
-  accent: string;
-}) {
-  const initials = name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
-
-  return (
-    <View
-      style={[
-        styles.avatar,
-        {
-          backgroundColor: `${accent}18`,
-          borderColor: `${accent}45`,
-        },
-      ]}
-    >
-      <AppText style={[styles.avatarText, { color: accent }]}>
-        {initials}
-      </AppText>
-    </View>
-  );
-}
-
-function RatingDistribution({
-  reviews,
-  accent,
-  borderColor,
-}: {
-  reviews: Review[];
-  accent: string;
-  borderColor: string;
-}) {
-  const distribution = [5, 4, 3, 2, 1].map((rating) => {
-    const count = reviews.filter(
-      (review) => review.rating === rating,
-    ).length;
-
-    return {
-      rating,
-      count,
-      percentage: reviews.length
-        ? (count / reviews.length) * 100
-        : 0,
-    };
-  });
-
-  return (
-    <View style={styles.distribution}>
-      {distribution.map((item) => (
-        <View key={item.rating} style={styles.distributionRow}>
-          <AppText muted variant="caption" style={styles.distributionLabel}>
-            {item.rating}
-          </AppText>
-
-          <View
-            style={[
-              styles.progressTrack,
-              { backgroundColor: borderColor },
-            ]}
-          >
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${item.percentage}%`,
-                  backgroundColor: accent,
-                },
-              ]}
-            />
-          </View>
-
-          <AppText muted variant="caption" style={styles.distributionCount}>
-            {item.count}
-          </AppText>
-        </View>
+      {Array.from({ length: 5 }, (_, index) => (
+        <AppText key={index} style={{ fontSize: size, color: index < rating ? STAR_COLOR : 'rgba(128,128,128,0.35)' }}>★</AppText>
       ))}
     </View>
   );
 }
 
-function ReviewCard({
-  review,
-  accent,
-  surface,
-  border,
-}: {
-  review: Review;
-  accent: string;
-  surface: string;
-  border: string;
-}) {
+function UserAvatar({ name, accent }: { name: string; accent: string }) {
+  const initials = name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
   return (
-    <View
-      style={[
-        styles.reviewCard,
-        {
-          backgroundColor: surface,
-          borderColor: border,
-        },
-      ]}
-    >
-      <View style={styles.reviewHeader}>
-        <View style={styles.userInfo}>
-          <UserAvatar name={review.name} accent={accent} />
-
-          <View style={styles.userDetails}>
-            <AppText style={styles.userName}>
-              {review.name}
-            </AppText>
-
-            <AppText variant="caption" muted>
-              {review.date}
-            </AppText>
-          </View>
-        </View>
-
-        <StarRating rating={review.rating} size={13} />
-      </View>
-
-      <AppText muted style={styles.reviewText}>
-        {review.text}
-      </AppText>
-
-      {review.name === 'You' && (
-        <View
-          style={[
-            styles.yourReviewBadge,
-            { backgroundColor: `${accent}18` },
-          ]}
-        >
-          <AppText
-            variant="caption"
-            style={[styles.yourReviewText, { color: accent }]}
-          >
-            YOUR REVIEW
-          </AppText>
-        </View>
-      )}
+    <View style={[styles.avatar, { backgroundColor: `${accent}18`, borderColor: `${accent}45` }]}>
+      <AppText style={[styles.avatarText, { color: accent }]}>{initials || '?'}</AppText>
     </View>
   );
 }
 
-export function ReviewsSection() {
-  const { theme } = useTheme();
+function ReviewCard({ review, accent, surface, border }: { review: Review; accent: string; surface: string; border: string }) {
+  const name = review.author.displayName?.trim() || review.author.username;
+  const date = new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <View style={[styles.reviewCard, { backgroundColor: surface, borderColor: border }]}>
+      <View style={styles.reviewHeader}>
+        <View style={styles.userInfo}>
+          <UserAvatar name={name} accent={accent} />
+          <View style={styles.userDetails}>
+            <AppText style={styles.userName}>{name}</AppText>
+            <AppText variant="caption" muted>@{review.author.username} · {date}</AppText>
+          </View>
+        </View>
+        {review.rating != null ? <StarRating rating={review.rating} size={13} /> : null}
+      </View>
+      <AppText muted style={styles.reviewText}>{review.text}</AppText>
+    </View>
+  );
+}
 
+export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 'title' | 'type' | 'year' | 'poster'> }) {
+  const { theme } = useTheme();
+  const { getToken, isSignedIn } = useAuth();
   const accent = theme.colors.accent;
   const background = theme.colors.background;
   const surface = theme.colors.surfaceElevated;
   const border = theme.colors.border;
 
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
+  const [mediaItemId, setMediaItemId] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [total, setTotal] = useState(0);
   const [sortMode, setSortMode] = useState<SortMode>('recent');
-
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
 
+  const loadReviews = useCallback(async (resolvedId: string, isCurrent: () => boolean = () => true) => {
+    const token = await getToken();
+    const result = await getMediaReviews(resolvedId, token, 'latest');
+    if (!isCurrent()) return;
+    setReviews(result.reviews);
+    setTotal(result.pagination.total);
+  }, [getToken]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setMediaItemId(null);
+    setReviews([]);
+    setTotal(0);
+
+    (async () => {
+      try {
+        if (!title.ids.imdb && title.ids.tmdb == null) {
+          throw new Error('This title has no supported IMDb or TMDb identifier.');
+        }
+        const resolvedId = await resolveReviewMediaId(title);
+        if (!resolvedId) {
+          if (!active) return;
+          setMediaItemId(null);
+          setReviews([]);
+          setTotal(0);
+          return;
+        }
+        if (!active) return;
+        setMediaItemId(resolvedId);
+        await loadReviews(resolvedId, () => active);
+      } catch (cause) {
+        if (!active) return;
+        setError(cause instanceof Error ? cause.message : 'Could not load reviews.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => { active = false; };
+  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews]);
+
   const averageRating = useMemo(() => {
-    if (!reviews.length) return '0.0';
-
-    const total = reviews.reduce(
-      (sum, review) => sum + review.rating,
-      0,
-    );
-
-    return (total / reviews.length).toFixed(1);
+    const rated = reviews.filter((review) => review.rating != null);
+    if (!rated.length) return '—';
+    return (rated.reduce((sum, review) => sum + (review.rating ?? 0), 0) / rated.length).toFixed(1);
   }, [reviews]);
 
+  const distribution = useMemo(() => [5, 4, 3, 2, 1].map((rating) => {
+    const count = reviews.filter((review) => review.rating === rating).length;
+    const ratedCount = reviews.filter((review) => review.rating != null).length;
+    return { rating, count, percentage: ratedCount ? count / ratedCount * 100 : 0 };
+  }), [reviews]);
+
   const sortedReviews = useMemo(() => {
-    const result = [...reviews];
-
-    if (sortMode === 'highest') {
-      return result.sort(
-        (a, b) => b.rating - a.rating,
-      );
-    }
-
-    return result;
+    const copy = [...reviews];
+    return sortMode === 'highest'
+      ? copy.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      : copy.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   }, [reviews, sortMode]);
-
-  const submitReview = () => {
-    const text = reviewText.trim();
-
-    if (!selectedRating || !text) return;
-
-    const newReview: Review = {
-      id: `local-${Date.now()}`,
-      name: 'You',
-      rating: selectedRating,
-      date: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-      text,
-    };
-
-    setReviews((previous) => [newReview, ...previous]);
-    setSortMode('recent');
-    closeModal();
-  };
 
   const closeModal = () => {
     setModalVisible(false);
@@ -300,305 +147,143 @@ export function ReviewsSection() {
     setReviewText('');
   };
 
+  const submitReview = async () => {
+    const text = reviewText.trim();
+    if (!selectedRating || !text || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    setNotice(null);
+    try {
+      const token = await getToken();
+      if (!token) throw new ApiError('http', 'Please sign in to publish a review.', 401);
+      const resolvedId = mediaItemId ?? await createReviewMediaItem(title, token);
+      if (!mediaItemId) setMediaItemId(resolvedId);
+      await publishMediaReview(resolvedId, { text, rating: selectedRating }, token);
+      closeModal();
+      await loadReviews(resolvedId);
+    } catch (cause) {
+      setSubmitError(cause instanceof Error ? cause.message : 'Could not publish your review.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
-      {/* Section heading */}
       <View style={styles.sectionHeader}>
         <View style={styles.headingText}>
-          <AppText
-            variant="caption"
-            style={[styles.eyebrow, { color: accent }]}
-          >
-            COMMUNITY VOICES
-          </AppText>
-
-          <AppText variant="heading" style={styles.sectionTitle}>
-            Reviews & Ratings
-          </AppText>
+          <AppText variant="caption" style={[styles.eyebrow, { color: accent }]}>COMMUNITY VOICES</AppText>
+          <AppText variant="heading" style={styles.sectionTitle}>Reviews & Ratings</AppText>
         </View>
-
-        <View
-          style={[
-            styles.countBadge,
-            {
-              backgroundColor: surface,
-              borderColor: border,
-            },
-          ]}
-        >
-          <AppText variant="caption" style={styles.countText}>
-            {reviews.length} Reviews
-          </AppText>
+        <View style={[styles.countBadge, { backgroundColor: surface, borderColor: border }]}>
+          <AppText variant="caption" style={styles.countText}>{total} Reviews</AppText>
         </View>
       </View>
 
-      {/* Rating summary */}
-      <View
-        style={[
-          styles.summaryCard,
-          {
-            backgroundColor: surface,
-            borderColor: border,
-          },
-        ]}
-      >
+      <View style={[styles.summaryCard, { backgroundColor: surface, borderColor: border }]}>
         <View style={styles.ratingOverview}>
-          <AppText style={styles.averageRating}>
-            {averageRating}
-          </AppText>
-
-          <StarRating
-            rating={Math.round(Number(averageRating))}
-            size={16}
-          />
-
-          <AppText variant="caption" muted style={styles.communityLabel}>
-            Community rating
-          </AppText>
+          <AppText style={styles.averageRating}>{averageRating}</AppText>
+          <StarRating rating={averageRating === '—' ? 0 : Math.round(Number(averageRating))} size={16} />
+          <AppText variant="caption" muted style={styles.communityLabel}>Latest 50 ratings</AppText>
         </View>
-
-        <View
-          style={[
-            styles.summaryDivider,
-            { backgroundColor: border },
-          ]}
-        />
-
+        <View style={[styles.summaryDivider, { backgroundColor: border }]} />
         <View style={styles.ratingBreakdown}>
-          <RatingDistribution
-            reviews={reviews}
-            accent={accent}
-            borderColor={border}
-          />
+          {distribution.map((item) => (
+            <View key={item.rating} style={styles.distributionRow}>
+              <AppText muted variant="caption" style={styles.distributionLabel}>{item.rating}</AppText>
+              <View style={[styles.progressTrack, { backgroundColor: border }]}>
+                <View style={[styles.progressFill, { width: `${item.percentage}%`, backgroundColor: accent }]} />
+              </View>
+              <AppText muted variant="caption" style={styles.distributionCount}>{item.count}</AppText>
+            </View>
+          ))}
         </View>
       </View>
 
-      {/* Write review button */}
       <Pressable
-        onPress={() => setModalVisible(true)}
-        style={({ pressed }) => [
-          styles.writeButton,
-          {
-            backgroundColor: accent,
-            opacity: pressed ? 0.82 : 1,
-          },
-        ]}
+        onPress={() => isSignedIn ? setModalVisible(true) : setNotice('Sign in to publish a review.')}
+        disabled={loading}
+        style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading ? 0.45 : pressed ? 0.82 : 1 }]}
       >
-        <AppText style={styles.writeButtonText}>
-          Write a Review
-        </AppText>
+        <AppText style={styles.writeButtonText}>{isSignedIn ? 'Write a Review' : 'Sign in to Review'}</AppText>
       </Pressable>
+      {notice ? <AppText variant="caption" muted>{notice}</AppText> : null}
 
-      {/* Reviews list heading */}
       <View style={styles.listHeader}>
-        <AppText variant="heading" style={styles.listTitle}>
-          What people are saying
-        </AppText>
-
+        <AppText variant="heading" style={styles.listTitle}>What people are saying</AppText>
         <View style={styles.sortRow}>
           {(['recent', 'highest'] as SortMode[]).map((mode) => {
             const active = sortMode === mode;
-
             return (
-              <Pressable
-                key={mode}
-                onPress={() => setSortMode(mode)}
-                style={[
-                  styles.sortButton,
-                  {
-                    backgroundColor: active
-                      ? `${accent}18`
-                      : surface,
-                    borderColor: active ? accent : border,
-                  },
-                ]}
-              >
-                <AppText
-                  variant="caption"
-                  style={[
-                    styles.sortText,
-                    active && { color: accent },
-                  ]}
-                >
-                  {mode === 'recent' ? 'Recent' : 'Top Rated'}
-                </AppText>
+              <Pressable key={mode} onPress={() => setSortMode(mode)} style={[styles.sortButton, { backgroundColor: active ? `${accent}18` : surface, borderColor: active ? accent : border }]}>
+                <AppText variant="caption" style={[styles.sortText, active && { color: accent }]}>{mode === 'recent' ? 'Recent' : 'Top rated · latest 50'}</AppText>
               </Pressable>
             );
           })}
         </View>
       </View>
 
-      {/* Reviews */}
-      {sortedReviews.length > 0 ? (
+      {loading ? (
+        <View style={styles.stateBox}><ActivityIndicator color={accent} /><AppText variant="caption" muted>Loading community reviews…</AppText></View>
+      ) : error ? (
+        <View style={[styles.emptyState, { backgroundColor: surface, borderColor: border }]}>
+          <AppText variant="heading" style={styles.emptyTitle}>Reviews unavailable</AppText>
+          <AppText variant="caption" muted style={styles.emptyDescription}>{error}</AppText>
+          {mediaItemId ? <Pressable onPress={() => loadReviews(mediaItemId).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load reviews.'))}><AppText style={{ color: accent, fontWeight: '800' }}>Try again</AppText></Pressable> : null}
+        </View>
+      ) : sortedReviews.length ? (
         <View style={styles.reviewList}>
-          {sortedReviews.map((review) => (
-            <ReviewCard
-              key={review.id}
-              review={review}
-              accent={accent}
-              surface={surface}
-              border={border}
-            />
-          ))}
+          {sortedReviews.map((review) => <ReviewCard key={review.id} review={review} accent={accent} surface={surface} border={border} />)}
         </View>
       ) : (
-        <View
-          style={[
-            styles.emptyState,
-            {
-              backgroundColor: surface,
-              borderColor: border,
-            },
-          ]}
-        >
-          <AppText variant="heading" style={styles.emptyTitle}>
-            No reviews yet
-          </AppText>
-
-          <AppText variant="caption" muted style={styles.emptyDescription}>
-            Be the first to share your thoughts about this title.
-          </AppText>
+        <View style={[styles.emptyState, { backgroundColor: surface, borderColor: border }]}>
+          <AppText variant="heading" style={styles.emptyTitle}>No reviews yet</AppText>
+          <AppText variant="caption" muted style={styles.emptyDescription}>No one has reviewed this title yet. Be the first to share your thoughts.</AppText>
         </View>
       )}
 
-      {/* Write review modal */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={closeModal}
-      >
+      <Modal visible={modalVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={closeModal}>
         <View style={styles.modalOverlay}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={closeModal}
-          />
-
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: background },
-            ]}
-          >
-            <View
-              style={[
-                styles.modalHandle,
-                { backgroundColor: border },
-              ]}
-            />
-
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeModal} />
+          <View style={[styles.modalContent, { backgroundColor: background }]}>
+            <View style={[styles.modalHandle, { backgroundColor: border }]} />
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingText}>
-                <AppText variant="heading" style={styles.modalTitle}>
-                  Write your review
-                </AppText>
-
-                <AppText variant="caption" muted>
-                  Share your experience with the community.
-                </AppText>
+                <AppText variant="heading" style={styles.modalTitle}>Write your review</AppText>
+                <AppText variant="caption" muted>Your review will be visible to the CineLogue community.</AppText>
               </View>
-
-              <Pressable
-                onPress={closeModal}
-                style={[
-                  styles.closeButton,
-                  { backgroundColor: surface, borderColor: border },
-                ]}
-                hitSlop={10}
-              >
-                <AppText style={styles.closeButtonText}>
-                  Close
-                </AppText>
-              </Pressable>
+              <Pressable onPress={closeModal} style={[styles.closeButton, { backgroundColor: surface, borderColor: border }]}><AppText style={styles.closeButtonText}>Close</AppText></Pressable>
             </View>
-
-            {/* Rating selector */}
             <View style={styles.inputSection}>
-              <AppText style={styles.inputLabel}>
-                YOUR RATING
-              </AppText>
-
+              <AppText style={styles.inputLabel}>YOUR RATING</AppText>
               <View style={styles.ratingPicker}>
                 {[1, 2, 3, 4, 5].map((rating) => (
-                  <Pressable
-                    key={rating}
-                    onPress={() => setSelectedRating(rating)}
-                    hitSlop={6}
-                  >
-                    <AppText
-                      style={{
-                        fontSize: 36,
-                        color:
-                          rating <= selectedRating
-                            ? STAR_COLOR
-                            : 'rgba(128,128,128,0.35)',
-                      }}
-                    >
-                      ★
-                    </AppText>
+                  <Pressable key={rating} onPress={() => setSelectedRating(rating)} hitSlop={6}>
+                    <AppText style={{ fontSize: 36, color: rating <= selectedRating ? STAR_COLOR : 'rgba(128,128,128,0.35)' }}>★</AppText>
                   </Pressable>
                 ))}
               </View>
-
-              <AppText variant="caption" muted style={styles.ratingHint}>
-                {selectedRating
-                  ? `${selectedRating} out of 5 stars`
-                  : 'Select your rating'}
-              </AppText>
+              <AppText variant="caption" muted style={styles.ratingHint}>{selectedRating ? `${selectedRating} out of 5 stars` : 'Select your rating'}</AppText>
             </View>
-
-            {/* Review input */}
             <View style={styles.inputSection}>
               <View style={styles.inputLabelRow}>
-                <AppText style={styles.inputLabel}>
-                  YOUR REVIEW
-                </AppText>
-
-                <AppText variant="caption" muted>
-                  {reviewText.length}/1000
-                </AppText>
+                <AppText style={styles.inputLabel}>YOUR REVIEW</AppText>
+                <AppText variant="caption" muted>{reviewText.length}/5000</AppText>
               </View>
-
               <TextInput
                 value={reviewText}
                 onChangeText={setReviewText}
                 placeholder="What did you think about this title?"
                 placeholderTextColor="rgba(128,128,128,0.8)"
                 multiline
-                maxLength={1000}
+                maxLength={5000}
                 textAlignVertical="top"
-                style={[
-                  styles.reviewInput,
-                  {
-                    backgroundColor: surface,
-                    borderColor: border,
-                    color: theme.colors.text,
-                  },
-                ]}
+                style={[styles.reviewInput, { backgroundColor: surface, borderColor: border, color: theme.colors.text }]}
               />
             </View>
-
-            {/* Submit */}
-            <Pressable
-              onPress={submitReview}
-              disabled={!selectedRating || !reviewText.trim()}
-              style={({ pressed }) => [
-                styles.submitButton,
-                {
-                  backgroundColor: accent,
-                  opacity:
-                    !selectedRating || !reviewText.trim()
-                      ? 0.4
-                      : pressed
-                        ? 0.82
-                        : 1,
-                },
-              ]}
-            >
-              <AppText style={styles.submitButtonText}>
-                Publish Review
-              </AppText>
+            {submitError ? <AppText variant="caption" color={accent}>{submitError}</AppText> : null}
+            <Pressable onPress={submitReview} disabled={!selectedRating || !reviewText.trim() || submitting} style={({ pressed }) => [styles.submitButton, { backgroundColor: accent, opacity: !selectedRating || !reviewText.trim() || submitting ? 0.4 : pressed ? 0.82 : 1 }]}>
+              {submitting ? <ActivityIndicator color="#FFFFFF" /> : <AppText style={styles.submitButtonText}>Publish Review</AppText>}
             </Pressable>
           </View>
         </View>
@@ -608,339 +293,59 @@ export function ReviewsSection() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.lg,
-  },
-
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-
-  headingText: {
-    flex: 1,
-    gap: 4,
-  },
-
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 2.2,
-  },
-
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-  },
-
-  countBadge: {
-    borderWidth: 1,
-    borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
-  },
-
-  countText: {
-    fontWeight: '700',
-  },
-
-  summaryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.lg,
-    padding: SPACING.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: RADII.lg,
-  },
-
-  ratingOverview: {
-    minWidth: 100,
-    alignItems: 'center',
-    gap: 5,
-  },
-
-  averageRating: {
-    fontSize: 42,
-    lineHeight: 48,
-    fontWeight: '900',
-  },
-
-  stars: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-
-  communityLabel: {
-    fontSize: 10,
-    textAlign: 'center',
-  },
-
-  summaryDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-  },
-
-  ratingBreakdown: {
-    flex: 1,
-  },
-
-  distribution: {
-    gap: 9,
-  },
-
-  distributionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  distributionLabel: {
-    width: 12,
-    fontSize: 11,
-  },
-
-  progressTrack: {
-    flex: 1,
-    height: 6,
-    borderRadius: 5,
-    overflow: 'hidden',
-  },
-
-  progressFill: {
-    height: '100%',
-    borderRadius: 5,
-  },
-
-  distributionCount: {
-    width: 16,
-    fontSize: 10,
-    textAlign: 'right',
-  },
-
-  writeButton: {
-    height: 52,
-    borderRadius: RADII.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  writeButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-
-  listHeader: {
-    gap: SPACING.md,
-    marginTop: SPACING.sm,
-  },
-
-  listTitle: {
-    fontSize: 19,
-    fontWeight: '900',
-  },
-
-  sortRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-
-  sortButton: {
-    borderWidth: 1,
-    borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
-  },
-
-  sortText: {
-    fontWeight: '700',
-  },
-
-  reviewList: {
-    gap: SPACING.md,
-  },
-
-  reviewCard: {
-    padding: SPACING.lg,
-    borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: SPACING.md,
-  },
-
-  reviewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-
-  userInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-
-  userDetails: {
-    flex: 1,
-    gap: 3,
-  },
-
-  userName: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-
-  reviewText: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
-
-  yourReviewBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADII.pill,
-  },
-
-  yourReviewText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-
-  emptyState: {
-    padding: SPACING.xl,
-    borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-
-  emptyDescription: {
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.58)',
-    justifyContent: 'flex-end',
-  },
-
-  modalContent: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: SPACING.xl,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.xxl,
-    gap: SPACING.lg,
-  },
-
-  modalHandle: {
-    width: 42,
-    height: 5,
-    borderRadius: 5,
-    alignSelf: 'center',
-    marginBottom: SPACING.xs,
-  },
-
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-
-  modalHeadingText: {
-    flex: 1,
-    gap: 4,
-  },
-
-  modalTitle: {
-    fontSize: 23,
-    fontWeight: '900',
-  },
-
-  closeButton: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-  },
-
-  closeButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  inputSection: {
-    gap: SPACING.sm,
-  },
-
-  inputLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  inputLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.8,
-  },
-
-  ratingPicker: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-
-  ratingHint: {
-    textAlign: 'center',
-  },
-
-  reviewInput: {
-    minHeight: 125,
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-    fontSize: 14,
-    lineHeight: 22,
-  },
-
-  submitButton: {
-    height: 54,
-    borderRadius: RADII.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  submitButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '900',
-  },
+  container: { gap: SPACING.lg },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
+  headingText: { flex: 1, gap: 4 },
+  eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 2.2 },
+  sectionTitle: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
+  countBadge: { borderWidth: 1, borderRadius: RADII.pill, paddingHorizontal: SPACING.md, paddingVertical: 7 },
+  countText: { fontWeight: '700' },
+  summaryCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, padding: SPACING.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: RADII.lg },
+  ratingOverview: { minWidth: 100, alignItems: 'center', gap: 5 },
+  averageRating: { fontSize: 42, lineHeight: 48, fontWeight: '900' },
+  stars: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  communityLabel: { fontSize: 10, textAlign: 'center' },
+  summaryDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
+  ratingBreakdown: { flex: 1, gap: 9 },
+  distributionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  distributionLabel: { width: 12, fontSize: 11 },
+  progressTrack: { flex: 1, height: 6, borderRadius: 5, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 5 },
+  distributionCount: { width: 16, fontSize: 10, textAlign: 'right' },
+  writeButton: { height: 52, borderRadius: RADII.lg, alignItems: 'center', justifyContent: 'center' },
+  writeButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  listHeader: { gap: SPACING.md, marginTop: SPACING.sm },
+  listTitle: { fontSize: 19, fontWeight: '900' },
+  sortRow: { flexDirection: 'row', gap: SPACING.sm },
+  sortButton: { borderWidth: 1, borderRadius: RADII.pill, paddingHorizontal: SPACING.md, paddingVertical: 7 },
+  sortText: { fontWeight: '700' },
+  reviewList: { gap: SPACING.md },
+  reviewCard: { padding: SPACING.lg, borderRadius: RADII.lg, borderWidth: StyleSheet.hairlineWidth, gap: SPACING.md },
+  reviewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
+  userInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 14, fontWeight: '900' },
+  userDetails: { flex: 1, gap: 3 },
+  userName: { fontSize: 14, fontWeight: '800' },
+  reviewText: { fontSize: 14, lineHeight: 22 },
+  emptyState: { padding: SPACING.xl, borderRadius: RADII.lg, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: SPACING.sm },
+  emptyTitle: { fontSize: 18, fontWeight: '800' },
+  emptyDescription: { textAlign: 'center', lineHeight: 20 },
+  stateBox: { minHeight: 110, alignItems: 'center', justifyContent: 'center', gap: SPACING.sm },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.58)', justifyContent: 'flex-end' },
+  modalContent: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: SPACING.xl, paddingTop: SPACING.md, paddingBottom: SPACING.xxl, gap: SPACING.lg },
+  modalHandle: { width: 42, height: 5, borderRadius: 5, alignSelf: 'center', marginBottom: SPACING.xs },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  modalHeadingText: { flex: 1, gap: 4 },
+  modalTitle: { fontSize: 23, fontWeight: '900' },
+  closeButton: { paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADII.pill, borderWidth: 1 },
+  closeButtonText: { fontSize: 12, fontWeight: '700' },
+  inputSection: { gap: SPACING.sm },
+  inputLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  inputLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
+  ratingPicker: { flexDirection: 'row', justifyContent: 'center', gap: SPACING.md },
+  ratingHint: { textAlign: 'center' },
+  reviewInput: { minHeight: 125, borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, fontSize: 14, lineHeight: 22 },
+  submitButton: { height: 54, borderRadius: RADII.lg, alignItems: 'center', justifyContent: 'center' },
+  submitButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
 });

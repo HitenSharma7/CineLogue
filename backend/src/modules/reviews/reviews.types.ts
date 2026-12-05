@@ -24,14 +24,14 @@ export interface ReviewAuthor {
  * Review response returned by the API.
  *
  * This is an API DTO, not a Prisma model.
- * Rating is deliberately excluded because it belongs
- * to the separate Rating model.
+ * Star rating is read from the separate Rating model.
  */
 export interface ReviewResponse {
   id: string;
   mediaItemId: string;
   userId: string;
   text: string;
+  rating: number | null;
   createdAt: string;
   updatedAt: string;
   author: ReviewAuthor;
@@ -71,6 +71,7 @@ export interface UserReviewsResponse {
  */
 export interface CreateReviewInput {
   text: string;
+  rating: number;
 }
 
 /**

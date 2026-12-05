@@ -13,6 +13,8 @@ import {
   fetchUserReviews,
   addReviewLike,
   removeReviewLike,
+  resolveMediaItemId,
+  findMediaItemId,
 } from "./reviews.service";
 
 import type {
@@ -23,6 +25,8 @@ import type {
   UpdateReviewBody,
   MediaReviewsQuery,
   UserReviewsQuery,
+  MediaResolveBody,
+  MediaResolveQuery,
 } from "./reviews.validation";
 
 /* =========================================================
@@ -57,6 +61,28 @@ function getAuthenticatedUserId(
 }
 
 /* =========================================================
+   Resolve external title IDs to internal MediaItem UUID
+========================================================= */
+
+export const getResolvedMediaItem: RequestHandler = async (_req, res) => {
+  const query = getValidated<MediaResolveQuery>(res, "query");
+  const mediaItemId = await findMediaItemId(query);
+  res.status(200).json({
+    success: true,
+    data: { mediaItemId },
+  });
+};
+
+export const resolveMediaItem: RequestHandler = async (_req, res) => {
+  const body = getValidated<MediaResolveBody>(res, "body");
+  const mediaItemId = await resolveMediaItemId(body);
+  res.status(200).json({
+    success: true,
+    data: { mediaItemId },
+  });
+};
+
+/* =========================================================
    Create review
 ========================================================= */
 
@@ -77,6 +103,7 @@ export const createReview: RequestHandler = async (_req, res) => {
     userId,
     mediaItemId: params.mediaItemId,
     text: body.text,
+    rating: body.rating,
   });
 
   res.status(201).json({

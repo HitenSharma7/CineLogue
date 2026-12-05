@@ -22,6 +22,7 @@ export interface ReviewMapperInput {
   mediaItemId: string;
   userId: string;
   text: string;
+  rating: number | null;
   createdAt: Date | string;
   updatedAt: Date | string;
 
@@ -63,6 +64,7 @@ export function mapReview(
     mediaItemId: review.mediaItemId,
     userId: review.userId,
     text: review.text,
+    rating: review.rating,
 
     createdAt: toISOString(review.createdAt),
     updatedAt: toISOString(review.updatedAt),
