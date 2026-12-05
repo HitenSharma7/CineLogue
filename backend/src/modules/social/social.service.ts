@@ -60,6 +60,7 @@ export const socialService = {
       if (!accepted) {
         throw new AppError(409, "REQUEST_STATE_CHANGED", "This friend request changed. Refresh and try again.");
       }
+      await notify({ recipientId: existing.requestedById, actorId: fromId, type: "FRIEND_REQUEST_ACCEPTED", entityId: accepted.id, dedupeKey: "friend-request-accepted:" + accepted.id });
       return { status: "FRIENDS" as const, requestId: accepted.id };
     }
 
@@ -68,6 +69,7 @@ export const socialService = {
       if (!reopened) {
         throw new AppError(409, "REQUEST_STATE_CHANGED", "This relationship changed. Refresh and try again.");
       }
+      await notify({ recipientId: toId, actorId: fromId, type: "FRIEND_REQUEST", entityId: reopened.id, dedupeKey: "friend-request:" + reopened.id + ":" + reopened.updatedAt.toISOString() });
       return { status: "OUTGOING_PENDING" as const, requestId: reopened.id };
     }
 
