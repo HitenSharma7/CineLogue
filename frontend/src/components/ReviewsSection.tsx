@@ -77,9 +77,10 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
 
-  const loadReviews = useCallback(async (resolvedId: string, sort: SortMode) => {
+  const loadReviews = useCallback(async (resolvedId: string, isCurrent: () => boolean = () => true) => {
     const token = await getToken();
     const result = await getMediaReviews(resolvedId, token, 'latest');
+    if (!isCurrent()) return;
     setReviews(result.reviews);
     setTotal(result.pagination.total);
   }, [getToken]);
@@ -108,7 +109,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         }
         if (!active) return;
         setMediaItemId(resolvedId);
-        await loadReviews(resolvedId, sortMode);
+        await loadReviews(resolvedId, () => active);
       } catch (cause) {
         if (!active) return;
         setError(cause instanceof Error ? cause.message : 'Could not load reviews.');
@@ -118,7 +119,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
     })();
 
     return () => { active = false; };
-  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, sortMode, isSignedIn, getToken]);
+  }, [title.ids.imdb, title.ids.tmdb, title.title, title.type, title.year, title.poster, loadReviews, isSignedIn, getToken]);
 
   const averageRating = useMemo(() => {
     const rated = reviews.filter((review) => review.rating != null);
@@ -155,7 +156,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       if (!token) throw new ApiError('http', 'Please sign in to publish a review.', 401);
       await publishMediaReview(mediaItemId, { text, rating: selectedRating }, token);
       closeModal();
-      await loadReviews(mediaItemId, sortMode);
+      await loadReviews(mediaItemId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not publish your review.');
     } finally {
@@ -196,9 +197,9 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       </View>
 
       <Pressable
-        onPress={() => isSignedIn ? setModalVisible(true) : setError('Sign in to publish a review.')}
-        disabled={!mediaItemId || loading}
-        style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: !mediaItemId || loading ? 0.45 : pressed ? 0.82 : 1 }]}
+        onPress={() => isSignedIn ? (mediaItemId ? setModalVisible(true) : setError('This title is not ready for reviews yet.')) : setError('Sign in to publish a review.')}
+        disabled={loading || (isSignedIn && !mediaItemId)}
+        style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading || (isSignedIn && !mediaItemId) ? 0.45 : pressed ? 0.82 : 1 }]}
       >
         <AppText style={styles.writeButtonText}>{isSignedIn ? 'Write a Review' : 'Sign in to Review'}</AppText>
       </Pressable>
@@ -223,7 +224,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         <View style={[styles.emptyState, { backgroundColor: surface, borderColor: border }]}>
           <AppText variant="heading" style={styles.emptyTitle}>Reviews unavailable</AppText>
           <AppText variant="caption" muted style={styles.emptyDescription}>{error}</AppText>
-          {mediaItemId ? <Pressable onPress={() => loadReviews(mediaItemId, sortMode).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load reviews.'))}><AppText style={{ color: accent, fontWeight: '800' }}>Try again</AppText></Pressable> : null}
+          {mediaItemId ? <Pressable onPress={() => loadReviews(mediaItemId).catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load reviews.'))}><AppText style={{ color: accent, fontWeight: '800' }}>Try again</AppText></Pressable> : null}
         </View>
       ) : sortedReviews.length ? (
         <View style={styles.reviewList}>
