@@ -11,6 +11,7 @@ import { StateView } from '@/components/StateView';
 import { RADII, SPACING } from '@/constants/layout';
 import { ApiError } from '@/services/apiClient';
 import {
+  getMyProfile,
   getUserProfile,
   getUserRatings,
   getUserReviews,
@@ -59,6 +60,7 @@ export function UserProfileScreen() {
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [ratings, setRatings] = useState<UserRating[]>([]);
   const [relationship, setRelationship] = useState<Relationship | null>(null);
+  const [isOwnProfile, setIsOwnProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,10 +73,16 @@ export function UserProfileScreen() {
     const token = await getToken();
     if (!token) {
       setRelationship(null);
+      setIsOwnProfile(false);
       return;
     }
-    const result = await getRelationship(token, userId);
-    setRelationship(result);
+    const [me, result] = await Promise.all([
+      getMyProfile(token),
+      getRelationship(token, userId),
+    ]);
+    const ownProfile = me.id === userId;
+    setIsOwnProfile(ownProfile);
+    setRelationship(ownProfile ? null : result);
   }, [getToken, isSignedIn]);
 
   const loadProfile = useCallback(async () => {
@@ -168,8 +176,7 @@ export function UserProfileScreen() {
     );
   }
 
-  const isOwnProfile = isSignedIn && relationship === null && false;
-  const showFriendActions = isSignedIn && relationship !== null && profile.id;
+  const showFriendActions = isSignedIn && !isOwnProfile && relationship !== null;
   const avatar = profile.avatarUrl;
   const initials = profile.displayName.trim().charAt(0).toUpperCase() || '?';
 
@@ -244,7 +251,7 @@ export function UserProfileScreen() {
                 <AppText>{rating.mediaItem.title}</AppText>
                 <AppText muted>{rating.mediaItem.year ?? 'Year unavailable'} · {formatDate(rating.updatedAt)}</AppText>
               </View>
-              <AppText variant="heading">{rating.value}/10</AppText>
+              <AppText variant="heading">{rating.value}</AppText>
             </View>
           ))}
         </View>
