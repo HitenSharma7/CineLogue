@@ -12,7 +12,6 @@ export const updateProfileSchema = z.object({
   username: username.optional(),
   displayName: z.string().trim().min(2).max(40).optional(),
   bio: z.string().trim().max(bioMax).nullable().optional(),
-  avatarUrl: z.string().url().max(2048).nullable().optional(),
 }).strict().refine(v => Object.keys(v).length > 0, "Provide at least one profile field.");
 
 export type UsernameParams = z.infer<typeof usernameParamsSchema>;
