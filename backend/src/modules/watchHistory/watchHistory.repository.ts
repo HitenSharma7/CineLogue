@@ -3,7 +3,6 @@ import { getPrismaClient } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 
 type PersistTitleInput = {
-  userId: string;
   provider: "IMDB" | "TMDB";
   externalId: string;
   title: string;
