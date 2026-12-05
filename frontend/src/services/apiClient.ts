@@ -128,3 +128,23 @@ export async function apiPost(
   }
   return payload;
 }
+
+/** Authenticated JSON PATCH. */
+export async function apiPatch(path: string, body: unknown, token: string): Promise<unknown> {
+  if (!token) throw new ApiError('http', 'Your session expired. Please sign in again.', 401);
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'PATCH',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('network', `Could not reach the server at ${ENV.apiBaseUrl}.`);
+  }
+  let payload: unknown;
+  try { payload = await response.json(); }
+  catch { if (response.ok) throw new ApiError('invalid-response', 'The server returned a non-JSON response.', response.status); }
+  if (!response.ok) throw new ApiError('http', messageFromBody(payload) ?? `Request failed (${response.status}).`, response.status);
+  return payload;
+}
