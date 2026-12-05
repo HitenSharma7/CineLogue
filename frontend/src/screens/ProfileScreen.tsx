@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth, useClerk, useUser } from '@clerk/expo';
 
@@ -225,7 +226,30 @@ export function ProfileScreen() {
   return (
     <ProfileContent
       data={data}
-      headerActions={<AppButton label="Change profile picture" variant="secondary" loading={uploadingAvatar} disabled={uploadingAvatar} onPress={() => void handleAvatarChange()} />}
+      headerActions={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change profile picture"
+          accessibilityState={{ disabled: uploadingAvatar, busy: uploadingAvatar }}
+          disabled={uploadingAvatar}
+          onPress={() => void handleAvatarChange()}
+          style={({ pressed }) => ({
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.colors.surfaceElevated,
+            borderWidth: 1,
+            borderColor: theme.colors.border,
+            opacity: pressed || uploadingAvatar ? 0.65 : 1,
+          })}
+        >
+          {uploadingAvatar
+            ? <ActivityIndicator size="small" color={theme.colors.accent} />
+            : <Ionicons name="camera-outline" size={19} color={theme.colors.text} />}
+        </Pressable>
+      }
       ownerActions={
         <View style={{ gap: SPACING.md }}>
           {editing ? (
