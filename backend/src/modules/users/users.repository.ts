@@ -70,17 +70,4 @@ export const usersRepository = {
     ]);
     return { items: items.map(item => ({ ...item, value: Number(item.value) })), total };
   },
-  async watchlist(userId: string, page: number, limit: number) {
-    const db = getPrismaClient();
-    const where = { userId, removedAt: null };
-    const [items, total] = await Promise.all([
-      db.watchlist.findMany({
-        where, orderBy: [{ addedAt: "desc" }, { id: "desc" }], skip: (page - 1) * limit, take: limit,
-        select: { id: true, addedAt: true,
-          mediaItem: { select: { id: true, title: true, mediaType: true, year: true, posterUrl: true } } },
-      }),
-      db.watchlist.count({ where }),
-    ]);
-    return { items, total };
-  },
 };
