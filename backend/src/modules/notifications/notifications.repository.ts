@@ -42,10 +42,17 @@ export const notificationsRepository = {
   },
 
   async markRead(userId: string, notificationId: string) {
-    return getPrismaClient().notification.updateMany({
+    const db = getPrismaClient();
+    const result = await db.notification.updateMany({
       where: { id: notificationId, recipientId: userId, readAt: null },
       data: { readAt: new Date() },
     });
+    if (result.count === 1) return { count: 1, found: true };
+    const existing = await db.notification.findFirst({
+      where: { id: notificationId, recipientId: userId },
+      select: { id: true },
+    });
+    return { count: 0, found: Boolean(existing) };
   },
 
   async markAllRead(userId: string) {
