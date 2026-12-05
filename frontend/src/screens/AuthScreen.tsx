@@ -413,16 +413,14 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         const result = await signIn.password({ emailAddress: email.trim(), password });
         if (result.error) throw new Error(result.error.message || 'Could not sign in.');
         if (signIn.status === 'complete') {
-          await signIn.finalize();
-          router.replace('/complete-profile');
-        } else if (signIn.status === 'needs_client_trust') {
-          const sent = await signIn.mfa.sendEmailCode();
-          if (sent.error) throw new Error(sent.error.message || 'Could not send the verification code.');
-          setVerificationMode('login');
-        } else if (signIn.status === 'needs_second_factor') {
-          throw new Error('Your account requires an additional verification method that is not configured in this app yet.');
+          await signIn.finalize({
+            navigate: ({ session, decorateUrl }) => {
+              if (session?.currentTask) return;
+              router.replace(decorateUrl('/complete-profile') as never);
+            },
+          });
         } else {
-          throw new Error('Sign-in needs another step. Please check your account settings.');
+          throw new Error('Sign-in requires an additional verification step that is not yet supported in this form.');
         }
       }
     } catch (err) {
@@ -447,10 +445,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         if (signUp.status !== 'complete') throw new Error('Email verification is not complete yet.');
         await signUp.finalize();
       } else {
-        const result = await signIn.mfa.verifyEmailCode({ code: verificationCode.trim() });
-        if (result.error) throw new Error(result.error.message || 'Invalid verification code.');
-        if (signIn.status !== 'complete') throw new Error('Sign-in verification is not complete yet.');
-        await signIn.finalize();
+        throw new Error('This sign-in verification method is not supported yet. Please sign in using your account password and configured verification method.');
       }
       router.replace('/complete-profile');
     } catch (err) {
@@ -465,9 +460,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setLoading(true);
     setFormError(null);
     try {
-      const result = verificationMode === 'signup'
-        ? await signUp.verifications.sendEmailCode()
-        : await signIn.mfa.sendEmailCode();
+      if (verificationMode !== 'signup') {
+        throw new Error('Resending sign-in verification codes is not supported in this form.');
+      }
+      const result = await signUp.verifications.sendEmailCode();
       if (result.error) throw new Error(result.error.message || 'Could not resend the code.');
       setFormError('A new verification code has been sent.');
     } catch (err) {
