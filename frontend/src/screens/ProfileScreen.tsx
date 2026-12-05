@@ -165,13 +165,14 @@ export function ProfileScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
+      base64: true,
       selectionLimit: 1,
     });
     if (result.canceled || !result.assets[0]) return;
 
     const asset = result.assets[0];
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!asset.mimeType || !allowedTypes.includes(asset.mimeType)) {
+    if (!asset.mimeType || !allowedTypes.includes(asset.mimeType) || !asset.base64) {
       setError("Choose a JPG, PNG, or WebP image.");
       return;
     }
@@ -183,7 +184,8 @@ export function ProfileScreen() {
     setUploadingAvatar(true);
     try {
       // Upload directly to Clerk; raw image bytes never pass through our API.
-      await user.setProfileImage({ file: asset.uri });
+      const imageDataUri = "data:" + asset.mimeType + ";base64," + asset.base64;
+      await user.setProfileImage({ file: imageDataUri });
       await user.reload();
       const token = await getTokenRef.current();
       if (!token) throw new ApiError("http", "Your session expired. Please sign in again.", 401);
