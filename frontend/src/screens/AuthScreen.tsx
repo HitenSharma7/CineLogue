@@ -419,8 +419,12 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               router.replace(decorateUrl('/complete-profile') as never);
             },
           });
-        } else if (signIn.status === 'needs_first_factor') {
-          const sent = await signIn.emailCode.sendCode();
+        } else if (signIn.status === 'needs_client_trust') {
+          const emailCodeFactor = signIn.supportedSecondFactors?.find(
+            (factor) => factor.strategy === 'email_code',
+          );
+          if (!emailCodeFactor) throw new Error('Your account requires an additional verification method that is not available.');
+          const sent = await signIn.mfa.sendEmailCode();
           if (sent.error) throw new Error(sent.error.message || 'Could not send the sign-in verification code.');
           setVerificationMode('login');
         } else {
