@@ -29,7 +29,7 @@ export function ClerkAuthScreen({ mode }: { mode: Mode }) {
     setError(null);
     try {
       const result = await startHostedAuth({ mode: mode === "signup" ? "sign-up" : "sign-in" });
-      if (!result.createdSessionId) {
+      if (!result?.createdSessionId) {
         setBusy(false);
         return;
       }
