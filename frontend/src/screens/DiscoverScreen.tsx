@@ -9,6 +9,7 @@ import React, {
 import {
   ActivityIndicator,
   Animated,
+  Easing,
   FlatList,
   Pressable,
   TextInput,
@@ -186,7 +187,8 @@ function PopularSearchTicker({
     const animation = Animated.loop(
       Animated.timing(translateX, {
         toValue: -trackWidth,
-        duration: Math.max(26000, trackWidth * 32),
+        duration: Math.max(30000, trackWidth * 40),
+        easing: Easing.linear,
         useNativeDriver: true,
       }),
     );
@@ -320,9 +322,12 @@ export function DiscoverScreen() {
   const [peopleError, setPeopleError] = useState<string | null>(null);
 
   const debounced = useDebouncedValue(text, 400);
+
   useEffect(() => {
     if (scope !== 'people') return;
+
     const query = debounced.trim();
+
     if (query.length < 2) {
       setPeopleResults([]);
       setPeopleError(null);
@@ -331,7 +336,9 @@ export function DiscoverScreen() {
     }
 
     let active = true;
+
     setPeopleLoading(true);
+
     searchUsers(query)
       .then((users) => {
         if (active) {
@@ -341,7 +348,11 @@ export function DiscoverScreen() {
       })
       .catch((error: unknown) => {
         if (active) {
-          setPeopleError(error instanceof Error ? error.message : 'Could not search members.');
+          setPeopleError(
+            error instanceof Error
+              ? error.message
+              : 'Could not search members.',
+          );
           setPeopleResults([]);
         }
       })
@@ -353,7 +364,6 @@ export function DiscoverScreen() {
       active = false;
     };
   }, [debounced, scope]);
-
 
   const type: TitleType | undefined =
     scope === 'movie' || scope === 'series'
@@ -371,6 +381,7 @@ export function DiscoverScreen() {
 
   const trimmed = text.trim();
   const validQuery = isValidQuery(trimmed);
+
   const tooShort =
     trimmed.length > 0 && trimmed.length < MIN_QUERY;
 
@@ -450,6 +461,7 @@ export function DiscoverScreen() {
               backgroundColor: theme.colors.accent,
             }}
           />
+
           <AppText
             variant="caption"
             color={theme.colors.accent}
@@ -492,6 +504,7 @@ export function DiscoverScreen() {
             <AppText variant="title">
               Start somewhere good
             </AppText>
+
             <AppText
               variant="caption"
               color={theme.colors.textMuted}
@@ -543,13 +556,13 @@ export function DiscoverScreen() {
                   marginBottom: SPACING.md,
                 }}
               >
-              <AppText
-  variant="caption"
-  color={theme.colors.accent}
-  style={{ fontVariant: ['tabular-nums'] }}
->
-  {item.index}
-</AppText>
+                <AppText
+                  variant="caption"
+                  color={theme.colors.accent}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {item.index}
+                </AppText>
 
                 <View
                   style={{
@@ -596,6 +609,7 @@ export function DiscoverScreen() {
           <AppText variant="title">
             What are you in the mood for?
           </AppText>
+
           <AppText
             variant="caption"
             color={theme.colors.textMuted}
@@ -656,16 +670,17 @@ export function DiscoverScreen() {
         }}
       >
         <AppText
-  variant="display"
-  color={theme.colors.textMuted}
-  style={{
-    fontSize: 21,
-    fontStyle: 'italic',
-    lineHeight: 29,
-  }}
->
-  Every story leaves something behind.
-</AppText>
+          variant="display"
+          color={theme.colors.textMuted}
+          style={{
+            fontSize: 21,
+            fontStyle: 'italic',
+            lineHeight: 29,
+          }}
+        >
+          Every story leaves something behind.
+        </AppText>
+
         <AppText
           variant="caption"
           color={theme.colors.textMuted}
@@ -689,23 +704,50 @@ export function DiscoverScreen() {
       }
 
       if (peopleLoading || waiting) {
-        return <ActivityIndicator color={theme.colors.accent} style={{ marginTop: SPACING.xl }} />;
+        return (
+          <ActivityIndicator
+            color={theme.colors.accent}
+            style={{ marginTop: SPACING.xl }}
+          />
+        );
       }
 
       if (peopleError) {
-        return <StateView kind="error" title="Couldn't search members" message={peopleError} />;
+        return (
+          <StateView
+            kind="error"
+            title="Couldn't search members"
+            message={peopleError}
+          />
+        );
       }
 
       if (peopleResults.length === 0) {
-        return <StateView kind="empty" title="No members found" message={`No CineLogue members matched “${trimmed}”. Try their username.`} />;
+        return (
+          <StateView
+            kind="empty"
+            title="No members found"
+            message={`No CineLogue members matched “${trimmed}”. Try their username.`}
+          />
+        );
       }
 
       return (
-        <View style={{ paddingHorizontal: r.gutter, gap: SPACING.sm }}>
+        <View
+          style={{
+            paddingHorizontal: r.gutter,
+            gap: SPACING.sm,
+          }}
+        >
           {peopleResults.map((person) => (
             <Pressable
               key={person.id}
-              onPress={() => router.push({ pathname: '/user/[id]', params: { id: person.username } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/user/[id]',
+                  params: { id: person.username },
+                })
+              }
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -719,17 +761,47 @@ export function DiscoverScreen() {
               })}
             >
               {person.avatarUrl ? (
-                <Image source={{ uri: person.avatarUrl }} style={{ width: 48, height: 48, borderRadius: 24 }} />
+                <Image
+                  source={{ uri: person.avatarUrl }}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                  }}
+                />
               ) : (
-                <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surfaceElevated }}>
-                  <AppText variant="title">{person.displayName.charAt(0).toUpperCase()}</AppText>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: theme.colors.surfaceElevated,
+                  }}
+                >
+                  <AppText variant="title">
+                    {person.displayName.charAt(0).toUpperCase()}
+                  </AppText>
                 </View>
               )}
+
               <View style={{ flex: 1, gap: 3 }}>
-                <AppText variant="button">{person.displayName}</AppText>
-                <AppText variant="caption" color={theme.colors.textMuted}>@{person.username}</AppText>
+                <AppText variant="button">
+                  {person.displayName}
+                </AppText>
+
+                <AppText
+                  variant="caption"
+                  color={theme.colors.textMuted}
+                >
+                  @{person.username}
+                </AppText>
               </View>
-              <AppText color={theme.colors.accent}>›</AppText>
+
+              <AppText color={theme.colors.accent}>
+                ›
+              </AppText>
             </Pressable>
           ))}
         </View>
@@ -886,9 +958,17 @@ export function DiscoverScreen() {
             value={text}
             onChangeText={setText}
             maxLength={MAX_QUERY}
-            placeholder={scope === 'people' ? 'Search people by name or username...' : 'Search movies, series...'}
+            placeholder={
+              scope === 'people'
+                ? 'Search people by name or username...'
+                : 'Search movies, series...'
+            }
             placeholderTextColor={theme.colors.textMuted}
-            accessibilityLabel={scope === 'people' ? 'Search people by name or username' : 'Search movies and series'}
+            accessibilityLabel={
+              scope === 'people'
+                ? 'Search people by name or username'
+                : 'Search movies and series'
+            }
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
@@ -988,10 +1068,18 @@ export function DiscoverScreen() {
         }}
       >
         <View style={{ gap: 2 }}>
-          <AppText variant="button">Find CineLogue members</AppText>
-          <AppText variant="caption" muted>Discover people and explore their profiles</AppText>
+          <AppText variant="button">
+            Find CineLogue members
+          </AppText>
+
+          <AppText variant="caption" muted>
+            Discover people and explore their profiles
+          </AppText>
         </View>
-        <AppText color={theme.colors.accent}>Explore  ›</AppText>
+
+        <AppText color={theme.colors.accent}>
+          Explore  ›
+        </AppText>
       </Pressable>
 
       {/* Moving cinematic title ribbon */}

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -22,9 +23,9 @@ import { useReducedMotionPref } from '@/hooks/useReducedMotionPref';
 import { useTheme } from '@/styles/ThemeProvider';
 
 /** How long the splash stays before it closes itself. Tap always skips. */
-const TOTAL_MS = 5200;
+const TOTAL_MS = 8000;
 
-const STAGE = 280; // square that holds the logo and everything orbiting it
+const STAGE = 280;
 const PROGRESS_W = 120;
 
 function useFade(v: SharedValue<number>, reduce: boolean) {
@@ -65,7 +66,11 @@ function Orbit({
 
   useEffect(() => {
     if (reduce) return;
-    t.value = withRepeat(withTiming(1, { duration, easing: Easing.linear }), -1, false);
+    t.value = withRepeat(
+      withTiming(1, { duration, easing: Easing.linear }),
+      -1,
+      false,
+    );
   }, [t, duration, reduce]);
 
   const style = useAnimatedStyle(() => ({
@@ -83,14 +88,29 @@ function Orbit({
 }
 
 /** A ring that swells outward and fades, like a projector pulse. */
-function Ripple({ color, delay, reduce }: { color: string; delay: number; reduce: boolean }) {
+function Ripple({
+  color,
+  delay,
+  reduce,
+}: {
+  color: string;
+  delay: number;
+  reduce: boolean;
+}) {
   const t = useSharedValue(0);
 
   useEffect(() => {
     if (reduce) return;
     t.value = withDelay(
       delay,
-      withRepeat(withTiming(1, { duration: 3600, easing: Easing.out(Easing.quad) }), -1, false),
+      withRepeat(
+        withTiming(1, {
+          duration: 3600,
+          easing: Easing.out(Easing.quad),
+        }),
+        -1,
+        false,
+      ),
     );
   }, [t, delay, reduce]);
 
@@ -117,7 +137,13 @@ function Ripple({ color, delay, reduce }: { color: string; delay: number; reduce
   );
 }
 
-type Mote = { left: number; top: number; size: number; delay: number; duration: number };
+type Mote = {
+  left: number;
+  top: number;
+  size: number;
+  delay: number;
+  duration: number;
+};
 
 const MOTES: Mote[] = [
   { left: 8, top: 82, size: 3, delay: 0, duration: 6800 },
@@ -143,7 +169,14 @@ function Ember({ mote, color }: { mote: Mote; color: string }) {
   useEffect(() => {
     t.value = withDelay(
       mote.delay,
-      withRepeat(withTiming(1, { duration: mote.duration, easing: Easing.linear }), -1, false),
+      withRepeat(
+        withTiming(1, {
+          duration: mote.duration,
+          easing: Easing.linear,
+        }),
+        -1,
+        false,
+      ),
     );
   }, [t, mote.delay, mote.duration]);
 
@@ -174,7 +207,7 @@ function Ember({ mote, color }: { mote: Mote; color: string }) {
   );
 }
 
-/** Short in-app splash. Tap to skip. Reduced motion => fades only, no orbiting or drifting. */
+/** Cinematic splash overlay. Tap to skip. */
 export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -193,11 +226,13 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const hint = useSharedValue(0);
   const progress = useSharedValue(0);
   const out = useSharedValue(1);
+
   const doneRef = useRef(false);
   const doneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const finish = () => {
     if (doneRef.current) return;
+
     doneRef.current = true;
     out.value = withTiming(0, { duration: MOTION.base });
     doneTimer.current = setTimeout(onDone, MOTION.base);
@@ -207,26 +242,57 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
     const e = Easing.out(Easing.cubic);
 
     glow.value = withTiming(1, { duration: 1400, easing: e });
+
     breathe.value = withDelay(
       1200,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
+          withTiming(1, {
+            duration: 2400,
+            easing: Easing.inOut(Easing.sin),
+          }),
+          withTiming(0, {
+            duration: 2400,
+            easing: Easing.inOut(Easing.sin),
+          }),
         ),
         -1,
         false,
       ),
     );
+
     rings.value = withDelay(300, withTiming(1, { duration: 1200, easing: e }));
-    logo.value = withDelay(500, withTiming(1, { duration: MOTION.splashReveal, easing: e }));
-    word.value = withDelay(1300, withTiming(1, { duration: MOTION.slow }));
-    line1.value = withDelay(2300, withTiming(1, { duration: MOTION.slow }));
-    line2.value = withDelay(3000, withTiming(1, { duration: MOTION.slow }));
-    hint.value = withDelay(2000, withTiming(1, { duration: 600 }));
-    progress.value = withTiming(1, { duration: TOTAL_MS, easing: Easing.linear });
+    logo.value = withDelay(
+      500,
+      withTiming(1, { duration: MOTION.splashReveal, easing: e }),
+    );
+
+    // Wordmark reveal
+    word.value = withDelay(
+      1000,
+      withTiming(1, { duration: 900 }),
+    );
+
+    // Give both tagline lines enough time to appear and be read.
+    line1.value = withDelay(
+      2600,
+      withTiming(1, { duration: 1000, easing: e }),
+    );
+
+    line2.value = withDelay(
+      3800,
+      withTiming(1, { duration: 1000, easing: e }),
+    );
+
+    hint.value = withDelay(2500, withTiming(1, { duration: 600 }));
+
+    progress.value = withTiming(1, {
+      duration: TOTAL_MS,
+      easing: Easing.linear,
+    });
 
     const t = setTimeout(finish, TOTAL_MS);
+
     return () => {
       clearTimeout(t);
       if (doneTimer.current) clearTimeout(doneTimer.current);
@@ -241,10 +307,18 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
 
   const glowStyle = useAnimatedStyle(() => ({
     opacity: glow.value * interpolate(breathe.value, [0, 1], [0.7, 1]),
-    transform: [{ scale: (0.7 + glow.value * 0.3) * interpolate(breathe.value, [0, 1], [1, 1.08]) }],
+    transform: [
+      {
+        scale:
+          (0.7 + glow.value * 0.3) *
+          interpolate(breathe.value, [0, 1], [1, 1.08]),
+      },
+    ],
   }));
 
-  const ringsStyle = useAnimatedStyle(() => ({ opacity: rings.value }));
+  const ringsStyle = useAnimatedStyle(() => ({
+    opacity: rings.value,
+  }));
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logo.value,
@@ -254,8 +328,14 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const wordStyle = useFade(word, reduce);
   const l1 = useFade(line1, reduce);
   const l2 = useFade(line2, reduce);
-  const hintStyle = useAnimatedStyle(() => ({ opacity: hint.value * 0.7 }));
-  const barStyle = useAnimatedStyle(() => ({ width: progress.value * PROGRESS_W }));
+
+  const hintStyle = useAnimatedStyle(() => ({
+    opacity: hint.value * 0.7,
+  }));
+
+  const barStyle = useAnimatedStyle(() => ({
+    width: progress.value * PROGRESS_W,
+  }));
 
   // Comet: a bright head with a fading tail, all riding one orbit.
   const comet = useMemo(
@@ -269,16 +349,29 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
   );
 
   // Film-reel ticks on the slow outer ring.
-  const ticks = useMemo(() => Array.from({ length: 24 }, (_, i) => i * 15), []);
+  const ticks = useMemo(
+    () => Array.from({ length: 24 }, (_, i) => i * 15),
+    [],
+  );
 
   const bgTint = accent + (isDark ? '1A' : '22');
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.background }, root]}>
-      {/* soft accent wash, top to bottom */}
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: theme.colors.background },
+        root,
+      ]}
+    >
+      {/* Soft accent wash, top to bottom */}
       <LinearGradient
         pointerEvents="none"
-        colors={[theme.colors.background, bgTint, theme.colors.background]}
+        colors={[
+          theme.colors.background,
+          bgTint,
+          theme.colors.background,
+        ]}
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -297,8 +390,15 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
         onPress={finish}
         style={styles.fill}
       >
-        {/* stage: logo in the middle, light and motion around it */}
-        <View style={{ width: STAGE, height: STAGE, alignItems: 'center', justifyContent: 'center' }}>
+        {/* Logo stage */}
+        <View
+          style={{
+            width: STAGE,
+            height: STAGE,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           <Animated.View
             pointerEvents="none"
             style={[
@@ -312,6 +412,7 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
               glowStyle,
             ]}
           />
+
           <Animated.View
             pointerEvents="none"
             style={[
@@ -326,7 +427,14 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
             ]}
           />
 
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center, ringsStyle]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.center,
+              ringsStyle,
+            ]}
+          >
             {!reduce ? (
               <>
                 <Ripple color={accent} delay={0} reduce={reduce} />
@@ -334,17 +442,33 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
               </>
             ) : null}
 
-            {/* slow outer film-reel ring, turning the other way */}
-            <Orbit size={STAGE} duration={26000} reverse reduce={reduce}>
+            {/* Slow outer film-reel ring */}
+            <Orbit
+              size={STAGE}
+              duration={26000}
+              reverse
+              reduce={reduce}
+            >
               {ticks.map((deg) => (
                 <View
                   key={deg}
-                  style={[polar(STAGE, STAGE / 2 - 4, deg, deg % 45 === 0 ? 5 : 3), { backgroundColor: accent, opacity: deg % 45 === 0 ? 0.6 : 0.28 }]}
+                  style={[
+                    polar(
+                      STAGE,
+                      STAGE / 2 - 4,
+                      deg,
+                      deg % 45 === 0 ? 5 : 3,
+                    ),
+                    {
+                      backgroundColor: accent,
+                      opacity: deg % 45 === 0 ? 0.6 : 0.28,
+                    },
+                  ]}
                 />
               ))}
             </Orbit>
 
-            {/* thin guide ring */}
+            {/* Thin guide ring */}
             <View
               style={{
                 position: 'absolute',
@@ -356,7 +480,7 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
               }}
             />
 
-            {/* comet */}
+            {/* Comet */}
             <Orbit size={208} duration={5200} reduce={reduce}>
               {comet.map((c, i) => (
                 <View
@@ -387,24 +511,72 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
           </Animated.View>
         </View>
 
-        <Animated.View style={[{ marginTop: SPACING.lg, alignItems: 'center', gap: SPACING.xs }, wordStyle]}>
+        {/* Wordmark and brand tagline */}
+        <Animated.View
+          style={[
+            {
+              marginTop: SPACING.lg,
+              alignItems: 'center',
+              gap: SPACING.xs,
+            },
+            wordStyle,
+          ]}
+        >
           <Wordmark size={30} />
-          <AppText muted variant="caption" style={{ letterSpacing: 3, textTransform: 'uppercase' }}>
+
+          <AppText
+            muted
+            variant="caption"
+            style={{
+              letterSpacing: 3,
+              textTransform: 'uppercase',
+            }}
+          >
             {BRAND.tagline}
           </AppText>
         </Animated.View>
 
-        <View style={{ marginTop: SPACING.xxl, alignItems: 'center', paddingHorizontal: SPACING.xl, gap: SPACING.xs }}>
+        {/* Cinematic tagline typography */}
+        <View
+          style={{
+            marginTop: SPACING.xxl,
+            alignItems: 'center',
+            paddingHorizontal: SPACING.xl,
+            gap: 12,
+          }}
+        >
           <Animated.View style={l1}>
-            <AppText style={{ textAlign: 'center', fontStyle: 'italic' }}>{BRAND.splashLines[0]}</AppText>
+            <AppText
+              style={{
+                textAlign: 'center',
+                fontSize: 17,
+                fontWeight: '500',
+                letterSpacing: 0.3,
+                lineHeight: 26,
+              }}
+            >
+              {BRAND.splashLines[0]}
+            </AppText>
           </Animated.View>
+
           <Animated.View style={l2}>
-            <AppText style={{ textAlign: 'center', fontStyle: 'italic' }}>{BRAND.splashLines[1]}</AppText>
+            <AppText
+              muted
+              style={{
+                textAlign: 'center',
+                fontSize: 15,
+                fontWeight: '400',
+                letterSpacing: 0.5,
+                lineHeight: 24,
+              }}
+            >
+              {BRAND.splashLines[1]}
+            </AppText>
           </Animated.View>
         </View>
       </Pressable>
 
-      {/* progress hairline + skip hint */}
+      {/* Progress hairline + skip hint */}
       <View
         pointerEvents="none"
         style={{
@@ -425,10 +597,25 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
             overflow: 'hidden',
           }}
         >
-          <Animated.View style={[{ height: 2, backgroundColor: accent }, barStyle]} />
+          <Animated.View
+            style={[
+              {
+                height: 2,
+                backgroundColor: accent,
+              },
+              barStyle,
+            ]}
+          />
         </View>
+
         <Animated.View style={hintStyle}>
-          <AppText muted variant="caption" style={{ letterSpacing: 2.4 }}>
+          <AppText
+            muted
+            variant="caption"
+            style={{
+              letterSpacing: 2.4,
+            }}
+          >
             TAP TO SKIP
           </AppText>
         </Animated.View>
@@ -438,6 +625,13 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center' },
+  fill: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
