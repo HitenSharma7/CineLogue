@@ -86,6 +86,7 @@ export const updateReviewBodySchema = z
       .trim()
       .min(1, "Review cannot be empty.")
       .max(5000, "Review cannot exceed 5000 characters."),
+    rating: z.number().int().min(1).max(5),
   })
   .strict();
 
