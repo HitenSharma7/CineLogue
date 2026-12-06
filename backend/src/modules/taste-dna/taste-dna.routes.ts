@@ -1,5 +1,7 @@
+
 import { Router } from "express";
 import { validate } from "../../middleware/validate";
+import { requireCineLogueUser } from "../../middleware/clerkAuth";
 
 import {
   getMyTasteDna,
@@ -16,26 +18,23 @@ import {
 const router = Router();
 
 // Current user's Taste DNA profile
-router.get("/me", getMyTasteDna);
+router.get("/me", requireCineLogueUser, getMyTasteDna);
 
 // Current user's Taste DNA statistics
-router.get("/me/stats", getMyTasteDnaStats);
+router.get("/me/stats", requireCineLogueUser, getMyTasteDnaStats);
 
-// Public user's Taste DNA profile (subject to privacy settings)
+// Public user's Taste DNA profile
 router.get(
   "/users/:username",
-  validate({
-    params: tasteDnaUsernameParamsSchema,
-  }),
+  validate({ params: tasteDnaUsernameParamsSchema }),
   getUserTasteDna,
 );
 
 // Update current user's Taste DNA privacy
 router.patch(
   "/me/privacy",
-  validate({
-    body: updateTasteDnaPrivacyBodySchema,
-  }),
+  requireCineLogueUser,
+  validate({ body: updateTasteDnaPrivacyBodySchema }),
   updateMyTasteDnaPrivacy,
 );
 
