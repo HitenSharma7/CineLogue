@@ -62,6 +62,35 @@ export const requireCineLogueUser: RequestHandler = async (req, res, next) => {
   next();
 };
 
+/**
+ * Optional identity resolver for public read endpoints. Anonymous visitors
+ * remain anonymous; signed-in users receive their internal CineLogue UUID.
+ */
+export const optionalCineLogueUser: RequestHandler = async (req, res, next) => {
+  if (!res.locals.clerkConfigured) {
+    next();
+    return;
+  }
+
+  try {
+    const { isAuthenticated, userId } = getAuth(req);
+    if (!isAuthenticated || !userId) {
+      next();
+      return;
+    }
+
+    const user = await getPrismaClient().user.findUnique({
+      where: { clerkId: userId },
+      select: { id: true },
+    });
+
+    if (user) res.locals.authenticatedUserId = user.id;
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
 /** Authenticated identity guard for first-time profile bootstrap. */
 export const requireClerkIdentity: RequestHandler = (req, res, next) => {
   try {
