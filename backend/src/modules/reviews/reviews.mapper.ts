@@ -30,6 +30,7 @@ export interface ReviewMapperInput {
 
   likeCount: number;
   likedByMe: boolean;
+  isMine: boolean;
 }
 
 /* =========================================================
@@ -73,7 +74,9 @@ export function mapReview(
       id: review.author.id,
       username: review.author.username,
       displayName: review.author.displayName,
+      avatarUrl: review.author.avatarUrl,
     },
+    isMine: review.isMine,
 
     likeCount: review.likeCount,
     likedByMe: review.likedByMe,
