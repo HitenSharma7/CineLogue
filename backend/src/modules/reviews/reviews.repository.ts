@@ -33,6 +33,7 @@ export interface UpdateOwnedReview {
   reviewId: string;
   userId: string;
   text: string;
+  rating: number;
 }
 
 export interface DeleteOwnedReview {
@@ -78,6 +79,7 @@ const reviewInclude = {
       id: true,
       username: true,
       displayName: true,
+      avatarUrl: true,
     },
   },
   _count: {
@@ -103,7 +105,7 @@ type ReviewRecord = Prisma.ReviewGetPayload<{
   likes?: { id: string }[];
 };
 
-function toMapperInput(review: ReviewRecord, rating: number | null = null): ReviewMapperInput {
+function toMapperInput(review: ReviewRecord, rating: number | null = null, isMine = false): ReviewMapperInput {
   return {
     id: review.id,
     userId: review.userId,
@@ -120,14 +122,16 @@ function toMapperInput(review: ReviewRecord, rating: number | null = null): Revi
       id: review.user.id,
       username: review.user.username,
       displayName: review.user.displayName,
+      avatarUrl: review.user.avatarUrl,
     },
+    isMine,
 
     likeCount: review._count.likes,
     likedByMe: (review.likes?.length ?? 0) > 0,
   };
 }
 
-async function attachRatings(items: ReviewRecord[]): Promise<ReviewMapperInput[]> {
+async function attachRatings(items: ReviewRecord[], currentUserId: string | null = null): Promise<ReviewMapperInput[]> {
   if (items.length === 0) return [];
   const mediaItemIds = [...new Set(items.map((item) => item.mediaItemId))];
   const userIds = [...new Set(items.map((item) => item.userId))];
@@ -145,7 +149,7 @@ async function attachRatings(items: ReviewRecord[]): Promise<ReviewMapperInput[]
     ]),
   );
   return items.map((item) =>
-    toMapperInput(item, ratingByPair.get(`${item.mediaItemId}:${item.userId}`) ?? null),
+    toMapperInput(item, ratingByPair.get(`${item.mediaItemId}:${item.userId}`) ?? null, currentUserId === item.userId),
   );
 }
 
@@ -251,7 +255,7 @@ export const reviewsRepository: ReviewsRepository = {
         return created;
       });
 
-      return toMapperInput(review, input.rating);
+      return toMapperInput(review, input.rating, true);
     } catch (error) {
       if (prismaErrorCode(error) === "P2002") {
         throw new AppError(409, "REVIEW_ALREADY_EXISTS", "You have already reviewed this title.");
@@ -282,7 +286,7 @@ export const reviewsRepository: ReviewsRepository = {
     ]);
 
     return {
-      items: await attachRatings(items),
+      items: await attachRatings(items, input.currentUserId),
       total,
     };
   },
@@ -302,25 +306,41 @@ export const reviewsRepository: ReviewsRepository = {
       where: { userId_mediaItemId: { userId: review.userId, mediaItemId: review.mediaItemId } },
       select: { value: true },
     });
-    return toMapperInput(review, rating ? Number(rating.value) : null);
+    return toMapperInput(review, rating ? Number(rating.value) : null, input.currentUserId === review.userId);
   },
 
   async updateOwned(input) {
     const db = getPrismaClient();
 
-    const updated = await db.review.updateMany({
-      where: {
-        id: input.reviewId,
-        userId: input.userId,
-      },
-      data: {
-        content: input.text,
-      },
+    const updated = await db.$transaction(async (tx) => {
+      const existing = await tx.review.findFirst({
+        where: { id: input.reviewId, userId: input.userId },
+        select: { mediaItemId: true },
+      });
+      if (!existing) return false;
+
+      await tx.review.update({
+        where: { id: input.reviewId },
+        data: { content: input.text },
+      });
+      await tx.rating.upsert({
+        where: {
+          userId_mediaItemId: {
+            userId: input.userId,
+            mediaItemId: existing.mediaItemId,
+          },
+        },
+        create: {
+          userId: input.userId,
+          mediaItemId: existing.mediaItemId,
+          value: input.rating,
+        },
+        update: { value: input.rating },
+      });
+      return true;
     });
 
-    if (updated.count === 0) {
-      return null;
-    }
+    if (!updated) return null;
 
     const review = await db.review.findUnique({
       where: { id: input.reviewId },
@@ -332,7 +352,7 @@ export const reviewsRepository: ReviewsRepository = {
       where: { userId_mediaItemId: { userId: review.userId, mediaItemId: review.mediaItemId } },
       select: { value: true },
     });
-    return toMapperInput(review, rating ? Number(rating.value) : null);
+    return toMapperInput(review, rating ? Number(rating.value) : null, true);
   },
 
   async deleteOwned(input) {
