@@ -37,22 +37,37 @@ function rateLimitedError(): AppError {
   return new AppError(503, "PROVIDER_RATE_LIMITED", "The movie data service is cooling down. Please try again shortly.", { retryAfter: String(seconds) });
 }
 
+function releaseProviderSlot(): void {
+  const next = requestWaiters.shift();
+  if (next) {
+    // Transfer the occupied slot directly to the next waiter.
+    next();
+  } else {
+    activeRequests = Math.max(0, activeRequests - 1);
+  }
+}
+
 async function withProviderSlot<T>(operation: () => Promise<T>): Promise<T> {
   if (Date.now() < providerCooldownUntil) throw rateLimitedError();
 
-  if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
+  let acquired = false;
+  if (activeRequests < MAX_CONCURRENT_REQUESTS) {
+    activeRequests += 1;
+    acquired = true;
+  } else {
     await new Promise<void>((resolve) => requestWaiters.push(resolve));
+    acquired = true; // releaseProviderSlot transferred ownership.
   }
 
-  // A queued request must re-check the shared cooldown after it wakes.
-  if (Date.now() < providerCooldownUntil) throw rateLimitedError();
+  if (Date.now() < providerCooldownUntil) {
+    if (acquired) releaseProviderSlot();
+    throw rateLimitedError();
+  }
 
-  activeRequests += 1;
   try {
     return await operation();
   } finally {
-    activeRequests -= 1;
-    requestWaiters.shift()?.();
+    if (acquired) releaseProviderSlot();
   }
 }
 
@@ -400,6 +415,10 @@ async function performTraktGet<T>(
       signal: AbortSignal.timeout(traktConfig.timeoutMs),
     }));
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     if (isTimeout(error)) {
       console.error("[trakt] request timeout", {
         path,
