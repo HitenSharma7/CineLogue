@@ -194,6 +194,7 @@ export const updateReview: RequestHandler = async (_req, res) => {
     reviewId: params.reviewId,
     userId,
     text: body.text,
+    rating: body.rating,
   });
 
   res.status(200).json({
