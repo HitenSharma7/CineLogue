@@ -14,7 +14,7 @@ vi.mock("../src/integrations/trakt/trakt.config", () => ({
   traktConfig: config,
 }));
 
-import { traktGet } from "../src/integrations/trakt/trakt.client";
+import { resetTraktClientStateForTests, traktGet } from "../src/integrations/trakt/trakt.client";
 
 const fetchMock = vi.fn();
 
@@ -26,6 +26,7 @@ function jsonResponse(status: number, body: unknown, headers: Record<string, str
 }
 
 beforeEach(() => {
+  resetTraktClientStateForTests();
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -89,6 +90,70 @@ describe("Trakt HTTP client", () => {
       code: "PROVIDER_RATE_LIMITED",
       details: { retryAfter: "30" },
     });
+  });
+
+  it("caches successful responses for repeated identical requests", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, [{ title: "Dune" }]));
+
+    const first = await traktGet("/movies/popular", { page: 1, limit: 20 });
+    const second = await traktGet("/movies/popular", { limit: 20, page: 1 });
+
+    expect(first).toEqual(second);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("deduplicates concurrent identical requests", async () => {
+    let resolveFetch!: (response: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    }));
+
+    const first = traktGet("/shows/trending", { page: 1 });
+    const second = traktGet("/shows/trending", { page: 1 });
+    await Promise.resolve();
+    resolveFetch(jsonResponse(200, [{ show: { title: "Severance", ids: { trakt: 1 } } }]));
+
+    const [a, b] = await Promise.all([first, second]);
+    expect(a).toEqual(b);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies Retry-After as a provider-wide cooldown", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("slow down", {
+      status: 429,
+      headers: { "Retry-After": "30" },
+    }));
+
+    await expect(traktGet("/movies/popular")).rejects.toMatchObject({
+      code: "PROVIDER_RATE_LIMITED",
+    });
+    await expect(traktGet("/shows/popular")).rejects.toMatchObject({
+      code: "PROVIDER_RATE_LIMITED",
+      statusCode: 503,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("serves a previously cached catalogue response when the provider is throttling", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, [{ title: "Arrival" }]))
+      .mockResolvedValueOnce(new Response("slow down", {
+        status: 429,
+        headers: { "Retry-After": "30" },
+      }));
+
+    const first = await traktGet("/movies/popular");
+    expect(first.found).toBe(true);
+
+    // Force an expired fresh entry while retaining its stale copy.
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 31 * 60 * 1_000);
+    await expect(traktGet("/movies/popular")).resolves.toMatchObject({
+      found: true,
+      response: { data: [{ title: "Arrival" }] },
+    });
+    vi.useRealTimers();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it.each([401, 403])("does not expose provider authorization details for HTTP %i", async (status) => {
