@@ -1,12 +1,16 @@
+
 import express, { type Request, type Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
-import { clerkSession } from "./middleware/clerkAuth";
-import tasteDnaRoutes from "./modules/taste-dna/taste-dna.routes";
 
+import { clerkSession } from "./middleware/clerkAuth";
 import { notFoundHandler } from "./middleware/notFound";
 import { errorHandler } from "./middleware/errorHandler";
+
+import { getPrismaClient } from "./lib/prisma";
+
+import tasteDnaRoutes from "./modules/taste-dna/taste-dna.routes";
 import moviesRoutes from "./modules/movies/movies.routes";
 import vaultRoutes from "./modules/vault/vault.routes";
 import imagesRoutes from "./modules/images/images.routes";
@@ -96,6 +100,7 @@ app.use(
    Health checks
 ========================================================= */
 
+// Checks whether the API process is running.
 app.get("/health", (_req: Request, res: Response) => {
   res.status(200).json({
     success: true,
@@ -105,13 +110,29 @@ app.get("/health", (_req: Request, res: Response) => {
   });
 });
 
-app.get("/ready", (_req: Request, res: Response) => {
-  res.status(200).json({
-    success: true,
-    status: "ready",
-    service: "cinelogue-api",
-    timestamp: new Date().toISOString(),
-  });
+// Checks whether the API and PostgreSQL database are ready.
+app.get("/ready", async (_req: Request, res: Response) => {
+  try {
+    await getPrismaClient().$queryRaw`SELECT 1`;
+
+    return res.status(200).json({
+      success: true,
+      status: "ready",
+      database: "connected",
+      service: "cinelogue-api",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Readiness check failed:", error);
+
+    return res.status(503).json({
+      success: false,
+      status: "not_ready",
+      database: "disconnected",
+      service: "cinelogue-api",
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 /* =========================================================
