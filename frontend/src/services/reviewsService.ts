@@ -1,4 +1,4 @@
-import { apiGet, apiPost, ApiError } from '@/services/apiClient';
+import { apiDelete, apiGet, apiPost, ApiError } from '@/services/apiClient';
 
 export type ReviewAuthor = {
   id: string;
@@ -86,4 +86,22 @@ export async function publishMediaReview(
 ): Promise<Review> {
   const response = await apiPost(`/api/v1/reviews/media/${mediaItemId}`, input, token);
   return unwrap<Review>(response);
+}
+
+
+export type ReviewLikeResult = {
+  reviewId: string;
+  likeCount: number;
+  likedByMe: boolean;
+};
+
+/** Like a review. The server uses the unique review/user pair to make this idempotent. */
+export async function likeReview(reviewId: string, token: string): Promise<ReviewLikeResult> {
+  const response = await apiPost(`/api/v1/reviews/${encodeURIComponent(reviewId)}/like`, {}, token);
+  return unwrap<ReviewLikeResult>(response);
+}
+
+/** Unlike a review. Repeating this request is safe and leaves the review unliked. */
+export async function unlikeReview(reviewId: string, token: string): Promise<void> {
+  await apiDelete(`/api/v1/reviews/${encodeURIComponent(reviewId)}/like`, token);
 }

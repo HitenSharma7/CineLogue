@@ -1,3 +1,4 @@
+
 import React, { type ReactNode } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -21,6 +22,7 @@ type Props = {
   headerActions?: ReactNode;
   relationshipActions?: ReactNode;
   ownerActions?: ReactNode;
+  tasteDnaContent?: ReactNode;
 };
 
 function formatDate(value: string) {
@@ -57,7 +59,13 @@ function SectionHeading({ title, subtitle, count }: { title: string; subtitle: s
 }
 
 /** Shared social profile surface used by both the owner and visitors. */
-export function ProfileContent({ data, headerActions, relationshipActions, ownerActions }: Props) {
+export function ProfileContent({
+  data,
+  headerActions,
+  relationshipActions,
+  ownerActions,
+  tasteDnaContent,
+}: Props) {
   const { theme } = useTheme();
   const { profile, reviews, ratings } = data;
   const initials = profile.displayName.trim().charAt(0).toUpperCase() || '?';
@@ -137,6 +145,25 @@ export function ProfileContent({ data, headerActions, relationshipActions, owner
             <Stat icon="checkmark-circle-outline" label="Watched" value={profile.stats.watched} />
           </View>
         </View>
+
+        {/* Taste DNA - New section */}
+        {tasteDnaContent ? (
+          <View style={{ marginHorizontal: SPACING.lg, gap: SPACING.md }}>
+            <View style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
+                <Ionicons name="finger-print-outline" size={19} color={theme.colors.accent} />
+                <AppText variant="heading" style={{ fontWeight: '900' }}>
+                  Your Taste DNA
+                </AppText>
+              </View>
+              <AppText muted variant="caption">
+                A personality profile built from your cinematic activity.
+              </AppText>
+            </View>
+
+            {tasteDnaContent}
+          </View>
+        ) : null}
 
         {/* Recent reviews */}
         <View style={{ marginHorizontal: SPACING.lg, gap: SPACING.md }}>

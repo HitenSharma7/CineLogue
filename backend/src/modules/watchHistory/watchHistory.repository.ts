@@ -59,12 +59,16 @@ export const watchHistoryRepository = {
     if (!user) throw new AppError(404, "USER_NOT_FOUND", "User profile not found.");
     if (!mediaItem) throw new AppError(404, "MEDIA_NOT_FOUND", "Media item not found.");
 
-    // Idempotent by design: rating + review + explicit mark-watched must not
-    // inflate watchCount or move lastWatchedAt on repeated requests.
+    // This method is called only for an explicit user watch action.
+    // Each successful action records one viewing; review/rating writes use
+    // their own create-only upsert and therefore never inflate watchCount.
     return db.watchHistory.upsert({
       where: { userId_mediaItemId: { userId, mediaItemId } },
       create: { userId, mediaItemId },
-      update: {},
+      update: {
+        watchCount: { increment: 1 },
+        lastWatchedAt: new Date(),
+      },
       select: {
         id: true,
         watchCount: true,
