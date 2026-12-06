@@ -39,13 +39,14 @@ function rateLimitedError(): AppError {
 
 async function withProviderSlot<T>(operation: () => Promise<T>): Promise<T> {
   if (Date.now() < providerCooldownUntil) throw rateLimitedError();
+
   if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
     await new Promise<void>((resolve) => requestWaiters.push(resolve));
   }
-  if (Date.now() < providerCooldownUntil) {
-    requestWaiters.shift()?.();
-    throw rateLimitedError();
-  }
+
+  // A queued request must re-check the shared cooldown after it wakes.
+  if (Date.now() < providerCooldownUntil) throw rateLimitedError();
+
   activeRequests += 1;
   try {
     return await operation();
@@ -56,13 +57,15 @@ async function withProviderSlot<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 function cacheTtlMs(path: string): number {
-  if (/^\\/search\\/(imdb|tmdb)\\//.test(path)) return 7 * 24 * 60 * 60 * 1_000;
-  if (/^\\/(movies|shows)\\/trending$/.test(path)) return 15 * 60 * 1_000;
-  if (/^\\/(movies|shows)\\/popular$/.test(path)) return 30 * 60 * 1_000;
-  if (/^\\/(movies|shows)\\/anticipated$/.test(path)) return 60 * 60 * 1_000;
-  if (/^\\/search\\//.test(path)) return 2 * 60 * 1_000;
-  if (/^\\/genres(\\/|$)/.test(path)) return 24 * 60 * 60 * 1_000;
-  if (/^\\/(movies|shows)\\//.test(path)) return 24 * 60 * 60 * 1_000;
+  if (path.startsWith("/search/imdb/") || path.startsWith("/search/tmdb/")) {
+    return 7 * 24 * 60 * 60 * 1_000;
+  }
+  if (path === "/movies/trending" || path === "/shows/trending") return 15 * 60 * 1_000;
+  if (path === "/movies/popular" || path === "/shows/popular") return 30 * 60 * 1_000;
+  if (path === "/movies/anticipated" || path === "/shows/anticipated") return 60 * 60 * 1_000;
+  if (path.startsWith("/search/")) return 2 * 60 * 1_000;
+  if (path.startsWith("/genres")) return 24 * 60 * 60 * 1_000;
+  if (path.startsWith("/movies/") || path.startsWith("/shows/")) return 24 * 60 * 60 * 1_000;
   return 5 * 60 * 1_000;
 }
 
