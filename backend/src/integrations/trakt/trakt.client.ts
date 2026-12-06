@@ -533,6 +533,15 @@ async function performTraktGet<T>(
 }
 
 
+// Exposed for deterministic unit-test isolation; not used by application routes.
+export function resetTraktClientStateForTests(): void {
+  responseCache.clear();
+  inFlightRequests.clear();
+  providerCooldownUntil = 0;
+  activeRequests = 0;
+  requestWaiters.splice(0, requestWaiters.length);
+}
+
 // Cache, deduplicate and serve stale catalogue data when the provider is unavailable.
 export async function traktGet<T>(
   path: string,
