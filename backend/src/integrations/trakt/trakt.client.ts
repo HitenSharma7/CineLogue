@@ -355,6 +355,10 @@ async function performTraktGet<T>(
     );
   }
 
+  // Capture the validated value so TypeScript keeps the string narrowing
+  // inside the asynchronous fetch callback below.
+  const traktClientId = traktConfig.clientId;
+
   /* =========================================================
      Path validation
   ========================================================= */
@@ -409,7 +413,7 @@ async function performTraktGet<T>(
         Accept: "application/json",
         "User-Agent": USER_AGENT,
         "trakt-api-version": traktConfig.apiVersion,
-        "trakt-api-key": traktConfig.clientId,
+        "trakt-api-key": traktClientId,
       },
       redirect: "error",
       signal: AbortSignal.timeout(traktConfig.timeoutMs),
