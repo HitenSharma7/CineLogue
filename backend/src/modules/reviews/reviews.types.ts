@@ -18,6 +18,7 @@ export interface ReviewAuthor {
   id: string;
   username: string;
   displayName: string | null;
+  avatarUrl: string | null;
 }
 
 /**
@@ -35,6 +36,7 @@ export interface ReviewResponse {
   createdAt: string;
   updatedAt: string;
   author: ReviewAuthor;
+  isMine: boolean;
   likeCount: number;
   likedByMe: boolean;
 }
@@ -79,6 +81,7 @@ export interface CreateReviewInput {
  */
 export interface UpdateReviewInput {
   text: string;
+  rating: number;
 }
 
 /**
