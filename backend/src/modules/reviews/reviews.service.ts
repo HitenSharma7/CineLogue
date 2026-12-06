@@ -55,6 +55,7 @@ type EditReviewInput = {
   reviewId: string;
   userId: string;
   text: string;
+  rating: number;
 };
 
 type RemoveReviewInput = {
@@ -251,6 +252,7 @@ export async function editReview(
     reviewId: input.reviewId,
     userId: input.userId,
     text: input.text,
+    rating: input.rating,
   });
 
   if (!review) {
