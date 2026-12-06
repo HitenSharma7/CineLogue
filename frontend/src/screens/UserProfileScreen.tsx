@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@clerk/expo';
 
 import { AppButton } from '@/components/AppButton';
+import { AppText } from '@/components/AppText';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StateView } from '@/components/StateView';
 import { ProfileContent, type ProfilePresentationData } from '@/components/profile/ProfileContent';
+import { RADII, SPACING } from '@/constants/layout';
 import { ApiError } from '@/services/apiClient';
 import { getMyProfile, getUserProfile, getUserRatings, getUserReviews } from '@/services/usersService';
 import {
@@ -22,6 +25,55 @@ import {
 import { useTheme } from '@/styles/ThemeProvider';
 
 type Relationship = { status: RelationshipStatus; requestId: string | null };
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/* ------------------------------------------------------------------ */
+/* Presentational helpers (UI only)                                    */
+/* ------------------------------------------------------------------ */
+
+function StatusHeader({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 13,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+        }}
+      >
+        <Ionicons name={icon} size={20} color={theme.colors.accent} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText>{title}</AppText>
+        <AppText muted>{text}</AppText>
+      </View>
+    </View>
+  );
+}
+
+function ConnectionCard({ children }: { children: React.ReactNode }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.colors.surface,
+        borderRadius: RADII.md + 6,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        padding: SPACING.lg,
+        gap: SPACING.lg,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
 
 export function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -140,29 +192,92 @@ export function UserProfileScreen() {
   );
 
   if (!isLoaded || loading) {
-    return <Screen><ScreenHeader title="Profile" /><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={theme.colors.accent} /></View></Screen>;
+    return (
+      <Screen>
+        <ScreenHeader title="Profile" />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.lg }}>
+          <View
+            style={{
+              width: 84,
+              height: 84,
+              borderRadius: 42,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.colors.surfaceElevated,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+            }}
+          >
+            <Ionicons name="film-outline" size={34} color={theme.colors.accent} />
+          </View>
+          <ActivityIndicator size="small" color={theme.colors.accent} />
+          <AppText muted>Loading profile...</AppText>
+        </View>
+      </Screen>
+    );
   }
   if (error || !data) {
     return <Screen><ScreenHeader title="Profile" /><StateView kind="error" title="Profile unavailable" message={error ?? 'This CineLogue member could not be found.'} onRetry={() => void loadProfile()} /></Screen>;
   }
 
   const showFriendActions = isSignedIn && !isOwnProfile && relationship !== null;
+  const name = data.profile.displayName;
+
+  const relationshipActions = showFriendActions ? (
+    <ConnectionCard>
+      {(relationship?.status === 'NONE' || relationship?.status === 'REJECTED') ? (
+        <>
+          <StatusHeader
+            icon="person-add-outline"
+            title={`Connect with ${name}`}
+            text="Add them as a friend to follow each other's taste"
+          />
+          <AppButton label="Add friend" loading={actionBusy} onPress={() => void runRelationshipAction('request')} />
+        </>
+      ) : null}
+
+      {relationship?.status === 'OUTGOING_PENDING' ? (
+        <>
+          <StatusHeader
+            icon="paper-plane-outline"
+            title="Request sent"
+            text={`Waiting for ${name} to respond`}
+          />
+          <AppButton label="Request sent · Cancel" variant="secondary" loading={actionBusy} onPress={() => void runRelationshipAction('cancel')} />
+        </>
+      ) : null}
+
+      {relationship?.status === 'INCOMING_PENDING' ? (
+        <>
+          <StatusHeader
+            icon="mail-unread-outline"
+            title={`${name} wants to be friends`}
+            text="Accept to connect with them"
+          />
+          <View style={{ gap: SPACING.md }}>
+            <AppButton label="Accept friend request" loading={actionBusy} onPress={() => void runRelationshipAction('accept')} />
+            <AppButton label="Decline request" variant="ghost" loading={actionBusy} onPress={() => void runRelationshipAction('reject')} />
+          </View>
+        </>
+      ) : null}
+
+      {relationship?.status === 'FRIENDS' ? (
+        <>
+          <StatusHeader
+            icon="people"
+            title="You're friends"
+            text={`You and ${name} are connected`}
+          />
+          <AppButton label="Friends · Remove" variant="secondary" loading={actionBusy} onPress={confirmRemoveFriend} />
+        </>
+      ) : null}
+    </ConnectionCard>
+  ) : null;
+
   return (
     <ProfileContent
       data={data}
-      relationshipActions={showFriendActions ? (
-        <View style={{ gap: 8 }}>
-          {(relationship?.status === 'NONE' || relationship?.status === 'REJECTED') ? <AppButton label="Add friend" loading={actionBusy} onPress={() => void runRelationshipAction('request')} /> : null}
-          {relationship?.status === 'OUTGOING_PENDING' ? <AppButton label="Request sent · Cancel" variant="secondary" loading={actionBusy} onPress={() => void runRelationshipAction('cancel')} /> : null}
-          {relationship?.status === 'INCOMING_PENDING' ? (
-            <>
-              <AppButton label="Accept friend request" loading={actionBusy} onPress={() => void runRelationshipAction('accept')} />
-              <AppButton label="Decline request" variant="ghost" loading={actionBusy} onPress={() => void runRelationshipAction('reject')} />
-            </>
-          ) : null}
-          {relationship?.status === 'FRIENDS' ? <AppButton label="Friends · Remove" variant="secondary" loading={actionBusy} onPress={confirmRemoveFriend} /> : null}
-        </View>
-      ) : null}
+      relationshipActions={relationshipActions}
     />
   );
 }

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@clerk/expo';
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -11,7 +13,17 @@ import {
 
 import { AppText } from '@/components/AppText';
 import { RADII, SPACING } from '@/constants/layout';
-import { createReviewMediaItem, getMediaReviews, likeReview, publishMediaReview, resolveReviewMediaId, unlikeReview, type Review } from '@/services/reviewsService';
+import {
+  createReviewMediaItem,
+  deleteMediaReview,
+  getMediaReviews,
+  likeReview,
+  publishMediaReview,
+  resolveReviewMediaId,
+  unlikeReview,
+  updateMediaReview,
+  type Review,
+} from '@/services/reviewsService';
 import type { TitleDetails } from '@/type/movie';
 import { ApiError } from '@/services/apiClient';
 import { useTheme } from '@/styles/ThemeProvider';
@@ -29,11 +41,47 @@ function StarRating({ rating, size = 15 }: { rating: number; size?: number }) {
   );
 }
 
-function UserAvatar({ name, accent }: { name: string; accent: string }) {
-  const initials = name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
+function UserAvatar({
+  name,
+  accent,
+  avatarUrl,
+}: {
+  name: string;
+  accent: string;
+  avatarUrl?: string | null;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+
+  const shouldShowImage = Boolean(avatarUrl?.trim()) && !imageFailed;
+
   return (
-    <View style={[styles.avatar, { backgroundColor: `${accent}18`, borderColor: `${accent}45` }]}>
-      <AppText style={[styles.avatarText, { color: accent }]}>{initials || '?'}</AppText>
+    <View
+      style={[
+        styles.avatar,
+        {
+          backgroundColor: `${accent}18`,
+          borderColor: `${accent}45`,
+        },
+      ]}
+    >
+      {shouldShowImage ? (
+        <Image
+          source={{ uri: avatarUrl!.trim() }}
+          style={styles.avatarImage}
+          resizeMode="cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <AppText style={[styles.avatarText, { color: accent }]}>
+          {initials || '?'}
+        </AppText>
+      )}
     </View>
   );
 }
@@ -46,6 +94,8 @@ function ReviewCard({
   isSignedIn,
   isLikePending,
   onToggleLike,
+  onEdit,
+  onDelete,
 }: {
   review: Review;
   accent: string;
@@ -54,6 +104,8 @@ function ReviewCard({
   isSignedIn: boolean;
   isLikePending: boolean;
   onToggleLike: (review: Review) => void;
+  onEdit: (review: Review) => void;
+  onDelete: (review: Review) => void;
 }) {
   const name = review.author.displayName?.trim() || review.author.username;
   const date = new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -61,7 +113,7 @@ function ReviewCard({
     <View style={[styles.reviewCard, { backgroundColor: surface, borderColor: border }]}>
       <View style={styles.reviewHeader}>
         <View style={styles.userInfo}>
-          <UserAvatar name={name} accent={accent} />
+          <UserAvatar name={name} accent={accent} avatarUrl={review.author.avatarUrl} />
           <View style={styles.userDetails}>
             <AppText style={styles.userName}>{name}</AppText>
             <AppText variant="caption" muted>@{review.author.username} · {date}</AppText>
@@ -96,6 +148,16 @@ function ReviewCard({
           {review.likeCount}
         </AppText>
       </Pressable>
+      {review.isMine ? (
+        <View style={styles.ownerActions}>
+          <Pressable accessibilityRole="button" onPress={() => onEdit(review)} hitSlop={8} style={[styles.ownerActionButton, { borderColor: border }]}>
+            <AppText variant="caption" style={[styles.ownerActionText, { color: accent }]}>Edit</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onDelete(review)} hitSlop={8} style={[styles.ownerActionButton, { borderColor: '#D94A4A' }]}>
+            <AppText variant="caption" style={[styles.ownerActionText, { color: '#D94A4A' }]}>Delete</AppText>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -127,6 +189,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [pendingLikeIds, setPendingLikeIds] = useState<Set<string>>(() => new Set());
@@ -241,8 +304,44 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
 
   const closeModal = () => {
     setModalVisible(false);
+    setEditingReviewId(null);
     setSelectedRating(0);
     setReviewText('');
+    setSubmitError(null);
+  };
+
+  const openEditModal = (review: Review) => {
+    setEditingReviewId(review.id);
+    setSelectedRating(review.rating ?? 0);
+    setReviewText(review.text);
+    setSubmitError(null);
+    setModalVisible(true);
+  };
+
+  const confirmDeleteReview = (review: Review) => {
+    Alert.alert(
+      'Delete review?',
+      'This action cannot be undone. Your review and its rating will be deleted.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await getTokenRef.current();
+              if (!token) throw new ApiError('http', 'Please sign in again to delete your review.', 401);
+              await deleteMediaReview(review.id, token);
+              setReviews((current) => current.filter((item) => item.id !== review.id));
+              setTotal((current) => Math.max(0, current - 1));
+              setNotice('Your review was deleted.');
+            } catch (cause) {
+              setNotice(cause instanceof Error ? cause.message : 'Could not delete your review.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   const submitReview = async () => {
@@ -256,11 +355,15 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       if (!token) throw new ApiError('http', 'Please sign in to publish a review.', 401);
       const resolvedId = mediaItemId ?? await createReviewMediaItem(title, token);
       if (!mediaItemId) setMediaItemId(resolvedId);
-      await publishMediaReview(resolvedId, { text, rating: selectedRating }, token);
+      if (editingReviewId) {
+        await updateMediaReview(editingReviewId, { text, rating: selectedRating }, token);
+      } else {
+        await publishMediaReview(resolvedId, { text, rating: selectedRating }, token);
+      }
       closeModal();
       await loadReviews(resolvedId);
     } catch (cause) {
-      setSubmitError(cause instanceof Error ? cause.message : 'Could not publish your review.');
+      setSubmitError(cause instanceof Error ? cause.message : editingReviewId ? 'Could not update your review.' : 'Could not publish your review.');
     } finally {
       setSubmitting(false);
     }
@@ -299,7 +402,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
       </View>
 
       <Pressable
-        onPress={() => isSignedIn ? setModalVisible(true) : setNotice('Sign in to publish a review.')}
+        onPress={() => { if (isSignedIn) { setEditingReviewId(null); setSelectedRating(0); setReviewText(''); setSubmitError(null); setModalVisible(true); } else setNotice('Sign in to publish a review.'); }}
         disabled={loading}
         style={({ pressed }) => [styles.writeButton, { backgroundColor: accent, opacity: loading ? 0.45 : pressed ? 0.82 : 1 }]}
       >
@@ -331,7 +434,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
         </View>
       ) : sortedReviews.length ? (
         <View style={styles.reviewList}>
-          {sortedReviews.map((review) => <ReviewCard key={review.id} review={review} accent={accent} surface={surface} border={border} isSignedIn={Boolean(isSignedIn)} isLikePending={pendingLikeIds.has(review.id)} onToggleLike={toggleReviewLike} />)}
+          {sortedReviews.map((review) => <ReviewCard key={review.id} review={review} accent={accent} surface={surface} border={border} isSignedIn={Boolean(isSignedIn)} isLikePending={pendingLikeIds.has(review.id)} onToggleLike={toggleReviewLike} onEdit={openEditModal} onDelete={confirmDeleteReview} />)}
         </View>
       ) : (
         <View style={[styles.emptyState, { backgroundColor: surface, borderColor: border }]}>
@@ -347,7 +450,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
             <View style={[styles.modalHandle, { backgroundColor: border }]} />
             <View style={styles.modalHeader}>
               <View style={styles.modalHeadingText}>
-                <AppText variant="heading" style={styles.modalTitle}>Write your review</AppText>
+                <AppText variant="heading" style={styles.modalTitle}>{editingReviewId ? 'Edit your review' : 'Write your review'}</AppText>
                 <AppText variant="caption" muted>Your review will be visible to the CineLogue community.</AppText>
               </View>
               <Pressable onPress={closeModal} style={[styles.closeButton, { backgroundColor: surface, borderColor: border }]}><AppText style={styles.closeButtonText}>Close</AppText></Pressable>
@@ -381,7 +484,7 @@ export function ReviewsSection({ title }: { title: Pick<TitleDetails, 'ids' | 't
             </View>
             {submitError ? <AppText variant="caption" color={accent}>{submitError}</AppText> : null}
             <Pressable onPress={submitReview} disabled={!selectedRating || !reviewText.trim() || submitting} style={({ pressed }) => [styles.submitButton, { backgroundColor: accent, opacity: !selectedRating || !reviewText.trim() || submitting ? 0.4 : pressed ? 0.82 : 1 }]}>
-              {submitting ? <ActivityIndicator color="#FFFFFF" /> : <AppText style={styles.submitButtonText}>Publish Review</AppText>}
+              {submitting ? <ActivityIndicator color="#FFFFFF" /> : <AppText style={styles.submitButtonText}>{editingReviewId ? 'Save Changes' : 'Publish Review'}</AppText>}
             </Pressable>
           </View>
         </View>
@@ -422,6 +525,7 @@ const styles = StyleSheet.create({
   reviewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
   userInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 21 },
   avatarText: { fontSize: 14, fontWeight: '900' },
   userDetails: { flex: 1, gap: 3 },
   userName: { fontSize: 14, fontWeight: '800' },
@@ -430,6 +534,9 @@ const styles = StyleSheet.create({
   likeIcon: { fontSize: 17, lineHeight: 20, fontWeight: '800' },
   likeLabel: { fontWeight: '800' },
   likeCount: { fontVariant: ['tabular-nums'] },
+  ownerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, alignSelf: 'flex-end' },
+  ownerActionButton: { minWidth: 62, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACING.md, paddingVertical: 7, borderRadius: RADII.pill, borderWidth: 1 },
+  ownerActionText: { fontWeight: '800' },
   emptyState: { padding: SPACING.xl, borderRadius: RADII.lg, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: SPACING.sm },
   emptyTitle: { fontSize: 18, fontWeight: '800' },
   emptyDescription: { textAlign: 'center', lineHeight: 20 },

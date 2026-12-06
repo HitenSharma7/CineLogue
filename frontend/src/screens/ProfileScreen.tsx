@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
@@ -21,6 +20,293 @@ import { RADII, SPACING } from '@/constants/layout';
 import { ApiError, apiPost } from '@/services/apiClient';
 import { getMyProfile, getUserProfile, getUserRatings, getUserReviews, updateMyProfile, type UserProfile } from '@/services/usersService';
 import { useTheme } from '@/styles/ThemeProvider';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/* ------------------------------------------------------------------ */
+/* Small presentational helpers (UI only — no business logic)          */
+/* ------------------------------------------------------------------ */
+
+function IconBadge({ name, size = 56 }: { name: IconName; size?: number }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        width: size * 1.5,
+        height: size * 1.5,
+        borderRadius: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.surfaceElevated,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+      }}
+    >
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.accent,
+        }}
+      >
+        <Ionicons name={name} size={size * 0.48} color="#fff" />
+      </View>
+    </View>
+  );
+}
+
+function SectionHeader({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+      <View
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+        }}
+      >
+        <Ionicons name={icon} size={19} color={theme.colors.accent} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="title">{title}</AppText>
+        {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+      </View>
+    </View>
+  );
+}
+
+function Card({ children, padded = true }: { children: React.ReactNode; padded?: boolean }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.colors.surface,
+        borderRadius: RADII.md + 6,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        padding: padded ? SPACING.lg : 0,
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+function ActionRow({
+  icon,
+  label,
+  hint,
+  onPress,
+  loading,
+  disabled,
+  danger,
+  last,
+}: {
+  icon: IconName;
+  label: string;
+  hint?: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  danger?: boolean;
+  last?: boolean;
+}) {
+  const { theme } = useTheme();
+  const tint = danger ? theme.colors.danger : theme.colors.text;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACING.md,
+        paddingVertical: SPACING.md + 2,
+        paddingHorizontal: SPACING.lg,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: theme.colors.border,
+        backgroundColor: pressed ? theme.colors.surfaceElevated : 'transparent',
+        opacity: disabled && !loading ? 0.5 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 11,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.surfaceElevated,
+        }}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={tint} />
+        ) : (
+          <Ionicons name={icon} size={18} color={danger ? theme.colors.danger : theme.colors.accent} />
+        )}
+      </View>
+      <View style={{ flex: 1 }}>
+        {danger ? (
+          <AppText color={theme.colors.danger}>{label}</AppText>
+        ) : (
+          <AppText>{label}</AppText>
+        )}
+        {hint ? <AppText muted>{hint}</AppText> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function Field({
+  label,
+  icon,
+  prefix,
+  counter,
+  multiline,
+  ...inputProps
+}: {
+  label: string;
+  icon: IconName;
+  prefix?: string;
+  counter?: string;
+  multiline?: boolean;
+} & React.ComponentProps<typeof TextInput>) {
+  const { theme } = useTheme();
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <AppText muted>{label}</AppText>
+        {counter ? <AppText muted>{counter}</AppText> : null}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: multiline ? 'flex-start' : 'center',
+          gap: SPACING.sm,
+          backgroundColor: theme.colors.surfaceElevated,
+          borderColor: focused ? theme.colors.accent : theme.colors.border,
+          borderWidth: focused ? 1.5 : 1,
+          borderRadius: RADII.md,
+          paddingHorizontal: SPACING.md,
+          paddingVertical: multiline ? SPACING.md : 2,
+        }}
+      >
+        <View style={{ paddingTop: multiline ? 2 : 0 }}>
+          <Ionicons
+            name={icon}
+            size={18}
+            color={focused ? theme.colors.accent : theme.colors.textMuted}
+          />
+        </View>
+        {prefix ? (
+          <View style={{ paddingTop: multiline ? 2 : 0 }}>
+            <AppText muted>{prefix}</AppText>
+          </View>
+        ) : null}
+        <TextInput
+          {...inputProps}
+          multiline={multiline}
+          onFocus={e => {
+            setFocused(true);
+            inputProps.onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocused(false);
+            inputProps.onBlur?.(e);
+          }}
+          placeholderTextColor={theme.colors.textMuted}
+          style={{
+            flex: 1,
+            color: theme.colors.text,
+            paddingVertical: SPACING.md,
+            minHeight: multiline ? 100 : undefined,
+            textAlignVertical: multiline ? 'top' : 'center',
+            paddingTop: multiline ? 0 : SPACING.md,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function ErrorBanner({ message }: { message: string }) {
+  const { theme } = useTheme();
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: SPACING.md,
+        padding: SPACING.md,
+        borderRadius: RADII.md,
+        borderWidth: 1,
+        borderColor: theme.colors.danger,
+        backgroundColor: theme.colors.surface,
+      }}
+    >
+      <Ionicons name="alert-circle" size={20} color={theme.colors.danger} />
+      <View style={{ flex: 1 }}>
+        <AppText color={theme.colors.danger}>{message}</AppText>
+      </View>
+    </View>
+  );
+}
+
+function FeatureRow({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 13,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+        }}
+      >
+        <Ionicons name={icon} size={19} color={theme.colors.accent} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText>{title}</AppText>
+        <AppText muted>{text}</AppText>
+      </View>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Screen                                                              */
+/* ------------------------------------------------------------------ */
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -258,31 +544,50 @@ export function ProfileScreen() {
     }
   };
 
-  // Taste DNA section content
+  /* ---------------------------- Taste DNA ---------------------------- */
+
   const tasteDnaContent = (
     <View style={{ gap: SPACING.lg }}>
+      <SectionHeader
+        icon="sparkles"
+        title="Taste DNA"
+        subtitle="What your watching says about you"
+      />
+
       {tasteDna.status === 'loading' ? (
-        <View style={{ alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
-          <ActivityIndicator size="small" color={theme.colors.accent} />
-          <AppText muted>Analysing your cinematic preferences...</AppText>
-        </View>
+        <Card>
+          <View style={{ alignItems: 'center', paddingVertical: SPACING.lg, gap: SPACING.md }}>
+            <ActivityIndicator size="small" color={theme.colors.accent} />
+            <AppText muted>Analysing your cinematic preferences...</AppText>
+          </View>
+        </Card>
       ) : tasteDna.status === 'error' ? (
-        <View style={{ padding: SPACING.md, gap: SPACING.md }}>
-          <AppText color={theme.colors.danger}>
-            {tasteDna.message}
-          </AppText>
-          <AppButton
-            label="Retry Taste DNA"
-            variant="secondary"
-            onPress={tasteDna.retry}
-          />
-        </View>
+        <Card>
+          <View style={{ gap: SPACING.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+              <Ionicons name="alert-circle" size={22} color={theme.colors.danger} />
+              <View style={{ flex: 1 }}>
+                <AppText color={theme.colors.danger}>{tasteDna.message}</AppText>
+              </View>
+            </View>
+            <AppButton
+              label="Retry Taste DNA"
+              variant="secondary"
+              onPress={tasteDna.retry}
+            />
+          </View>
+        </Card>
       ) : tasteDna.status === 'unauthenticated' ? (
-        <AppText muted>
-          Sign in to discover your Taste DNA.
-        </AppText>
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+            <Ionicons name="lock-closed-outline" size={20} color={theme.colors.textMuted} />
+            <View style={{ flex: 1 }}>
+              <AppText muted>Sign in to discover your Taste DNA.</AppText>
+            </View>
+          </View>
+        </Card>
       ) : (
-        <>
+        <View style={{ gap: SPACING.lg }}>
           <TasteDnaArchetypeCard
             status={tasteDna.data.status}
             archetype={tasteDna.data.archetype}
@@ -300,17 +605,21 @@ export function ProfileScreen() {
           <TasteDnaPrivacyCard
             initialIsPublic={tasteDna.data.profile.tasteDnaPublic}
           />
-        </>
+        </View>
       )}
     </View>
   );
+
+  /* ------------------------------ States ----------------------------- */
 
   if (!isLoaded || loading) {
     return (
       <Screen>
         <ScreenHeader title="Profile" />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator size="large" color={theme.colors.accent} />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.lg }}>
+          <IconBadge name="film-outline" size={52} />
+          <ActivityIndicator size="small" color={theme.colors.accent} />
+          <AppText muted>Rolling your profile...</AppText>
         </View>
       </Screen>
     );
@@ -320,11 +629,36 @@ export function ProfileScreen() {
     return (
       <Screen>
         <ScreenHeader title="Profile" />
-        <View style={{ flex: 1, padding: SPACING.xl, gap: SPACING.lg, justifyContent: 'center' }}>
-          <AppText variant="title">Your CineLogue identity starts here.</AppText>
-          <AppText muted>Your profile, reviews and Taste DNA are tied to your account.</AppText>
-          <AppButton label="Sign in" onPress={() => router.push('/login')} />
-          <AppButton label="Create account" variant="ghost" onPress={() => router.push('/signup')} />
+        <View
+          style={{
+            flex: 1,
+            padding: SPACING.xl,
+            gap: SPACING.xl,
+            justifyContent: 'center',
+          }}
+        >
+          <View style={{ alignItems: 'center', gap: SPACING.lg }}>
+            <IconBadge name="person-outline" size={60} />
+            <View style={{ alignItems: 'center', gap: SPACING.sm }}>
+              <AppText variant="title">Your CineLogue identity starts here.</AppText>
+              <AppText muted>
+                Your profile, reviews and Taste DNA are tied to your account.
+              </AppText>
+            </View>
+          </View>
+
+          <Card>
+            <View style={{ gap: SPACING.lg }}>
+              <FeatureRow icon="star-outline" title="Rate & review" text="Keep a diary of everything you watch" />
+              <FeatureRow icon="sparkles-outline" title="Taste DNA" text="Discover your cinematic personality" />
+              <FeatureRow icon="people-outline" title="Share your taste" text="Build a profile other movie lovers can follow" />
+            </View>
+          </Card>
+
+          <View style={{ gap: SPACING.md }}>
+            <AppButton label="Sign in" onPress={() => router.push('/login')} />
+            <AppButton label="Create account" variant="ghost" onPress={() => router.push('/signup')} />
+          </View>
         </View>
       </Screen>
     );
@@ -334,144 +668,167 @@ export function ProfileScreen() {
     return (
       <Screen>
         <ScreenHeader title="Profile" />
-        <View style={{ flex: 1, padding: SPACING.xl, justifyContent: 'center', gap: SPACING.md }}>
-          <AppText color={theme.colors.danger}>
-            {error ?? 'Could not load your profile.'}
-          </AppText>
-          <AppButton label="Try again" onPress={() => void loadOwnProfile()} />
+        <View
+          style={{
+            flex: 1,
+            padding: SPACING.xl,
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: SPACING.lg,
+          }}
+        >
+          <IconBadge name="cloud-offline-outline" size={52} />
+          <View style={{ alignSelf: 'stretch' }}>
+            <ErrorBanner message={error ?? 'Could not load your profile.'} />
+          </View>
+          <View style={{ alignSelf: 'stretch' }}>
+            <AppButton label="Try again" onPress={() => void loadOwnProfile()} />
+          </View>
         </View>
       </Screen>
     );
   }
 
-  return (
-    <ProfileContent
-      data={data}
-      tasteDnaContent={tasteDnaContent}
-      headerActions={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Change profile picture"
-          accessibilityState={{ disabled: uploadingAvatar, busy: uploadingAvatar }}
-          disabled={uploadingAvatar}
-          onPress={() => void handleAvatarChange()}
-          style={({ pressed }) => ({
-            width: 42,
-            height: 42,
-            borderRadius: 21,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.colors.surfaceElevated,
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-            opacity: pressed || uploadingAvatar ? 0.65 : 1,
-          })}
-        >
-          {uploadingAvatar
-            ? <ActivityIndicator size="small" color={theme.colors.accent} />
-            : <Ionicons name="camera-outline" size={19} color={theme.colors.text} />}
-        </Pressable>
-      }
-      ownerActions={
-        <View style={{ gap: SPACING.md }}>
-          {editing ? (
-            <>
-              <AppText muted>Display name</AppText>
-              <TextInput
+  /* ------------------------------ Profile ---------------------------- */
+
+  const cameraButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Change profile picture"
+      accessibilityState={{ disabled: uploadingAvatar, busy: uploadingAvatar }}
+      disabled={uploadingAvatar}
+      onPress={() => void handleAvatarChange()}
+      hitSlop={8}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.accent,
+        borderWidth: 3,
+        borderColor: theme.colors.surface,
+        opacity: pressed || uploadingAvatar ? 0.7 : 1,
+        shadowColor: '#000',
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 5,
+      })}
+    >
+      {uploadingAvatar
+        ? <ActivityIndicator size="small" color="#fff" />
+        : <Ionicons name="camera" size={19} color="#fff" />}
+    </Pressable>
+  );
+
+  const ownerActions = (
+    <View style={{ gap: SPACING.lg }}>
+      {editing ? (
+        <>
+          <SectionHeader
+            icon="create-outline"
+            title="Edit profile"
+            subtitle="Update how other movie lovers see you"
+          />
+
+          <Card>
+            <View style={{ gap: SPACING.lg }}>
+              <Field
+                label="Display name"
+                icon="person-outline"
                 value={displayName}
                 onChangeText={setDisplayName}
                 maxLength={40}
                 placeholder="Your name"
-                placeholderTextColor={theme.colors.textMuted}
-                style={{
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderWidth: 1,
-                  borderRadius: RADII.md,
-                  padding: SPACING.md,
-                }}
+                counter={`${displayName.length}/40`}
               />
 
-              <AppText muted>Username</AppText>
-              <TextInput
+              <Field
+                label="Username"
+                icon="at-outline"
                 value={username}
                 onChangeText={setUsername}
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={24}
                 placeholder="username"
-                placeholderTextColor={theme.colors.textMuted}
-                style={{
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderWidth: 1,
-                  borderRadius: RADII.md,
-                  padding: SPACING.md,
-                }}
+                counter={`${username.length}/24`}
               />
 
-              <AppText muted>Bio</AppText>
-              <TextInput
+              <Field
+                label="Bio"
+                icon="chatbubble-ellipses-outline"
                 value={bio}
                 onChangeText={setBio}
                 multiline
                 maxLength={300}
                 placeholder="A little about your taste in cinema"
-                placeholderTextColor={theme.colors.textMuted}
-                style={{
-                  minHeight: 100,
-                  textAlignVertical: 'top',
-                  color: theme.colors.text,
-                  backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderWidth: 1,
-                  borderRadius: RADII.md,
-                  padding: SPACING.md,
-                }}
+                counter={`${bio.length}/300`}
               />
+            </View>
+          </Card>
 
-              <AppButton
-                label="Save changes"
-                loading={saving}
-                disabled={saving}
-                onPress={() => void handleSave()}
-              />
-              <AppButton
-                label="Cancel"
-                variant="ghost"
-                disabled={saving}
-                onPress={handleCancelEdit}
-              />
-            </>
-          ) : (
-            <>
-              <AppButton label="Edit profile" onPress={() => setEditing(true)} />
-              <AppButton
-                label="Preview public profile"
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/user/[id]',
-                    params: { id: data.profile.username },
-                  })
-                }
-              />
-              <AppButton label="Settings" variant="ghost" onPress={() => router.push('/settings')} />
-              <AppButton
-                label="Sign out"
-                variant="ghost"
-                loading={signingOut}
-                disabled={signingOut}
-                onPress={() => void handleSignOut()}
-              />
-            </>
-          )}
+          <View style={{ gap: SPACING.md }}>
+            <AppButton
+              label="Save changes"
+              loading={saving}
+              disabled={saving}
+              onPress={() => void handleSave()}
+            />
+            <AppButton
+              label="Cancel"
+              variant="ghost"
+              disabled={saving}
+              onPress={handleCancelEdit}
+            />
+          </View>
+        </>
+      ) : (
+        <>
+          <AppButton label="Edit profile" onPress={() => setEditing(true)} />
 
-          {error ? <AppText color={theme.colors.danger}>{error}</AppText> : null}
-        </View>
-      }
+          <Card padded={false}>
+            <ActionRow
+              icon="eye-outline"
+              label="Preview public profile"
+              hint="See what others see"
+              onPress={() =>
+                router.push({
+                  pathname: '/user/[id]',
+                  params: { id: data.profile.username },
+                })
+              }
+            />
+            <ActionRow
+              icon="settings-outline"
+              label="Settings"
+              hint="Preferences and account"
+              onPress={() => router.push('/settings')}
+            />
+            <ActionRow
+              icon="log-out-outline"
+              label="Sign out"
+              danger
+              loading={signingOut}
+              disabled={signingOut}
+              onPress={() => void handleSignOut()}
+              last
+            />
+          </Card>
+        </>
+      )}
+
+      {error ? <ErrorBanner message={error} /> : null}
+    </View>
+  );
+
+  return (
+    <ProfileContent
+      data={data}
+      tasteDnaContent={tasteDnaContent}
+      headerActions={cameraButton}
+      ownerActions={ownerActions}
     />
   );
 }
