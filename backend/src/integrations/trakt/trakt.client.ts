@@ -6,6 +6,108 @@ import type { TraktGetResult, TraktQuery } from "./trakt.types";
 const MAX_BODY_BYTES = 2_000_000;
 const USER_AGENT = "CineLogue/1.0";
 
+// Process-local protection; public traktGet API remains unchanged.
+const MAX_CONCURRENT_REQUESTS = 2;
+const MAX_CACHE_ENTRIES = 1_000;
+const STALE_CACHE_WINDOW_MS = 7 * 24 * 60 * 60 * 1_000;
+
+type CachedResponse = {
+  data: unknown;
+  headers: [string, string][];
+  expiresAt: number;
+  staleUntil: number;
+};
+
+const responseCache = new Map<string, CachedResponse>();
+const inFlightRequests = new Map<string, Promise<TraktGetResult<unknown>>>();
+let activeRequests = 0;
+let providerCooldownUntil = 0;
+const requestWaiters: Array<() => void> = [];
+
+function retryAfterMs(value: string | null): number {
+  if (!value) return 60_000;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1_000, 60 * 60 * 1_000);
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, Math.min(date - Date.now(), 60 * 60 * 1_000)) : 60_000;
+}
+
+function rateLimitedError(): AppError {
+  const seconds = Math.max(1, Math.ceil((providerCooldownUntil - Date.now()) / 1_000));
+  return new AppError(503, "PROVIDER_RATE_LIMITED", "The movie data service is cooling down. Please try again shortly.", { retryAfter: String(seconds) });
+}
+
+async function withProviderSlot<T>(operation: () => Promise<T>): Promise<T> {
+  if (Date.now() < providerCooldownUntil) throw rateLimitedError();
+  if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
+    await new Promise<void>((resolve) => requestWaiters.push(resolve));
+  }
+  if (Date.now() < providerCooldownUntil) {
+    requestWaiters.shift()?.();
+    throw rateLimitedError();
+  }
+  activeRequests += 1;
+  try {
+    return await operation();
+  } finally {
+    activeRequests -= 1;
+    requestWaiters.shift()?.();
+  }
+}
+
+function cacheTtlMs(path: string): number {
+  if (/^\\/search\\/(imdb|tmdb)\\//.test(path)) return 7 * 24 * 60 * 60 * 1_000;
+  if (/^\\/(movies|shows)\\/trending$/.test(path)) return 15 * 60 * 1_000;
+  if (/^\\/(movies|shows)\\/popular$/.test(path)) return 30 * 60 * 1_000;
+  if (/^\\/(movies|shows)\\/anticipated$/.test(path)) return 60 * 60 * 1_000;
+  if (/^\\/search\\//.test(path)) return 2 * 60 * 1_000;
+  if (/^\\/genres(\\/|$)/.test(path)) return 24 * 60 * 60 * 1_000;
+  if (/^\\/(movies|shows)\\//.test(path)) return 24 * 60 * 60 * 1_000;
+  return 5 * 60 * 1_000;
+}
+
+function makeCacheKey(path: string, params: TraktQuery): string {
+  const normalized = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify([path, normalized]);
+}
+
+function readCached<T>(key: string): TraktGetResult<T> | null {
+  const entry = responseCache.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) return null;
+  responseCache.delete(key);
+  responseCache.set(key, entry);
+  return { found: true, response: { data: entry.data as T, headers: new Headers(entry.headers) } };
+}
+
+function readStaleCached<T>(key: string): TraktGetResult<T> | null {
+  const entry = responseCache.get(key);
+  if (!entry || entry.staleUntil <= Date.now()) return null;
+  return { found: true, response: { data: entry.data as T, headers: new Headers(entry.headers) } };
+}
+
+function writeCached<T>(key: string, path: string, result: TraktGetResult<T>): void {
+  if (!result.found) return;
+  const now = Date.now();
+  const ttl = cacheTtlMs(path);
+  responseCache.set(key, {
+    data: result.response.data,
+    headers: Array.from(result.response.headers.entries()),
+    expiresAt: now + ttl,
+    staleUntil: now + ttl + STALE_CACHE_WINDOW_MS,
+  });
+  while (responseCache.size > MAX_CACHE_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (!oldestKey) break;
+    responseCache.delete(oldestKey);
+  }
+}
+
+function canUseStaleCache(error: unknown): boolean {
+  return error instanceof AppError && error.code.startsWith("PROVIDER_");
+}
+
 const PROVIDER_UNAVAILABLE = () =>
   new AppError(
     502,
@@ -184,6 +286,7 @@ function handleProviderStatus(
 
   if (response.status === 429) {
     const retryAfter = response.headers.get("Retry-After");
+    providerCooldownUntil = Math.max(providerCooldownUntil, Date.now() + retryAfterMs(retryAfter));
 
     console.warn("[trakt] rate limited", {
       path,
@@ -218,7 +321,7 @@ function handleProviderStatus(
   return undefined;
 }
 
-export async function traktGet<T>(
+async function performTraktGet<T>(
   path: string,
   params: TraktQuery = {},
 ): Promise<TraktGetResult<T>> {
@@ -282,7 +385,7 @@ export async function traktGet<T>(
   let response: Response;
 
   try {
-    response = await fetch(url, {
+    response = await withProviderSlot(() => fetch(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -292,7 +395,7 @@ export async function traktGet<T>(
       },
       redirect: "error",
       signal: AbortSignal.timeout(traktConfig.timeoutMs),
-    });
+    }));
   } catch (error) {
     if (isTimeout(error)) {
       console.error("[trakt] request timeout", {
@@ -405,4 +508,38 @@ export async function traktGet<T>(
 
     throw BAD_PROVIDER_RESPONSE();
   }
+}
+
+
+// Cache, deduplicate and serve stale catalogue data when the provider is unavailable.
+export async function traktGet<T>(
+  path: string,
+  params: TraktQuery = {},
+): Promise<TraktGetResult<T>> {
+  const key = makeCacheKey(path, params);
+  const cached = readCached<T>(key);
+  if (cached) return cached;
+
+  const existing = inFlightRequests.get(key);
+  if (existing) return existing as Promise<TraktGetResult<T>>;
+
+  const request = performTraktGet<T>(path, params)
+    .then((result) => {
+      writeCached(key, path, result);
+      return result;
+    })
+    .catch((error: unknown) => {
+      if (canUseStaleCache(error)) {
+        const stale = readStaleCached<T>(key);
+        if (stale) {
+          console.warn("[trakt] serving stale cached response after provider failure", { path });
+          return stale;
+        }
+      }
+      throw error;
+    })
+    .finally(() => inFlightRequests.delete(key));
+
+  inFlightRequests.set(key, request as Promise<TraktGetResult<unknown>>);
+  return request;
 }
