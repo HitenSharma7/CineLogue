@@ -13,7 +13,7 @@ export function WatchHistoryAction({ title }: { title: TitleDetails }) {
   const [marked, setMarked] = useState(false);
 
   const onMarkWatched = async () => {
-    if (busy || marked) return;
+    if (busy) return;
     if (!isSignedIn) {
       Alert.alert("Sign in required", "Sign in to add titles to your watch history.");
       return;
@@ -24,7 +24,7 @@ export function WatchHistoryAction({ title }: { title: TitleDetails }) {
       if (!token) throw new Error("Your session expired. Please sign in again.");
       await markTitleWatched(token, title);
       setMarked(true);
-      Alert.alert("Added to history", "This title is now in your watch history.");
+      Alert.alert(marked ? "Repeat watch recorded" : "Added to history", marked ? "Another viewing has been added to your watch history." : "This title is now in your watch history.");
     } catch (error) {
       Alert.alert("Couldn't update watch history", error instanceof Error ? error.message : "Please try again.");
     } finally {
@@ -34,11 +34,11 @@ export function WatchHistoryAction({ title }: { title: TitleDetails }) {
 
   return (
     <AppButton
-      label={marked ? "✓ Watched" : "✓ Mark as Watched"}
+      label={marked ? "↻ Log another watch" : "✓ Mark as Watched"}
       variant="secondary"
       style={{ height: 52, borderRadius: 16 }}
       loading={busy}
-      disabled={!isLoaded || busy || marked}
+      disabled={!isLoaded || busy}
       onPress={() => void onMarkWatched()}
     />
   );
